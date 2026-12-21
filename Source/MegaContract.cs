@@ -26,8 +26,8 @@ namespace Megastructures
                 done = "The rail reaches the rim. Nobody has said what happens after the rim.",
                 advance = 80000, funds = 300000, science = 35, reputation = 35, goals = new[] { "core", "power", "track" }, unlocks = new string[0] },
             new Stage { title = "First throw: crew the station and test the rail", prestige = "Significant",
-                synopsis = "Bring two Kerbals to the station, then fire a ship off the rim.",
-                description = "Land a crew of at least two at the site and commission the station. Then load a ship onto the sled and press the big button. Any ship parked nearby will do. It does not have to be one you like.",
+                synopsis = "Fly two station workers to the station to live there, then fire a ship off the rim.",
+                description = "Two station workers have signed up to run the place. They are not pilots, they are not scientists, and they are definitely not coming back. Fly them to the site as passengers, land inside the circle and commission the station, and they will move in. Then load a ship onto the sled and press the big button. Any ship parked nearby will do. It does not have to be one you like.",
                 done = "It left. Spectacularly. The mass driver is open, and there is now a portable version for places without a convenient wall.",
                 advance = 50000, funds = 200000, science = 40, reputation = 25, goals = new[] { "crewed", "railshot" }, unlocks = new[] { Phys.DriverPart } },
             new Stage { title = "Going up: space elevator feasibility", prestige = "Significant",
@@ -164,7 +164,7 @@ namespace Megastructures
                 case "core": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
                 case "power": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
                 case "track": return "Unload " + Cfg.RailTonnes + " t of station parts for the rail";
-                case "crewed": return "Commission the station with a landed crew of " + Cfg.Crew;
+                case "crewed": return "Commission the station: fly " + Cfg.Crew + " station workers there to move in";
                 case "railshot": return "Fire a ship off the end of the rail";
                 case "stationary10": return "Put 10 t in stationary equatorial orbit of the home world";
                 case "throwoff10": return "Fire a ship of 10 t or more from a mass driver on another world";

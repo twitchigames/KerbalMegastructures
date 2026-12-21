@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.14
+For Kerbal Space Program 1.12. Current version: 0.2.15
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -19,7 +19,7 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 |---|---|---|
 | 1 | Scan three crater walls and choose a site | Survey scanner (on accepting), station parts canisters |
 | 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
-| 3 | Commission the station with two Kerbals and fire a ship | Portable mass driver |
+| 3 | Fly two station workers to the station and fire a ship | Portable mass driver |
 | 4 | Put 10 t in stationary orbit; fire 10 t off another world | Tether anchor, counterweight |
 | 5 | Build an elevator, ride it up, ride it down | |
 | 6 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
@@ -32,7 +32,7 @@ Your first goes on the Mun. After that, build as many as you like on any airless
 
 1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Put a survey scanner on a ship, switch it on, and fly along each marked line, within 8 km either side and below 15 km. The side view in the window fills in as you go. When the whole line is mapped it shows the rail, its length, exit angle, score and which way it throws. You can also mark a line of your own due east of your ship.
 2. **Build.** Land inside the circle on the ground, 2.5 km around the beam of light, with canisters aboard, then right-click a canister to unload it or use the window to unload them all. An on-screen marker shows distance and bearing from up to 200 km away. Any number of trips. Parts fill the core, then power, then rail.
-3. **Commission.** Land two Kerbals and press the button.
+3. **Commission.** In career, fly two station workers there as passengers and press the button. They move in for good. The first two are hired with the contract; more cost 25,000 funds each at the Space Center. In sandbox, any two Kerbals will do.
 4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.
 
 "Set to drop towards Kerbin" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.

@@ -17,10 +17,11 @@ public class Orbit{ public Orbit(double a,double b,double c,double d,double e,do
 public class KSPEvent:Attribute{} public class BaseEvent{ public bool guiActive{get;set;} public string guiName{get;set;} } public class BaseEventList{ public BaseEvent this[string s]{get{return null;}} }
 public class PartModule:MonoBehaviour{ public enum StartState{None} public Part part{get{return null;}} public BaseEventList Events{get{return null;}} public virtual void OnStart(StartState s){} public virtual void OnSave(ConfigNode n){} public virtual void OnLoad(ConfigNode n){} public virtual string GetInfo(){return "";} }
 [Flags] public enum ControlTypes:ulong{ None=0 } public class InputLockManager:MonoBehaviour{ public static ControlTypes SetControlLock(ControlTypes c,string s){return c;} public static void RemoveControlLock(string s){} } public class ShipConstruct{ public List<Part> parts; } public class EditorLogic:MonoBehaviour{  }
+public class ProtoCrewMember{ public enum KerbalType{Crew} public string name; public string trait; public KerbalType type{get{return 0;}} } public class KerbalRoster{ public ProtoCrewMember GetNewKerbal(ProtoCrewMember.KerbalType t){return null;} public bool Remove(string n){return false;} public static void SetExperienceTrait(ProtoCrewMember k,string t){} public IEnumerable<ProtoCrewMember> Crew{get{return null;}} } public class Funding:MonoBehaviour{ public static Funding Instance; public double Funds{get{return 0;}} }
 public class AvailablePart{ public string name,title; }
 public class PartResource{ public double amount,maxAmount; }
 public class PartResourceList{ public PartResource this[string s]{get{return null;}} }
-public class Part:MonoBehaviour{ public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
+public class Part:MonoBehaviour{ public List<ProtoCrewMember> protoModuleCrew; public void RemoveCrewmember(ProtoCrewMember c){} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
 public class Vessel:MonoBehaviour{ public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
@@ -30,7 +31,7 @@ public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBe
 public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviour{ public static PlanetariumCamera MapCamera{get{return null;}} }
 public class FlightCamera:MonoBehaviour{ public static FlightCamera fetch; }
 public class Planetarium:MonoBehaviour{ public static double GetUniversalTime(){return 0;} }
-public class Game{ public enum Modes{SANDBOX,CAREER} public Modes Mode; }
+public class Game{ public KerbalRoster CrewRoster; public enum Modes{SANDBOX,CAREER} public Modes Mode; }
 public class HighLogic:MonoBehaviour{ public static GameScenes LoadedScene; public static bool LoadedSceneIsFlight; public static Game CurrentGame{get{return null;}} public static GUISkin Skin{get{return null;}} }
 public class ScreenMessage{} public class ScreenMessages:MonoBehaviour{ public static ScreenMessage PostScreenMessage(string s,float f,ScreenMessageStyle t){return null;} }
 public class PartLoader{ public static AvailablePart getPartInfoByName(string s){return null;} }

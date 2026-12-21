@@ -17,9 +17,10 @@ namespace Megastructures
         readonly Dictionary<string, double> stats = new Dictionary<string, double>();
         public readonly List<RailSite> candidates = new List<RailSite>();   // places the survey found
         public readonly List<RailSite> sites = new List<RailSite>();        // launch stations, any number on any airless world
+        public readonly List<string> workers = new List<string>();      // hired, not yet moved in
         public int stage;                // contract steps finished
         float started, nextCheck;
-        bool granted, lent; float lendCheck;
+        bool granted, lent, staffed, recruitsBroken; float recruitCheck; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
         public SurveyDesk Desk { get { return desk; } }
 
@@ -61,6 +62,8 @@ namespace Megastructures
             ConfigNode st = node.AddNode("STATS");
             foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture));
             foreach (Structure s in structures) s.Save(node.AddNode(s.kind));
+            foreach (string w in workers) node.AddValue("worker", w);
+            if (staffed) node.AddValue("staffed", 1);
         }
 
         public override void OnLoad(ConfigNode node)
@@ -72,7 +75,8 @@ namespace Megastructures
             int saved = (int)Structure.Num(node, "version");
             if (saved == 0 && stage > 0) stage = stage <= 2 ? 0 : stage + 1;
             else if (saved == 2 && stage > 1) stage = stage <= 3 ? 1 : stage - 2;
-            candidates.Clear(); sites.Clear();
+            candidates.Clear(); sites.Clear(); workers.Clear();
+            workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed");
             foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
@@ -150,6 +154,18 @@ namespace Megastructures
                 lendCheck = Time.realtimeSinceStartup + 1;
                 try { if (Working(0)) { Grant(Phys.ScannerPart, stage == 0); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
+            }
+            if (!recruitsBroken && Time.realtimeSinceStartup > recruitCheck)
+            {
+                recruitCheck = Time.realtimeSinceStartup + 5;
+                try { Workers.FixRecruits(); } catch (Exception e) { recruitsBroken = true; Debug.LogException(e); }
+            }
+            // The first two workers come with the commissioning contract.
+            if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(2) && stage <= 2)
+            {
+                staffed = true;
+                try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " station workers have joined. Fly them to the station as passengers."); }
+                catch (Exception e) { Debug.LogException(e); }
             }
             if (!Career || HighLogic.LoadedScene != GameScenes.SPACECENTER) return;
             float now = Time.realtimeSinceStartup;

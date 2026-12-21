@@ -1,4 +1,4 @@
-KERBAL MEGASTRUCTURES  0.2.14
+KERBAL MEGASTRUCTURES  0.2.15
 For Kerbal Space Program 1.12  (made and tested on 1.12.5)
 https://github.com/twitchigames/KerbalMegastructures
 
@@ -52,6 +52,7 @@ Agencies/                 the Kerbal Megastructures agency and logo
 Icons/                    toolbar button
 Settings.cfg              settings you can change
 Resources.cfg             the Station Parts resource
+Traits.cfg                the Station Worker job
 Megastructures.version    for version checker mods such as KSP-AVC
 LICENSE.txt               GPL-3.0
 

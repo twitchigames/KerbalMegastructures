@@ -129,6 +129,14 @@ namespace Megastructures
                 foreach (RailSite s in M.sites) { int[] n; if (!per.TryGetValue(s.body, out n)) per[s.body] = n = new int[2]; n[0]++; if (s.Open) n[1]++; }
                 foreach (KeyValuePair<string, int[]> k in per) Line(k.Key + ": " + k.Value[0] + " launch station" + (k.Value[0] == 1 ? "" : "s") + ", " + k.Value[1] + " open");
             }
+            if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && M.sites.Count > 0)
+            {
+                Workers.Tidy();
+                int needed = M.sites.FindAll(x => !x.crewed).Count * Cfg.Crew;
+                Line("Station workers waiting: " + M.workers.Count + (needed > 0 ? ", stations need " + needed : ""));
+                if (needed > M.workers.Count && GUILayout.Button("Hire " + Cfg.Crew + " station workers (" + (Workers.Wage * Cfg.Crew).ToString("N0") + " funds)"))
+                    Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
+            }
             if (M.structures.Count == 0 && M.sites.Count == 0) Line("Nothing built yet.");
         }
 

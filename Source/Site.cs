@@ -40,6 +40,7 @@ namespace Megastructures
         public bool scanned, crewed;
         public double core, power, track;          // tonnes delivered
         public double readyAt;
+        public readonly List<string> staff = new List<string>();      // workers who moved in
 
         public bool CoreDone { get { return core >= Cfg.CoreTonnes - 0.001; } }
         public bool PowerDone { get { return power >= Cfg.PowerTonnes - 0.001; } }
@@ -142,6 +143,7 @@ namespace Megastructures
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
             put("core", core); put("power", power); put("track", track); put("readyAt", readyAt);
+            foreach (string w in staff) n.AddValue("staff", w);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
             n.AddValue("swept", string.Concat(Array.ConvertAll(swept, b => b ? "1" : "0")));
             n.AddValue("rail", string.Join(" ", Array.ConvertAll(rail, h => h.ToString("F2", c))));
@@ -153,6 +155,7 @@ namespace Megastructures
             Func<string, double> get = k => Structure.Num(n, k);
             s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
             s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt");
+            s.staff.AddRange(n.GetValues("staff"));
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
             string w = n.GetValue("swept") ?? "";
             for (int i = 0; i < Strips && i < w.Length; i++) s.swept[i] = w[i] == '1';

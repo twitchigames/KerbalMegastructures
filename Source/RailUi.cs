@@ -203,8 +203,26 @@ namespace Megastructures
             }
             else if (!s.crewed)
             {
-                if (v.GetCrewCount() < Cfg.Crew) Line("Land a ship with at least " + Cfg.Crew + " Kerbals aboard to commission the station.");
-                else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; Say("The station is open for launches!"); });
+                if (!MegaScenario.Career)
+                {
+                    if (v.GetCrewCount() < Cfg.Crew) Line("Land a ship with at least " + Cfg.Crew + " Kerbals aboard to commission the station.");
+                    else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; Say("The station is open for launches!"); });
+                    return;
+                }
+                Workers.Tidy();
+                int aboard = Workers.Aboard(v).Count;
+                if (aboard < Cfg.Crew)
+                {
+                    Line("Needs " + Cfg.Crew + " station workers, who move in for good. " + aboard + " aboard.");
+                    Line(M.workers.Count >= Cfg.Crew ? "Yours are waiting at the Space Center: put them in a ship as passengers." : "Hire them from the Megastructures window at the Space Center.");
+                }
+                else if (GUILayout.Button("Commission: " + Cfg.Crew + " workers move in"))
+                    Do("Commissioning", () =>
+                    {
+                        List<string> moved = Workers.MoveIn(v, Cfg.Crew);
+                        s.crewed = true; s.staff.AddRange(moved);
+                        Say(string.Join(" and ", moved.ToArray()) + " have moved in. The station is open for launches!");
+                    });
             }
         }
 

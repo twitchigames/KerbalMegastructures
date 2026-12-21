@@ -147,10 +147,17 @@ namespace Megastructures
 
         void PlanCrew(Load l)
         {
-            Need(l.seats >= Cfg.Crew, "Seats for " + Cfg.Crew + " Kerbals", l.seats + " seat" + (l.seats == 1 ? "" : "s"));
-            Line("Land within 2.5 km of a station that has all its parts, then press Commission. The crew stay aboard and can fly home.");
-            Line("They can ride home on the rail if the ship is under " + Cfg.MaxTonnes + " t.");
-            Line("Remember to actually put the Kerbals in it.");
+            if (!MegaScenario.Career)
+            {
+                Need(l.seats >= Cfg.Crew, "Seats for " + Cfg.Crew + " Kerbals", l.seats + " seat" + (l.seats == 1 ? "" : "s"));
+                Line("Land within 2.5 km of a station that has all its parts, then press Commission.");
+                return;
+            }
+            Need(l.seats >= Cfg.Crew + 1, "Seats for " + Cfg.Crew + " station workers, plus a pilot or probe core", l.seats + " seat" + (l.seats == 1 ? "" : "s"));
+            Workers.Tidy();
+            Line("Workers waiting at the Space Center: " + (M.workers.Count == 0 ? "none" : string.Join(", ", M.workers.ToArray())) + ".");
+            Line("Add them to the ship in the crew list, like tourists. They cannot fly it.");
+            Line("At the station they move in for good. The rest of the crew can fly home.");
         }
 
         void PlanShot(Load l)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.15 - 2026-12-21
+- Commissioning a station in career needs two station workers: tourist-type Kerbals who are flown out as passengers and move in for good. They leave the ship and the game when you press Commission, and are listed as the station's staff.
+- The first two are hired when you accept the commissioning contract. More can be hired at the Space Center for 25,000 funds each.
+- Workers have their own job, "Station Worker", shown in the crew lists. Any ordinary recruit KSP gives that job to is switched to pilot, engineer or scientist.
+- Sandbox and science are unchanged: any two Kerbals will do and they stay aboard.
+
 ## 0.2.14 - 2026-12-21
 - The three station deliveries are now one contract, "Some assembly required", with a goal each for the core, power plant and rail. Seven contracts in all instead of nine.
 - Saves carry over. A core, power or rail contract you already had is withdrawn and the combined one offered, with anything already delivered counted.
