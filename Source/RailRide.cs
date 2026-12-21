@@ -72,14 +72,18 @@ namespace Megastructures
         double wait;
         public double speed, along, now;
         double height = 5, settled;
+        public double Length { get; private set; }     // nose to tail
+        public double Middle { get; private set; }     // centre of the ship, metres ahead of the root part
+        public double SledAt { get { return along + Middle; } }
         const double Start = 40;
 
         public static RailRide Load(Vessel v, RailSite s)
         {
             RailRide r = v.gameObject.AddComponent<RailRide>();
-            r.site = s; Current = r; r.along = Start;
-            r.height = 1.5 + r.Girth(v);
-            Vector3d pos, dir, nrm; r.Rail(Start, out pos, out dir, out nrm);
+            r.site = s; Current = r;
+            r.Measure(v);
+            r.along = Start - r.Middle;                       // middle of the ship over the middle of the sled
+            Vector3d pos, dir, nrm; r.Rail(r.along, out pos, out dir, out nrm);
             // Held on rails for about a second while KSP settles, so start slightly high.
             Vector3d at = pos + nrm * (r.height + 1);
             Phys.Teleport(v, at, v.mainBody.getRFrmVel(at));
@@ -91,21 +95,40 @@ namespace Megastructures
 
         static Transform Control(Vessel v) { return (Late.Get(v, "ReferenceTransform") as Transform) ?? v.transform; }
 
-        /// <summary>How far the ship sticks out sideways from its nose-to-tail line.</summary>
-        double Girth(Vessel v)
+        // Sled shape, matching the model: deck top, saddle block top, and how far out the blocks sit.
+        const double Deck = 0.72, Blocks = 1.22, BlockIn = 1.0, BlockOut = 1.7;
+
+        /// <summary>
+        /// Measures the ship from its real shape as it will lie on the sled, nose forward and belly down,
+        /// then works out how low it can sit without touching the deck or the saddle blocks.
+        /// </summary>
+        void Measure(Vessel v)
         {
-            Vector3d c = v.transform.position, axis = Control(v).up;
-            double g = 1;
+            Transform t = Control(v);
+            Vector3d c = v.transform.position, nose = t.up, down = t.forward, side = Phys.Cross(nose, down);
+            double fore = double.MinValue, aft = double.MaxValue, lift = double.MinValue;
+            Action<Vector3> point = w =>
+            {
+                Vector3d d = Phys.Sub(w, c);
+                double x = Math.Abs(Vector3d.Dot(d, side)), y = -Vector3d.Dot(d, down), z = Vector3d.Dot(d, nose);
+                fore = Math.Max(fore, z); aft = Math.Min(aft, z);
+                lift = Math.Max(lift, Deck - y);
+                if (x > BlockIn && x < BlockOut) lift = Math.Max(lift, Blocks - y);
+            };
             foreach (Part p in v.parts)
-                foreach (Collider k in p.GetComponentsInChildren<Collider>())
+                foreach (MeshFilter f in p.GetComponentsInChildren<MeshFilter>())
                 {
-                    if (!k.enabled) continue;
-                    Bounds b = k.bounds;
-                    Vector3d d = Phys.Sub(b.center, c);
-                    d = Phys.Sub(d, axis * Vector3d.Dot(d, axis));
-                    g = Math.Max(g, d.magnitude + ((Vector3d)b.extents).magnitude * 0.6);
+                    Mesh m = f.sharedMesh; Renderer r = f.GetComponent<Renderer>();
+                    if (m == null || r == null || !r.enabled || !f.gameObject.activeInHierarchy || f.gameObject.layer != 0) continue;   // layer 0: solid parts, not flames
+                    Transform q = f.transform;
+                    if (m.isReadable) { foreach (Vector3 k in m.vertices) point(q.TransformPoint(k)); continue; }
+                    Bounds b = m.bounds;
+                    for (int i = 0; i < 8; i++)
+                        point(q.TransformPoint(new Vector3(b.center.x + ((i & 1) == 0 ? -1 : 1) * b.extents.x, b.center.y + ((i & 2) == 0 ? -1 : 1) * b.extents.y, b.center.z + ((i & 4) == 0 ? -1 : 1) * b.extents.z)));
                 }
-            return Math.Min(g, 12);
+            if (fore < aft) { fore = 2; aft = -2; lift = 3; }
+            height = Math.Max(0.5, Math.Min(15, lift)); Length = fore - aft; Middle = (fore + aft) / 2;
+            Debug.Log("[Megastructures] Loaded " + v.vesselName + ": " + Length.ToString("F1") + " m long, middle " + Middle.ToString("F1") + " m from root, root " + height.ToString("F2") + " m above the rail");
         }
 
         void Rail(double d, out Vector3d pos, out Vector3d dir, out Vector3d nrm)

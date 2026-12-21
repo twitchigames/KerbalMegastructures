@@ -38,7 +38,7 @@ namespace Megastructures
         void Clear()
         {
             if (root != null) Destroy(root);
-            root = sled = hall = doorLeft = doorRight = null; beacon = null; open = 0; built = null; shownTrack = -1;
+            root = sled = hall = doorLeft = doorRight = null; beacon = null; open = 0; sledPieces = 0; built = null; shownTrack = -1;
             buildings.Clear(); track.Clear(); masts.Clear(); trackAt.Clear(); mastAt.Clear();
         }
 
@@ -77,8 +77,9 @@ namespace Megastructures
 
             if (s.TrackDone && s.crewed)
             {
-                if (sled == null) sled = Put("sled", new Vector3(0, 0, 0), Quaternion.identity);
-                Pose(sled.transform, s, RailRide.Current == null ? 40 : Math.Min(RailRide.Current.along, s.Path.Length));
+                RailRide r = RailRide.Current;
+                Sled(r == null ? 9 : r.Length);
+                Pose(sled.transform, s, r == null ? 40 : Math.Min(r.SledAt, s.Path.Length));
             }
         }
 
@@ -162,6 +163,27 @@ namespace Megastructures
             doorRight.transform.localPosition = new Vector3(slide, 0, front);
             doorLeft.transform.localPosition = new Vector3(-slide, 0, front);
             beacon.intensity = (moving || want > 0) && (int)(Time.realtimeSinceStartup * 4) % 2 == 0 ? 2.5f : 0;
+        }
+
+        const float SledPiece = 3;
+        int sledPieces;
+
+        /// <summary>A sled as long as the ship, made of three metre pieces, with the blast plate just behind the engines.</summary>
+        void Sled(double length)
+        {
+            int n = Math.Max(2, Math.Min(14, (int)Math.Ceiling(length / SledPiece)));
+            if (sled != null && n == sledPieces) return;
+            if (sled != null) Destroy(sled);
+            sledPieces = n;
+            sled = new GameObject("MegaSled");
+            sled.transform.SetParent(root.transform); sled.transform.localScale = new Vector3(1, 1, 1);
+            for (int i = 0; i <= n; i++)
+            {
+                GameObject g = Model(i < n ? "sled" : "sled_plate");
+                g.transform.SetParent(sled.transform);
+                g.transform.localPosition = new Vector3(0, 0, i < n ? SledPiece * (i - (n - 1) / 2f) : -SledPiece * n / 2f - 0.7f);
+                g.transform.localRotation = Quaternion.identity; g.transform.localScale = new Vector3(1, 1, 1);
+            }
         }
 
         static void Pose(Transform t, RailSite s, double d)

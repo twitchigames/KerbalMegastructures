@@ -86,13 +86,15 @@ def mast():   # hangs from z = 0 down to -20
         b.box((x,y,-10),(.34,.34,20),'grey',skip='+z-z'); X,Y=C[(i+1)%4]
         for j in range(4): b.tube((x,y,Z[j+1]),(X,Y,Z[j]),.07,'metal',5); b.tube((x,y,Z[j]-.2),(X,Y,Z[j]-.2),.09,'metal',5)
     b.box((0,0,-.15),(4,4,.3),'dark'); return b
-def sled():   # rides on the rail; ship sits above z = 1
-    b=B(); b.box((0,0,.45),(3.6,9,.5),'white',top='grey')
-    for x in(-1.6,1.6):
-        for y in(-3.4,3.4): b.box((x,y,.05),(.8,1.6,.5),'dark')
-    for y in(-3,0,3): b.at((0,y,0)); [b.box((s*1.35,0,.95),(.7,.7,.5),'orange') for s in(-1,1)]; b.at()
-    b.box((0,-4.6,1.6),(3.2,.4,2.6),'hazard'); b.box((0,4.55,.45),(2.8,.12,.18),'glow'); return b
-
+def sled():   # one 3 m piece; deck top at 0.7, saddle blocks up to 1.2
+    b=B(); b.box((0,0,.45),(3.6,2.94,.5),'white',top='grey')
+    for x in(-1.6,1.6): b.box((x,0,.05),(.8,1.6,.5),'dark'); b.box((x*1.14,0,.45),(.06,2.6,.14),'glow')
+    for s in(-1,1): b.box((s*1.35,0,.95),(.7,.9,.5),'orange'); b.box((s*.98,0,1.0),(.06,.7,.4),'dark')
+    return b
+def sled_plate():   # blast plate, faces the engines (+y side)
+    b=B(); b.box((0,-.3,.45),(3.6,1.6,.5),'white',top='grey'); b.at((0,-.55,1.9),rx(.22)); b.box((0,0,0),(3.4,.3,3),'hazard'); b.box((0,.18,0),(3,.08,2.6),'dark'); b.at()
+    for x in(-1.2,1.2): b.tube((x,-1.0,.7),(x,-.85,2.6),.09,'metal')
+    return b
 def arc(b,r,y0,y1,z,mat,inward,n=20):   # half pipe along y
     k=-1 if inward else 1
     b.grid(lambda u,v:((r*math.cos(math.pi*u),y0+(y1-y0)*v,z+r*math.sin(math.pi*u)),(k*math.cos(math.pi*u),0,k*math.sin(math.pi*u))),n,1,math.pi*r,y1-y0,mat)

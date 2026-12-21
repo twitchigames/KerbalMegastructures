@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 - 2026-12-21
+- Ships rest on the sled. Their real shape is measured, so they no longer hover above it.
+- Ships are centred on the sled whichever part is the root.
+- The sled is as long as the ship, with the blast plate behind the engines and not through them.
+
 ## 0.2.2 - 2026-12-21
 - Launch hall over the start of the rail. Ships load inside, then the airlock doors open and they fire out.
 - Station buildings sit close to the hall, on foundations that step down with the ground.

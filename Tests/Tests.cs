@@ -81,8 +81,11 @@ static class T {
   var p2=new Part{partInfo=new AvailablePart{name="pod"}}; p2.gameObject.AddComponent<Rigidbody>(); rs.parts.Add(p2);
   Mun.C=Mun.C+Mun.GetWorldSurfacePosition(st0.lat,st0.lon,st0.rail[0])*-1;   // keep the origin near the ship, as KSP does
   rs.transform.position=Mun.GetWorldSurfacePosition(rs.latitude,rs.longitude,700);
+  // a 2.5 m tank 7 m long with an engine bell behind: the root part is 2 m from the nose
+  { var mf=rs.gameObject.AddComponent<MeshFilter>(); rs.gameObject.AddComponent<Renderer>(); var vs=new List<Vector3>(); for(int i=0;i<72;i++){ double an=i*Math.PI/36; vs.Add(new Vector3((float)(1.25*Math.Cos(an)),2,(float)(1.25*Math.Sin(an)))); vs.Add(new Vector3((float)(1.25*Math.Cos(an)),-5,(float)(1.25*Math.Sin(an)))); vs.Add(new Vector3((float)(.6*Math.Cos(an)),-7,(float)(.6*Math.Sin(an)))); } mf.sharedMesh=new Mesh{V=vs.ToArray()}; }
+  rs.transform.rotation=Quaternion.AngleAxis(37,new Vector3(.6f,0,.8f));
   rs.M=20; Call(ui,"DrawTest"); rs.M=12;
-  GUILayout.Show=true; press("Load onto the rail"); var ride=rs.GetComponent<RailRide>(); Is("on the sled",ride!=null);
+  GUILayout.Show=true; press("Load onto the rail"); var ride=rs.GetComponent<RailRide>(); Is("on the sled",ride!=null); Near("  length",ride.Length,9,.01); Near("  middle",ride.Middle,-2.5,.01); Near("  sled centre",ride.SledAt,40,.01);
   Vector3d o,fw,ru; st0.Frame(out o,out fw,out ru);
   // mock Teleport only rewrites the orbit, so put the ship where the orbit says, tail-ru and spinning to be awkward
   Vector3d wp=rs.O.getPositionAtUT(0)+new Vector3d(0,0,0); Near("  placed at the sled",Phys.Sub(wp,o).magnitude,43,8);
@@ -90,15 +93,15 @@ static class T {
   Call(ui,"DrawTest"); GUILayout.Show=false;
   // simulate in rail axes with doubles; transform is float so keep the origin near the ship
   Vector3d C0=Mun.C; Vector3d P=wp; rs.srf_velocity=new Vector3d(0,0,0); double dt=.02; var rb=rs.GetComponent<Rigidbody>(); rb.angularVelocity=new Vector3(.2f,.1f,0);
-  double maxOff=0,maxTilt=0,peak=0,T0=0; bool shot=false; Vector3d last=rs.srf_velocity; double exitV=0,exitAng=0; int k2=0;
+  double restH=0,maxOff=0,maxTilt=0,peak=0,T0=0; bool shot=false; Vector3d last=rs.srf_velocity; double exitV=0,exitAng=0; int k2=0;
   for(;k2<20000;k2++){
     if(k2==150){ press("<b>FIRE"); shot=true; T0=0; }
     rs.srf_velocity=rs.srf_velocity+Phys.Up(rs)*(-Phys.Gravity(rs)*dt);           // gravity, as KSP applies it
     Vector3d before=rs.srf_velocity; Call(ride,"FixedUpdate"); if(rs.GetComponent<RailRide>()==null) break;
     P=P+rs.srf_velocity*dt; if(P.magnitude>1500){ Mun.C=Mun.C+P*-1; P=new Vector3d(0,0,0); st0.Frame(out o,out fw,out ru); } rs.transform.position=P; T0+=dt;
     var w=rb.angularVelocity; double wm=Math.Sqrt(w.x*w.x+w.y*w.y+w.z*w.z)*dt; if(wm>1e-9){double q=Math.Sin(wm/2)/wm*dt; rs.transform.rotation=new Quaternion(w.x*q,w.y*q,w.z*q,Math.Cos(wm/2))*rs.transform.rotation;}
-    if(k2>140){ double pf,pu,df,du; Vector3d d=Phys.Sub(P,o); double s1=st0.Path.Nearest(Vector3d.Dot(d,fw),Vector3d.Dot(d,ru)); st0.Path.At(s1,out pf,out pu,out df,out du); Vector3d nr=ru*df+fw*-du,dr=fw*df+ru*du; double off=Phys.Sub(d,fw*pf+ru*pu).magnitude; if(k2==145)Console.WriteLine("     resting height above rail "+off.ToString("F2")+" m");
-      maxOff=Math.Max(maxOff,Math.Abs(off-1.5-1.04)); if(shot){maxTilt=Math.Max(maxTilt,Math.Acos(Math.Min(1,Vector3d.Dot(rs.transform.up,dr)))*180/Math.PI); peak=Math.Max(peak,Phys.Sub(rs.srf_velocity,last).magnitude/dt/9.81);} exitV=Vector3d.Dot(rs.srf_velocity,dr); exitAng=Math.Asin(Vector3d.Dot(dr,Phys.Up(rs)))*180/Math.PI; }
+    if(k2>140){ double pf,pu,df,du; Vector3d d=Phys.Sub(P,o); double s1=st0.Path.Nearest(Vector3d.Dot(d,fw),Vector3d.Dot(d,ru)); st0.Path.At(s1,out pf,out pu,out df,out du); Vector3d nr=ru*df+fw*-du,dr=fw*df+ru*du; double off=Phys.Sub(d,fw*pf+ru*pu).magnitude; if(k2==141)restH=off; if(k2==145)Near("     root above rail: 1.25 m tank resting between the blocks",off,1.97+0.0,.06);
+      maxOff=Math.Max(maxOff,Math.Abs(off-restH)); if(shot){maxTilt=Math.Max(maxTilt,Math.Acos(Math.Min(1,Vector3d.Dot(rs.transform.up,dr)))*180/Math.PI); peak=Math.Max(peak,Phys.Sub(rs.srf_velocity,last).magnitude/dt/9.81);} exitV=Vector3d.Dot(rs.srf_velocity,dr); exitAng=Math.Asin(Vector3d.Dot(dr,Phys.Up(rs)))*180/Math.PI; }
     last=rs.srf_velocity; }
   Console.WriteLine("     ride "+T0.ToString("F1")+" s, exit "+exitV.ToString("F0")+" m/s at "+exitAng.ToString("F1")+" deg, worst drift off the rail "+maxOff.ToString("F2")+" m, worst nose error "+maxTilt.ToString("F1")+" deg, peak "+peak.ToString("F1")+" g");
   var fc=Forecast.Make(st0,exitV); Is("drift under 1 m",maxOff<1); Is("nose within 6 deg",maxTilt<6); Near("peak g matches the forecast",peak,fc.peakG,fc.peakG*.3+.5);
