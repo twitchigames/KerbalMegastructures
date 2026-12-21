@@ -131,6 +131,8 @@ namespace Megastructures
         protected override void OnCompleted()
         {
             base.OnCompleted();
+            // An old contract still uses the old numbering, so it must not move progress on. It is replaced at the Space Center.
+            if (Outdated) { UnityEngine.Debug.Log("[Megastructures] Old-style contract completed; progress left where it is"); return; }
             MegaScenario.StageCompleted(stage);
         }
     }

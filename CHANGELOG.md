@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16 - 2026-12-21
+- Fixed: a delivery contract from before 0.2.14 that completed in flight could skip progress ahead, usually to the space elevator.
+- Test mode: the window at the Space Center can set contract progress to any step. Stations and surveys are kept.
+
 ## 0.2.15 - 2026-12-21
 - Commissioning a station in career needs two station workers: tourist-type Kerbals who are flown out as passengers and move in for good. They leave the ship and the game when you press Commission, and are listed as the station's staff.
 - The first two are hired when you accept the commissioning contract. More can be hired at the Space Center for 25,000 funds each.

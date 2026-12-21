@@ -129,6 +129,7 @@ namespace Megastructures
                 foreach (RailSite s in M.sites) { int[] n; if (!per.TryGetValue(s.body, out n)) per[s.body] = n = new int[2]; n[0]++; if (s.Open) n[1]++; }
                 foreach (KeyValuePair<string, int[]> k in per) Line(k.Key + ": " + k.Value[0] + " launch station" + (k.Value[0] == 1 ? "" : "s") + ", " + k.Value[1] + " open");
             }
+            if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
             if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && M.sites.Count > 0)
             {
                 Workers.Tidy();
@@ -138,6 +139,23 @@ namespace Megastructures
                     Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
             }
             if (M.structures.Count == 0 && M.sites.Count == 0) Line("Nothing built yet.");
+        }
+
+        int pickStep = -1;
+
+        /// <summary>Test mode only: move contract progress to any step.</summary>
+        void ResetPanel()
+        {
+            if (pickStep < 0) pickStep = M.stage;
+            Head("Test mode: contract progress");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("<")) pickStep = Math.Max(0, pickStep - 1);
+            Line(pickStep >= Stage.All.Length ? "All done" : (pickStep + 1) + ": " + Stage.All[pickStep].title);
+            if (GUILayout.Button(">")) pickStep = Math.Min(Stage.All.Length, pickStep + 1);
+            GUILayout.EndHorizontal();
+            if (pickStep != M.stage && GUILayout.Button("Set progress to step " + (pickStep + 1)))
+                Do("Resetting", () => { M.SetStep(pickStep); Say("Contracts set to step " + (pickStep + 1) + ". The new one appears in Mission Control in a few seconds."); });
+            Line("Stations and surveys are kept. Contracts on offer or accepted are withdrawn without penalty.");
         }
 
         void Flight(Vessel v)

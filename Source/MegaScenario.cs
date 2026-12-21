@@ -96,6 +96,28 @@ namespace Megastructures
         public static bool Shortcuts { get { return !Career || Cfg.Test; } }
         public static bool Career { get { return HighLogic.CurrentGame != null && HighLogic.CurrentGame.Mode.ToString() == "CAREER"; } }
 
+        /// <summary>
+        /// Puts the contracts back to a given step: withdraws ours that are offered or accepted, and offers that step's afresh.
+        /// Finished stations and surveys are kept. Parts already unlocked stay unlocked.
+        /// </summary>
+        public void SetStep(int step)
+        {
+            step = Math.Max(0, Math.Min(Stage.All.Length, step));
+            ContractSystem cs = ContractSystem.Instance;
+            if (cs != null)
+                foreach (Contract c in cs.Contracts.ToArray())
+                {
+                    if (!(c is MegaContract)) continue;
+                    string st = c.ContractState.ToString();
+                    if (st != "Offered" && st != "Active") continue;
+                    c.Unregister(); cs.Contracts.Remove(c);
+                }
+            stage = step; staffed = step > 2; lent = false;
+            nextCheck = 0; started = Time.realtimeSinceStartup - 10;
+            if (cs != null) GameEvents.Contract.onContractsListChanged.Fire();
+            Debug.Log("[Megastructures] Contract progress set to step " + (step + 1));
+        }
+
         public static void StageCompleted(int done)
         {
             if (Instance == null) { Debug.LogError("[Megastructures] Stage finished with no scenario loaded"); return; }
