@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.12 - 2026-12-21
+- The agency is now exclusive: stock contracts can no longer be handed to Kerbal Megastructures.
+
 ## 0.2.11 - 2026-12-21
 - Our own agency, Kerbal Megastructures, with its own logo on every contract. Contracts already offered or accepted switch to it at the Space Center.
 - All parts list it as their manufacturer.
