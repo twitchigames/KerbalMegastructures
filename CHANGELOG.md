@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5 - 2026-12-21
+- Any number of launch stations, on the Mun and on any other airless world at least 50 km in radius. They need 5 km between them.
+- The survey works wherever you are, and shots from worlds that orbit the Sun show the solar orbit you will end up in.
+- The window lists the other stations on the same world.
+- `testMode` in Settings.cfg: shortcut buttons in career, and the first contract without flying to the Mun.
+- Saves from earlier versions keep their station.
+
 ## 0.2.4 - 2026-12-21
 - The sled stays under the ship all the way up. It used to fall behind as speed rose.
 - The camera no longer swings round part way along the rail. It holds your angle, stays above the ground, and goes back to normal ten seconds after launch.

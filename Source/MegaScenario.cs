@@ -16,11 +16,11 @@ namespace Megastructures
         public readonly List<Structure> structures = new List<Structure>();
         readonly Dictionary<string, double> stats = new Dictionary<string, double>();
         public readonly List<RailSite> candidates = new List<RailSite>();   // places the survey found
-        public RailSite site;                                               // the one that got built
+        public readonly List<RailSite> sites = new List<RailSite>();        // launch stations, any number on any airless world
         public int stage;                // contract steps finished
         float started, nextCheck;
         bool granted;
-        Ui ui; Visuals visuals; Station station; SurveyDesk desk;
+        Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk;
         public SurveyDesk Desk { get { return desk; } }
 
         public override void OnAwake() { base.OnAwake(); Instance = this; started = Time.realtimeSinceStartup; }
@@ -29,7 +29,6 @@ namespace Megastructures
         {
             try { ui = gameObject.AddComponent<Ui>(); } catch (Exception e) { Debug.LogException(e); }
             Cfg.Read();
-            try { station = gameObject.AddComponent<Station>(); } catch (Exception e) { Debug.LogException(e); }
             try { desk = gameObject.AddComponent<SurveyDesk>(); } catch (Exception e) { Debug.LogException(e); }
             try { visuals = gameObject.AddComponent<Visuals>(); } catch (Exception e) { Debug.LogException(e); }
         }
@@ -39,7 +38,7 @@ namespace Megastructures
             if (Instance == this) Instance = null;
             if (ui != null) Destroy(ui);
             if (visuals != null) Destroy(visuals);
-            if (station != null) Destroy(station);
+            foreach (Station s in stations) if (s != null) Destroy(s);
             if (desk != null) Destroy(desk);
         }
 
@@ -54,7 +53,7 @@ namespace Megastructures
         {
             node.AddValue("version", 2);
             node.AddValue("stage", stage);
-            if (site != null) site.Save(node.AddNode("SITE"));
+            foreach (RailSite s in sites) s.Save(node.AddNode("SITE"));
             foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE"));
             ConfigNode st = node.AddNode("STATS");
             foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture));
@@ -67,9 +66,8 @@ namespace Megastructures
             stage = (int)Structure.Num(node, "stage");
             // 0.1 had two steps before the elevator study where there are now five.
             if (!node.HasValue("version") && stage > 0) stage = stage <= 2 ? 0 : stage + 3;
-            candidates.Clear(); site = null;
-            ConfigNode sn = node.GetNode("SITE");
-            if (sn != null) site = RailSite.Load(sn);
+            candidates.Clear(); sites.Clear();
+            foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
             if (st != null)
@@ -84,6 +82,8 @@ namespace Megastructures
         }
 
         // ---- progression ----
+        /// <summary>Buttons that skip the flying: always in sandbox and science, and in career when testMode is on.</summary>
+        public static bool Shortcuts { get { return !Career || Cfg.Test; } }
         public static bool Career { get { return HighLogic.CurrentGame != null && HighLogic.CurrentGame.Mode.ToString() == "CAREER"; } }
 
         public static void StageCompleted(int done)
@@ -112,8 +112,21 @@ namespace Megastructures
             }
         }
 
+        /// <summary>One Station draws each site. Keeps the two lists in step.</summary>
+        void Yard()
+        {
+            for (int i = stations.Count - 1; i >= 0; i--)
+                if (!sites.Contains(stations[i].Site)) { Destroy(stations[i]); stations.RemoveAt(i); }
+            foreach (RailSite s in sites)
+            {
+                if (stations.Exists(x => x.Site == s)) continue;
+                Station n = gameObject.AddComponent<Station>(); n.Site = s; stations.Add(n);
+            }
+        }
+
         void Update()
         {
+            Yard();
             if (!granted && Time.realtimeSinceStartup > started + 2)
             {
                 granted = true;    // once per scene, after the tech tree has loaded
@@ -138,7 +151,7 @@ namespace Megastructures
                 string s = c.ContractState.ToString();
                 if (s == "Offered" || s == "Active") return;
             }
-            if (stage == 0 && !BackFromMoon()) return;
+            if (stage == 0 && !Cfg.Test && !BackFromMoon()) return;
 
             MegaContract.Offering = stage;
             MegaContract made;

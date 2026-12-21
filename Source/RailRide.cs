@@ -43,7 +43,7 @@ namespace Megastructures
         public static double SpeedForHome(RailSite s, double pe, double max)
         {
             double last = 0;
-            for (double v = 300; v <= max; v += 25)
+            for (double v = 25; v <= max; v += 25)
             {
                 Forecast f = Make(s, v);
                 if (f.escapes && f.homePe <= pe)

@@ -40,6 +40,8 @@ namespace Megastructures
         /// <summary>Orbital velocity in world axes.</summary>
         public static Vector3d OrbitVel(Orbit o, double ut) { return Swap((Vector3d)Late.Call(o, "getOrbitalVelocityAtUT", ut)); }
 
+        public static bool IsStar(CelestialBody b) { return b == null || b.referenceBody == null || b.referenceBody == b; }
+
         public static double Omega(CelestialBody b) { return 2 * Math.PI / Math.Abs(b.rotationPeriod); }
         public static double Sync(CelestialBody b) { return MegaMath.SyncRadius(Mu(b), b.rotationPeriod); }
         public static double LowestSafe(CelestialBody b) { return b.Radius + (b.atmosphere ? b.atmosphereDepth : 0) + 5000; }

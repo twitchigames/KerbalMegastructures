@@ -115,8 +115,13 @@ namespace Megastructures
                     ? b.bodyName + " elevator, " + Phys.Km(s.radius - b.Radius) + " tall"
                     : b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius) + ", " + (s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded + " segments"));
             }
-            if (M.site != null) Line(M.site.body + " launch station: " + M.site.name + (M.site.Open ? ", open" : ", under construction"));
-            if (M.structures.Count == 0 && M.site == null) Line("Nothing built yet.");
+            if (M.sites.Count > 0)
+            {
+                Dictionary<string, int[]> per = new Dictionary<string, int[]>();
+                foreach (RailSite s in M.sites) { int[] n; if (!per.TryGetValue(s.body, out n)) per[s.body] = n = new int[2]; n[0]++; if (s.Open) n[1]++; }
+                foreach (KeyValuePair<string, int[]> k in per) Line(k.Key + ": " + k.Value[0] + " launch station" + (k.Value[0] == 1 ? "" : "s") + ", " + k.Value[1] + " open");
+            }
+            if (M.structures.Count == 0 && M.sites.Count == 0) Line("Nothing built yet.");
         }
 
         void Flight(Vessel v)

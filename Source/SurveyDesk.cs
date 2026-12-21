@@ -13,16 +13,19 @@ namespace Megastructures
         IEnumerator search; List<RailSite> found;
         public double Progress { get; private set; }
         public bool Searching { get { return search != null; } }
-        public bool CameUpEmpty;
+        public bool CameUpEmpty; CelestialBody target;
         readonly List<Waypoint> points = new List<Waypoint>();
         string shown = ""; float next; bool waypointsBroken;
 
         static MegaScenario M { get { return MegaScenario.Instance; } }
 
-        public void Begin()
+        public bool ShowSurvey = true;      // waypoints for places not built on yet
+
+        public void Begin(CelestialBody b)
         {
-            CelestialBody b = Survey.Target;
             if (b == null || Searching) return;
+            target = b;
+            M.candidates.RemoveAll(c => c.Body == b && !c.scanned);
             found = new List<RailSite>(); Progress = 0; CameUpEmpty = false;
             search = Survey.Search(b, found).GetEnumerator();
         }
@@ -35,7 +38,7 @@ namespace Megastructures
                 Work();
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + 0.5f;
-                if (MegaScenario.Career && M.stage == 0 && M.site == null && M.candidates.Count == 0 && !Searching && !CameUpEmpty && M.Working(0)) Begin();
+                if (MegaScenario.Career && M.stage == 0 && M.sites.Count == 0 && M.candidates.Count == 0 && !Searching && !CameUpEmpty && M.Working(0)) Begin(Survey.Target);
                 Passes();
                 Waypoints();
             }
@@ -50,13 +53,14 @@ namespace Megastructures
             {
                 if (search.MoveNext()) { Progress = (double)search.Current; continue; }
                 search = null;
-                foreach (RailSite s in found) if (!M.candidates.Exists(c => c.name == s.name)) M.candidates.Add(s);
+                foreach (RailSite s in found)
+                    if (!M.candidates.Exists(c => c.body == s.body && c.name == s.name) && Survey.Neighbour(s) == null) M.candidates.Add(s);
                 CameUpEmpty = found.Count == 0;
-                Debug.Log("[Megastructures] Survey search finished, sites: " + found.Count);
+                Debug.Log("[Megastructures] Survey of " + target.bodyName + " finished, sites: " + found.Count);
                 foreach (RailSite s in found)
                     Debug.Log("[Megastructures]   " + s.name + " at " + s.lat.ToString("F2") + ", " + s.lon.ToString("F2") + " heading " + s.heading + ": length "
                         + s.Path.Length.ToString("F0") + " m, exit " + s.angle.ToString("F1") + " deg, tallest " + s.tallest.ToString("F0") + " m, score " + s.score.ToString("F0"));
-                Ui.Say(found.Count > 0 ? "Satellite maps suggest " + found.Count + " crater walls to look at" : "No obvious walls on the maps. Fly low and survey one yourself.");
+                Ui.Say(found.Count > 0 ? "Satellite maps suggest " + found.Count + " launch sites to look at on " + target.bodyName + "" : "No obvious launch sites on the maps. Fly low and survey one yourself.");
                 return;
             }
         }
@@ -64,7 +68,7 @@ namespace Megastructures
         /// <summary>A pass counts within 20 km and below 15 km.</summary>
         void Passes()
         {
-            if (!HighLogic.LoadedSceneIsFlight || M.site != null) return;
+            if (!HighLogic.LoadedSceneIsFlight ) return;
             Vessel v = FlightGlobals.ActiveVessel;
             if (v == null || !v.loaded) return;
             foreach (RailSite s in M.candidates)
@@ -81,7 +85,7 @@ namespace Megastructures
             if (waypointsBroken) return;
             bool place = HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
             List<RailSite> want = new List<RailSite>();
-            if (place) { if (M.site != null) want.Add(M.site); else want.AddRange(M.candidates); }
+            if (place) { want.AddRange(M.sites); if (ShowSurvey || M.sites.Count == 0) want.AddRange(M.candidates); }
             string key = "";
             foreach (RailSite s in want) key += Label(s) + ";";
             if (key == shown) return;
@@ -103,7 +107,7 @@ namespace Megastructures
             catch (Exception e) { waypointsBroken = true; Debug.LogException(e); }
         }
 
-        static string Label(RailSite s) { return s == M.site ? s.name + " launch station" : s.name + (s.scanned ? " (surveyed)" : " east wall"); }
+        static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + " launch station" : s.name + (s.scanned ? " (surveyed)" : " launch site"); }
 
         void Remove() { foreach (Waypoint w in points) WaypointManager.RemoveWaypoint(w); points.Clear(); }
         void OnDestroy() { try { Remove(); } catch (Exception e) { Debug.LogException(e); } }

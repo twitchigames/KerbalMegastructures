@@ -1,12 +1,12 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.4.
+For Kerbal Space Program 1.12. Current version: 0.2.5.
 
 ![The Mun launch station and its rail](docs/hall.png)
 
-A mass driver on the Mun, then space elevators and orbital rings, all unlocked through career contracts.
+Mass drivers on the Mun and other airless worlds, then space elevators and orbital rings, all unlocked through career contracts.
 
-**Test build.** 0.1 ran cleanly in the real game. The survey, station and rail are new in 0.2 and have only been run in a stand-in for the game. Back up your save first.
+**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator and the orbital ring have not, so back up your save first.
 
 ## Install
 Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
@@ -29,15 +29,17 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 
 Science and sandbox saves have all parts from the start.
 
-## The Mun launch station
+## Launch stations
+Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Survey for another station** while you are there.
+
 1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Fly within 20 km of each, below 15 km. The window then shows a side view of the rail, its length, exit angle and which way it throws. You can also survey the ground due east of your ship.
 2. **Build.** Land within 2.5 km of the marker with canisters aboard and press Unload. Any number of trips. Parts fill the core, then power, then rail.
 3. **Commission.** Land two Kerbals and press the button.
 4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.
 
-"Set for a trip home" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.
+"Set to drop towards Kerbin" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.
 
-**Sandbox shortcuts:** the window has extra buttons to set your ship down at a site and to build the whole station at once. Get into Mun orbit first (the Alt+F12 cheat menu will do it).
+**Shortcuts:** in sandbox and science the window has extra buttons to set your ship down at a site, build the whole station at once, or remove it. Get into orbit there first (the Alt+F12 cheat menu will do it). To have them in career for testing, set `testMode = 1` in `Settings.cfg`. That also offers the first contract without a trip to the Mun.
 
 Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
 

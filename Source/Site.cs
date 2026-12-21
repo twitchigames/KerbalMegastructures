@@ -11,6 +11,7 @@ namespace Megastructures
     {
         public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000;
         public static int Crew = 2;
+        public static bool Test;
         static bool read;
         public static void Read()
         {
@@ -22,6 +23,7 @@ namespace Megastructures
                 Take(n, "maxShipTonnes", ref MaxTonnes); Take(n, "maxSpeed", ref MaxSpeed); Take(n, "rechargeSeconds", ref RechargeSeconds);
                 Take(n, "tightestBendMetres", ref MinBend);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
+                double t = 0; Take(n, "testMode", ref t); Test = t > 0;
             }
         }
         static void Take(ConfigNode n, string k, ref double v) { if (n.HasValue(k)) v = Structure.Num(n, k); }
@@ -79,6 +81,9 @@ namespace Megastructures
         {
             double a = AlongOrbit();
             string home = Body.referenceBody == null ? "the planet" : Body.referenceBody.bodyName;
+            if (Phys.IsStar(Body.referenceBody))
+                return a < -0.35 ? "Shots head back along the orbit, towards the inner planets." : a > 0.35 ? "Shots head forward along the orbit, towards the outer planets."
+                    : "Shots leave sideways to the orbit. Fine for hops, poor for going anywhere else.";
             if (a < -0.35) return "Shots head back along the orbit and fall towards " + home + ". Good for ore and homeward ships.";
             if (a > 0.35) return "Shots head forward along the orbit, away from " + home + ". Good for deep space.";
             return "Shots leave sideways to the orbit. Fine for " + Body.bodyName + " hops, poor for anywhere else.";
@@ -138,6 +143,15 @@ namespace Megastructures
                     if (b.referenceBody != null && b.referenceBody != b && b.referenceBody.isHomeWorld && b.pqsController != null && (best == null || b.orbit.semiMajorAxis < best.orbit.semiMajorAxis)) best = b;
                 return best;
             }
+        }
+
+        /// <summary>Rails need solid ground, no air to burn up in, and a world big enough to lay several kilometres of track on.</summary>
+        public static bool CanHost(CelestialBody b) { return b != null && b.pqsController != null && !b.atmosphere && b.Radius >= 50000; }
+
+        /// <summary>A station already standing too close to this place, or null.</summary>
+        public static RailSite Neighbour(RailSite s)
+        {
+            return MegaScenario.Instance.sites.Find(x => x.body == s.body && Phys.GroundDistance(s.Body, x.lat, x.lon, s.lat, s.lon) < 5000);
         }
 
         static double Height(CelestialBody b, double lat, double lon) { return Phys.Terrain(b, lat, lon); }
@@ -215,8 +229,8 @@ namespace Megastructures
                     }
                     yield return 0.0;
                 }
-            // Worlds without named craters: just try a spread of places near the equator.
-            if (craters.Count == 0)
+            // Worlds with few named craters: also try a spread of places near the equator.
+            if (craters.Count < 3)
                 for (int k = 0; k < 6; k++)
                 {
                     List<double[]> l = new List<double[]>();

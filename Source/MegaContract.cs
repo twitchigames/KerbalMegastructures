@@ -174,12 +174,12 @@ namespace Megastructures
             if (m == null) return false;
             switch (g)
             {
-                case "survey3": return m.site != null || m.candidates.FindAll(c => c.scanned).Count >= 3;
-                case "sitechosen": return m.site != null;
-                case "core": return m.site != null && m.site.CoreDone;
-                case "power": return m.site != null && m.site.PowerDone;
-                case "track": return m.site != null && m.site.TrackDone;
-                case "crewed": return m.site != null && m.site.crewed;
+                case "survey3": return m.sites.Count > 0 || m.candidates.FindAll(c => c.scanned).Count >= 3;
+                case "sitechosen": return m.sites.Count > 0;
+                case "core": return m.sites.Exists(s => s.CoreDone);
+                case "power": return m.sites.Exists(s => s.PowerDone);
+                case "track": return m.sites.Exists(s => s.TrackDone);
+                case "crewed": return m.sites.Exists(s => s.crewed);
                 case "railshot": return m.Stat("railShots") > 0;
                 case "throwoff10": return m.Stat("maxThrowAway") >= 10;
                 case "elevbuilt": return m.structures.Exists(s => s.kind == Structure.Elevator);

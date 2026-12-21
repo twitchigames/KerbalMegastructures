@@ -8,38 +8,65 @@ namespace Megastructures
     public partial class Ui
     {
         const double Range = 2500;
-        RailSite looking; Texture2D graph; RailSite graphed;
+        RailSite looking, removing; Texture2D graph; RailSite graphed;
         double railSpeed = 600; Forecast forecast; double forecastAt = -1; float forecastNext;
 
         void RailPanel(Vessel v, CelestialBody b)
         {
-            if (M.site == null) { SurveyPanel(v, b); return; }
-            RailSite s = M.site;
-            if (s.Body != b) return;
             RailRide ride = v.GetComponent<RailRide>();
-            double far = Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon);
+            if (ride != null) { Head(ride.site.name + " station"); FirePanel(v, b, ride.site, ride); return; }
+
+            List<RailSite> here = M.sites.FindAll(x => x.Body == b);
+            Func<RailSite, double> away = x => Phys.GroundDistance(b, v.latitude, v.longitude, x.lat, x.lon);
+            here.Sort((x, y) => away(x).CompareTo(away(y)));
+            if (here.Count > 0) StationPanel(v, b, here[0], away(here[0]));
+            if (here.Count > 1)
+            {
+                Head("Other stations on " + b.bodyName);
+                for (int i = 1; i < Math.Min(here.Count, 6); i++) Line(here[i].name + ", " + Phys.Km(away(here[i])) + " away, " + (here[i].Open ? "open" : "under construction"));
+                if (here.Count > 6) Line("and " + (here.Count - 6) + " more");
+            }
+            if (!Survey.CanHost(b) && M.sites.Count > 0) return;
+            if (M.sites.Count > 0 && GUILayout.Button(surveying ? "Hide the survey" : "Survey for another station")) { surveying = !surveying; if (M.Desk != null) M.Desk.ShowSurvey = surveying; }
+            if (M.sites.Count == 0 || surveying) SurveyPanel(v, b);
+        }
+
+        bool surveying;
+
+        void StationPanel(Vessel v, CelestialBody b, RailSite s, double far)
+        {
             Head(s.name + " station");
-            if (ride == null) Line(far < Range ? "In range." : Phys.Km(far) + " away. Land within 2.5 km to use it.");
-            if (!MegaScenario.Career && ride == null && GUILayout.Button("Sandbox: remove this station and survey again"))
-                Do("Removing", () => { M.site = null; M.candidates.Clear(); graphed = null; looking = null; M.Desk.Begin(); });
+            Line(far < Range ? "In range." : Phys.Km(far) + " away. Land within 2.5 km to use it.");
+            if (MegaScenario.Shortcuts)
+            {
+                GUILayout.BeginHorizontal();
+                if (far > Range && GUILayout.Button("Shortcut: go there")) Do("Move", () => Park(v, s));
+                if (GUILayout.Button(removing == s ? "Really remove it?" : "Shortcut: remove station"))
+                {
+                    if (removing != s) removing = s;
+                    else Do("Removing", () => { M.sites.Remove(s); removing = null; });
+                }
+                GUILayout.EndHorizontal();
+            }
             if (!s.Open) { BuildPanel(v, b, s, far < Range && v.LandedOrSplashed); return; }
-            if (ride == null) BoardPanel(v, s, far); else FirePanel(v, b, s, ride);
+            BoardPanel(v, s, far);
         }
 
         // ---- survey ----
         void SurveyPanel(Vessel v, CelestialBody b)
         {
-            CelestialBody t = Survey.Target;
+            CelestialBody t = Survey.CanHost(b) ? b : Survey.Target;      // where you are, or the Mun if this world will not do
             if (t == null) return;
+            List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
             if (!M.Working(0)) { Line("Accept the survey contract at Mission Control to begin."); return; }
             if (M.Desk != null && M.Desk.Searching) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
-            else if (M.candidates.Count == 0)
+            else if (list.Count == 0)
             {
                 Line("No sites yet.");
-                if (GUILayout.Button("Search the maps for crater walls")) Do("Search", () => M.Desk.Begin());
+                if (GUILayout.Button("Search the maps of " + t.bodyName)) Do("Search", () => M.Desk.Begin(t));
             }
-            foreach (RailSite s in M.candidates)
+            foreach (RailSite s in list)
             {
                 string d = b == s.Body ? Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon)) : "";
                 if (GUILayout.Button(s.name + (s.scanned ? ": score " + s.score.ToString("F0") : ": not surveyed yet") + (d == "" ? "" : ", " + d + " away"))) looking = looking == s ? null : s;
@@ -51,7 +78,9 @@ namespace Megastructures
                 Do("Survey", () =>
                 {
                     if (!v.LandedOrSplashed && v.altitude - Phys.Terrain(b, v.latitude, v.longitude) > 15000) { Say("Get below 15 km first"); return; }
-                    RailSite s = Survey.Try(b, "Custom site " + (M.candidates.FindAll(c => c.name.StartsWith("Custom")).Count + 1), v.latitude, v.longitude, 90, Survey.ScanStep);
+                    int n = 1; string name;
+                    do name = b.bodyName + " site " + n++; while (M.candidates.Exists(c => c.name == name) || M.sites.Exists(c => c.name == name));
+                    RailSite s = Survey.Try(b, name, v.latitude, v.longitude, 90, Survey.ScanStep);
                     if (s == null) { Say("Nothing usable here. The ground needs 3 to 12 km of run and then a climb."); return; }
                     s.scanned = true; M.candidates.Add(s); looking = s; Say("Scores " + s.score.ToString("F0") + " out of 100");
                 });
@@ -69,8 +98,8 @@ namespace Megastructures
                 Line(s.Side());
                 if (GUILayout.Button("Build the station here")) Do("Choosing", () => Choose(s));
             }
-            if (!MegaScenario.Career && b == s.Body)
-                if (GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Park(v, s));
+            if (MegaScenario.Shortcuts && b == s.Body)
+                if (GUILayout.Button("Shortcut: set this ship down at the site")) Do("Move", () => Park(v, s));
         }
 
         static void Park(Vessel v, RailSite s)
@@ -81,8 +110,10 @@ namespace Megastructures
 
         void Choose(RailSite s)
         {
+            RailSite near = Survey.Neighbour(s);
+            if (near != null) { Say("Too close to " + near.name + ". Stations need 5 km between them."); return; }
             RailSite fine = Survey.Refine(s);
-            fine.scanned = true; M.site = fine; graphed = null; looking = null;
+            fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); graphed = null; looking = null;
             Say(s.name + " it is! Station site marked.");
         }
 
@@ -123,10 +154,9 @@ namespace Megastructures
             Line(Part("Power plant", s.power, Cfg.PowerTonnes, s.PowerDone));
             Line(Part("Rail", s.track, Cfg.RailTonnes, s.TrackDone));
             Line(s.crewed ? "<color=#8fe08f>Done</color>  Crew" : "Crew of " + Cfg.Crew + " needed");
-            if (!MegaScenario.Career)
+            if (MegaScenario.Shortcuts)
             {
-                if (GUILayout.Button("Sandbox: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; Say("Station complete. That was quick."); });
-                if (!here && !v.LandedOrSplashed && GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Park(v, s));
+                if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; Say("Station complete. That was quick."); });
             }
             if (!here) return;
             double t = Phys.PartsAboard(v);
@@ -162,8 +192,8 @@ namespace Megastructures
                 Do("Loading", () =>
                 {
                     RailRide.Load(v, s); forecastAt = -1;
-                    double best = Forecast.SpeedForHome(s, HomePe(s), Cfg.MaxSpeed);
-                    if (best > 0) railSpeed = Math.Ceiling(best);
+                    double best = Phys.IsStar(s.Body.referenceBody) ? 0 : Forecast.SpeedForHome(s, HomePe(s), Cfg.MaxSpeed);
+                    railSpeed = best > 0 ? Math.Ceiling(best) : Math.Min(Cfg.MaxSpeed, Math.Ceiling(1.5 * Math.Sqrt(2 * Phys.Mu(s.Body) / s.Body.Radius)));
                     Say("On the sled");
                 });
         }
@@ -184,9 +214,9 @@ namespace Megastructures
                 Line((ride.along / s.Path.Length * 100).ToString("F0") + "% along the rail");
                 return;
             }
-            railSpeed = Slide("Launch speed: " + railSpeed.ToString("N0") + " m/s", railSpeed, 100, Cfg.MaxSpeed, 1);
+            railSpeed = Slide("Launch speed: " + railSpeed.ToString("N0") + " m/s", railSpeed, 10, Cfg.MaxSpeed, 1);
             GUILayout.BeginHorizontal();
-            foreach (int d in new[] { -10, -1, 1, 10 }) if (GUILayout.Button((d > 0 ? "+" : "") + d)) railSpeed = Math.Max(100, Math.Min(Cfg.MaxSpeed, railSpeed + d));
+            foreach (int d in new[] { -10, -1, 1, 10 }) if (GUILayout.Button((d > 0 ? "+" : "") + d)) railSpeed = Math.Max(10, Math.Min(Cfg.MaxSpeed, railSpeed + d));
             GUILayout.EndHorizontal();
             if (forecast == null || (Math.Abs(forecastAt - railSpeed) > 0.5 && Time.realtimeSinceStartup > forecastNext))
             {
@@ -197,15 +227,19 @@ namespace Megastructures
             if (!forecast.escapes) Line("Rises to " + (double.IsInfinity(forecast.ap) ? "the edge of " + b.bodyName + "'s gravity" : Phys.Km(forecast.ap - b.Radius)) + ". Burn near the top to stay in orbit.");
             else
             {
-                double pe = forecast.homePe - h.Radius;
-                Line("Leaves " + b.bodyName + ". " + h.bodyName + " periapsis: " + (pe < 0 ? "hits the ground" : Phys.Km(pe)) + (pe >= 0 && h.atmosphere && pe < h.atmosphereDepth ? ", in the air" : "") + (double.IsInfinity(forecast.homeAp) || forecast.homeAp > h.sphereOfInfluence ? ". Escapes " + h.bodyName + " too." : "."));
+                if (Phys.IsStar(h)) Line("Leaves " + b.bodyName + " for an orbit of " + Phys.Km(forecast.homePe) + " by " + Phys.Km(forecast.homeAp) + " round " + h.bodyName + ".");
+                else
+                {
+                    double pe = forecast.homePe - h.Radius;
+                    Line("Leaves " + b.bodyName + ". " + h.bodyName + " periapsis: " + (pe < 0 ? "hits the ground" : Phys.Km(pe)) + (pe >= 0 && h.atmosphere && pe < h.atmosphereDepth ? ", in the air" : "") + (double.IsInfinity(forecast.homeAp) || forecast.homeAp > h.sphereOfInfluence ? ". Escapes " + h.bodyName + " too." : "."));
+                }
             }
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Set for a trip home"))
+            if (!Phys.IsStar(h) && GUILayout.Button("Set to drop towards " + h.bodyName))
                 Do("Aiming", () =>
                 {
                     double best = Forecast.SpeedForHome(s, HomePe(s), Cfg.MaxSpeed);
-                    if (best > 0) { railSpeed = Math.Ceiling(best); forecastAt = -1; } else Say("This rail points the wrong way to get home in one shot");
+                    if (best > 0) { railSpeed = Math.Ceiling(best); forecastAt = -1; } else Say("This rail points the wrong way to reach " + h.bodyName + " in one shot");
                 });
             if (GUILayout.Button("Unload")) Do("Unloading", () => { Destroy(ride); Park(v, s); });
             GUILayout.EndHorizontal();

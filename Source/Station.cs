@@ -11,6 +11,7 @@ namespace Megastructures
         const double HallBack = -15, HallFront = 75, HallMid = 30;
         const double ShowWithin = 120000;
         const string Models = "Megastructures/Station/";
+        public RailSite Site;
         GameObject root, sled, hall, doorLeft, doorRight;
         Light beacon; double open;
         readonly Dictionary<string, GameObject> buildings = new Dictionary<string, GameObject>();
@@ -55,9 +56,12 @@ namespace Megastructures
             }
         }
 
+        /// <summary>The ship on this station's sled, if there is one.</summary>
+        RailRide Ride { get { return RailRide.Current != null && RailRide.Current.site == Site ? RailRide.Current : null; } }
+
         void Tick()
         {
-            RailSite s = MegaScenario.Instance == null ? null : MegaScenario.Instance.site;
+            RailSite s = MegaScenario.Instance == null ? null : Site;
             Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             if (s == null || v == null || s.Body == null || v.mainBody != s.Body) { if (root != null) Clear(); return; }
             Vector3d o, f, u; s.Frame(out o, out f, out u);
@@ -77,7 +81,7 @@ namespace Megastructures
 
             if (s.TrackDone && s.crewed)
             {
-                RailRide r = RailRide.Current;
+                RailRide r = Ride;
                 Sled(r != null ? r.Length : Time.realtimeSinceStartup < sledRests ? restLength : 9);
                 double at = 40;
                 if (r != null && r.fired)
@@ -165,7 +169,7 @@ namespace Megastructures
 
         void Doors()
         {
-            RailRide r = RailRide.Current;
+            RailRide r = Ride;
             double want = r != null && r.armed ? 1 : 0, step = Time.deltaTime / RailRide.DoorSeconds;
             bool moving = Math.Abs(want - open) > 1e-4;
             open += Math.Max(-step, Math.Min(step, want - open));

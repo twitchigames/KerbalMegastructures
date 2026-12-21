@@ -11,6 +11,7 @@ static class T {
  static int Main(){
   var K=new CelestialBody{bodyName="Kerbin",Radius=600000,rotationPeriod=21549.425,sphereOfInfluence=84159286,atmosphereDepth=70000,atmosphere=true,ocean=true,isHomeWorld=true,GeeASL=1,Mu=3.5316e12,pqsController=new PQS(),C=new Vector3d(1000,-600500,300)};
   var Mun=new CelestialBody{bodyName="Mun",Radius=200000,rotationPeriod=138984.38,sphereOfInfluence=2429559,GeeASL=.166,Mu=6.5138398e10,pqsController=new PQS(),parent=K};
+  K.parent=new CelestialBody{bodyName="Sun",Radius=2.6e8,Mu=1.1723328e18,rotationPeriod=432000,sphereOfInfluence=double.PositiveInfinity};   // Kerbin goes round the Sun
   FlightGlobals.B.Add(K);FlightGlobals.B.Add(Mun);
   Near("mu",Phys.Mu(K),3.5316e12,1e6);
   Near("Kerbin stationary altitude (wiki 2,863,334 m)",Phys.Sync(K)-K.Radius,2863334,200);
@@ -36,7 +37,7 @@ static class T {
 
   HighLogic.G=new Game{Mode=Game.Modes.CAREER}; HighLogic.LoadedScene=GameScenes.SPACECENTER; ResearchAndDevelopment.Instance=new ResearchAndDevelopment();
   var m=new MegaScenario(); m.OnAwake(); Call(m,"Start"); var cs=ContractSystem.Instance; float t=0;
-  var desk=m.Desk; var stn=m.gameObject.GetComponent<Station>(); var ui=m.gameObject.GetComponent<Ui>();
+  var desk=m.Desk; Station stn=null; var ui=m.gameObject.GetComponent<Ui>();
   Action wait=()=>{ t+=70; UnityEngine.Time.Now=t; var sc=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.SPACECENTER; Call(m,"Update"); HighLogic.LoadedScene=sc; };
   Action accept=()=>{ foreach(var c in cs.Contracts) if(c.ContractState==Contract.State.Offered) c.st=Contract.State.Active; };
   Action tick=()=>{ t+=1; UnityEngine.Time.Now=t; foreach(var c in cs.Contracts.ToArray()) if(c.ContractState==Contract.State.Active) foreach(var p in c.ps) p.Tick(); };
@@ -61,9 +62,9 @@ static class T {
   tick(); Is("not done until a site is chosen",done()==0);
   var pick=m.candidates.Find(c=>c.AlongOrbit()<-.35)??m.candidates[0]; foreach(var c in m.candidates) Console.WriteLine("     "+c.name+": along orbit "+c.AlongOrbit().ToString("F2")+"  "+c.Side());
   GUILayout.Show=true; press(pick.name); GUILayout.Show=true; press("Build the station here"); GUILayout.Show=false;
-  tick(); Is("survey complete, canisters unlocked",done()==1&&m.site!=null&&ResearchAndDevelopment.Exp.Contains(Phys.BigCanister)&&ResearchAndDevelopment.Exp.Count==2);
-  var st0=m.site; Console.WriteLine("     built on 50 m grid: "+st0.Path.Length.ToString("F0")+" m, tightest "+st0.Path.TightestRadius().ToString("F0")+" m, exit "+st0.angle.ToString("F1"));
-  t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("one waypoint left",FinePrint.WaypointManager.On.Count==1);
+  tick(); Is("survey complete, canisters unlocked",done()==1&&m.sites.Count==1&&ResearchAndDevelopment.Exp.Contains(Phys.BigCanister)&&ResearchAndDevelopment.Exp.Count==2);
+  var st0=m.sites[0]; Console.WriteLine("     built on 50 m grid: "+st0.Path.Length.ToString("F0")+" m, tightest "+st0.Path.TightestRadius().ToString("F0")+" m, exit "+st0.angle.ToString("F1"));
+  t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("station and the two other sites marked",FinePrint.WaypointManager.On.Count==3); wait(); stn=m.gameObject.GetComponent<Station>(); Is("one station drawer",stn!=null&&stn.Site==st0);
 
   // deliveries
   var hl=Ship(Mun,st0.lat,st0.lon-.1,12,null); hl.Crew=2; hl.parts[0].Resources.parts=new PartResource{amount=800,maxAmount=800}; FlightGlobals.A=hl;
@@ -112,10 +113,22 @@ static class T {
   var fc=Forecast.Make(st0,exitV); Is("drift under 1 m",maxOff<1); Is("nose within 6 deg",maxTilt<6); Near("peak g matches the forecast",peak,fc.peakG,fc.peakG*.3+.5);
   Near("home periapsis from the default speed (km)",fc.homePe/1000-600,31.5,12); Is("sled freed, capacitors charging",RailRide.Current==null&&st0.readyAt>0);
   tick(); Is("first throw done, portable driver unlocked",done()==5&&ResearchAndDevelopment.Exp.Contains(Phys.DriverPart));
-  var sn=new ConfigNode(); m.OnSave(sn); var ms=new MegaScenario(); ms.OnLoad(sn); Is("station save round trip",ms.site!=null&&ms.site.Open&&ms.site.rail.Length==st0.rail.Length&&Math.Abs(ms.site.Path.Length-st0.Path.Length)<.5&&ms.candidates.Count==3);
+  var sn=new ConfigNode(); m.OnSave(sn); var ms=new MegaScenario(); ms.OnLoad(sn); Is("station save round trip",ms.sites.Count==1&&ms.sites[0].Open&&ms.sites[0].rail.Length==st0.rail.Length&&Math.Abs(ms.sites[0].Path.Length-st0.Path.Length)<.5&&ms.candidates.Count==2);
   var ov=new ConfigNode(); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("0.1 save moves to the right step",mo.stage==6);
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[5].Title.Contains("feasibility"));
+  // ---- a second station on the Mun, and a third on another airless world ----
+  { Cfg.Test=true; var two=Ship(Mun,0,0,8,null); two.Crew=2; two.Landed=true; FlightGlobals.A=two; GUILayout.Press=null; press("Survey for another station"); var spot2=m.candidates[0]; press(spot2.name); press("Build the station here");
+    Is("two stations",m.sites.Count==2&&!m.candidates.Contains(spot2)); var s2=m.sites[1]; Is("first is untouched",st0.Open&&!s2.Open);
+    two.latitude=s2.lat; two.longitude=s2.lon-.1; press("Shortcut: build it all now"); Is("nearest one was built",s2.Open); wait(); Is("each has a drawer",m.gameObject.GetComponents().FindAll(x=>x is Station).Count==2);
+    var close=Survey.Refine(s2); m.candidates.Add(close); close.scanned=true; close.name="Too near"; press("Too near"); press("Build the station here"); Is("refuses one on top of another",m.sites.Count==2); m.candidates.Remove(close);
+    var Dres=new CelestialBody{bodyName="Dres",Radius=138000,rotationPeriod=34800,sphereOfInfluence=32832840,Mu=2.1484489e10,GeeASL=.115,pqsController=new PQS{F=v=>138000+800+500*Math.Sin(v.y*6)*Math.Cos(v.x*2)},parent=new CelestialBody{bodyName="Sun",Radius=2.6e8,Mu=1.1723328e18,rotationPeriod=432000,sphereOfInfluence=double.PositiveInfinity}};
+    Dres.BiomeMap=new CBAttributeMapSO{F=(la,ln)=>"Ridges"}; Dres.Ob=new Orbit(0,0,4.0839e10,0,0,0,0,Dres.parent){W=Math.Sqrt(1.1723328e18/Math.Pow(4.0839e10,3))}; Dres.C=Dres.Ob.getPositionAtUT(0); FlightGlobals.B.Add(Dres);
+    Is("Kerbin cannot host a rail, Dres can",!Survey.CanHost(K)&&Survey.CanHost(Dres)&&Survey.CanHost(Mun));
+    desk.Begin(Dres); int gd=0; while(desk.Searching&&gd++<100000) Call(desk,"Work2"); var dc=m.candidates.FindAll(c=>c.body=="Dres"); Is("sites found without named craters: "+dc.Count,dc.Count>0);
+    if(dc.Count>0){ var f3=Forecast.Make(dc[0],700); Is("leaves for a solar orbit near Dres's own ("+Phys.Km(f3.homePe)+" by "+Phys.Km(f3.homeAp)+")",f3.escapes&&f3.homePe<4.1e10&&f3.homeAp>4.0e10&&f3.homePe>3e10); Console.WriteLine("     "+dc[0].Side()); }
+    var n2=new ConfigNode(); m.OnSave(n2); var m3=new MegaScenario(); m3.OnLoad(n2); Is("both stations saved",m3.sites.Count==2&&m3.sites[1].Open);
+    press("Shortcut: remove station"); Is("asks first",m.sites.Count==2); press("Really remove"); Is("removed only that one",m.sites.Count==1&&m.sites[0]==st0); wait(); Cfg.Test=false; }
   FlightGlobals.V.Clear();
 
   // elevator
