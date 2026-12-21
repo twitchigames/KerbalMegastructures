@@ -76,7 +76,7 @@ static class T {
   GUILayout.Show=true; press(pick.name); GUILayout.Show=true; press("Build the station here"); GUILayout.Show=false;
   tick(); Is("survey complete, canisters unlocked",done()==1&&m.sites.Count==1&&ResearchAndDevelopment.Exp.Contains(Phys.BigCanister)&&ResearchAndDevelopment.Exp.Count==3);
   var st0=m.sites[0]; Console.WriteLine("     built on 50 m grid: "+st0.Path.Length.ToString("F0")+" m, tightest "+st0.Path.TightestRadius().ToString("F0")+" m, exit "+st0.angle.ToString("F1"));
-  t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("station and the two other sites marked",FinePrint.WaypointManager.On.Count==3); wait(); stn=m.gameObject.GetComponent<Station>(); Is("one station drawer",stn!=null&&stn.Site==st0);
+  t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("survey markers cleared, only the station site left",FinePrint.WaypointManager.On.Count==1&&FinePrint.WaypointManager.On[0].EndsWith("station site")); wait(); stn=m.gameObject.GetComponent<Station>(); Is("one station drawer",stn!=null&&stn.Site==st0);
 
   // ---- the planning panel in the VAB ----
   { var sc=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; HighLogic.LoadedSceneIsFlight=false; Action plan=()=>{ t+=1; UnityEngine.Time.Now=t; Call(ui,"PlanPanel"); Call(ui,"Update"); };
@@ -139,10 +139,10 @@ static class T {
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[5].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
-  { Cfg.Test=true; var two=Ship(Mun,0,0,8,null); two.Crew=2; two.Landed=true; FlightGlobals.A=two; GUILayout.Press=null; press("Survey for another station"); var spot2=m.candidates[0]; press(spot2.name); press("Build the station here");
-    Is("two stations",m.sites.Count==2&&!m.candidates.Contains(spot2)); var s2=m.sites[1]; Is("first is untouched",st0.Open&&!s2.Open);
+  { Cfg.Test=true; var two=Ship(Mun,0,0,8,null); two.Crew=2; two.Landed=true; FlightGlobals.A=two; GUILayout.Press=null; press("Survey for another station"); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("markers return for a new survey, open station renamed",FinePrint.WaypointManager.On.Count==3&&FinePrint.WaypointManager.On.Exists(x=>x.EndsWith("launch station"))); var spot2=m.candidates[0]; press(spot2.name); press("Build the station here");
+    t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("two station markers, no survey ones",FinePrint.WaypointManager.On.Count==2); Is("two stations",m.sites.Count==2&&!m.candidates.Contains(spot2)); var s2=m.sites[1]; Is("first is untouched",st0.Open&&!s2.Open);
     two.latitude=s2.lat; two.longitude=s2.lon-.1; press("Shortcut: build it all now"); Is("nearest one was built",s2.Open); wait(); Is("each has a drawer",m.gameObject.GetComponents().FindAll(x=>x is Station).Count==2);
-    var close=Survey.Refine(s2); m.candidates.Add(close); close.scanned=true; close.name="Too near"; press("Too near"); press("Build the station here"); Is("refuses one on top of another",m.sites.Count==2); m.candidates.Remove(close);
+    var close=Survey.Refine(s2); m.candidates.Add(close); close.scanned=true; close.name="Too near"; press("Survey for another station"); press("Too near"); press("Build the station here"); Is("refuses one on top of another",m.sites.Count==2); m.candidates.Remove(close);
     var Dres=new CelestialBody{bodyName="Dres",Radius=138000,rotationPeriod=34800,sphereOfInfluence=32832840,Mu=2.1484489e10,GeeASL=.115,pqsController=new PQS{F=v=>138000+800+500*Math.Sin(v.y*6)*Math.Cos(v.x*2)},parent=new CelestialBody{bodyName="Sun",Radius=2.6e8,Mu=1.1723328e18,rotationPeriod=432000,sphereOfInfluence=double.PositiveInfinity}};
     Dres.BiomeMap=new CBAttributeMapSO{F=(la,ln)=>"Ridges"}; Dres.Ob=new Orbit(0,0,4.0839e10,0,0,0,0,Dres.parent){W=Math.Sqrt(1.1723328e18/Math.Pow(4.0839e10,3))}; Dres.C=Dres.Ob.getPositionAtUT(0); FlightGlobals.B.Add(Dres);
     Is("Kerbin cannot host a rail, Dres can",!Survey.CanHost(K)&&Survey.CanHost(Dres)&&Survey.CanHost(Mun));

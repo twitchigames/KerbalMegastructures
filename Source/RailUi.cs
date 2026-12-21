@@ -135,7 +135,8 @@ namespace Megastructures
             if (near != null) { Say("Too close to " + near.name + ". Stations need 5 km between them."); return; }
             RailSite fine = Survey.Refine(s);
             fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); graphed = null; looking = null;
-            Say(s.name + " it is! Station site marked.");
+            surveying = false; if (M.Desk != null) M.Desk.ShowSurvey = false;      // job done: take the survey markers down
+            Say(s.name + " it is! Survey markers cleared, station site marked.");
         }
 
         void Graph(RailSite s)

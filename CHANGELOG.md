@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8 - 2026-12-21
+- Survey markers are cleared as soon as you choose a site. They come back only while you are surveying for another station.
+- Stations have their own marker icon and colour, named "station site" while being built and "launch station" once open.
+
 ## 0.2.7 - 2026-12-21
 - The toolbar button now works in the VAB and SPH. It shows the current contract and what each job needs, checked against the ship as you build it.
 - For station deliveries it shows what each station still needs, how far your cargo goes and how many trips that makes.

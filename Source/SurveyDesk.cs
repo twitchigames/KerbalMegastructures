@@ -19,7 +19,7 @@ namespace Megastructures
 
         static MegaScenario M { get { return MegaScenario.Instance; } }
 
-        public bool ShowSurvey = true;      // waypoints for places not built on yet
+        public bool ShowSurvey;      // keep survey markers up once there is a station. Until then they always show
 
         public void Begin(CelestialBody b)
         {
@@ -111,7 +111,7 @@ namespace Megastructures
                 {
                     Waypoint w = new Waypoint();
                     w.celestialName = s.Body.name; w.latitude = s.lat; w.longitude = s.lon; w.altitude = 0; w.height = Phys.Terrain(s.Body, s.lat, s.lon);
-                    w.name = Label(s); w.id = "report"; w.seed = 77; w.index = i++;
+                    w.name = Label(s); bool station = M.sites.Contains(s); w.id = station ? "vessel" : "report"; w.seed = station ? 1203 : 77; w.index = i++;      // the seed picks the colour
                     w.isOnSurface = true; w.isNavigatable = true; w.visible = true;
                     WaypointManager.AddWaypoint(w);
                     points.Add(w);
@@ -120,7 +120,7 @@ namespace Megastructures
             catch (Exception e) { waypointsBroken = true; Debug.LogException(e); }
         }
 
-        static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + " launch station" : s.name + (s.scanned ? " (surveyed)" : " survey line"); }
+        static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + (s.Open ? " launch station" : " station site") : s.name + (s.scanned ? " (surveyed)" : " survey line"); }
 
         void Remove() { foreach (Waypoint w in points) WaypointManager.RemoveWaypoint(w); points.Clear(); }
         void OnDestroy() { try { Remove(); } catch (Exception e) { Debug.LogException(e); } }
