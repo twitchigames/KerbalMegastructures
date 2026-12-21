@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 - 2026-12-21
+First changes from testing on the real Mun.
+- The survey prefers sites near the equator. Others still appear, scored lower.
+- Rails that drop back down on the way score much lower, so they should start on the crater floor and not on a ledge above it.
+- Lumpy ground under the station lowers a site's score.
+- Ships are set down on the flattest ground nearby, so they are less likely to slide.
+- Floodlights over the station buildings.
+- Sandbox button to remove the station and survey again.
+
 ## 0.2.0 - 2026-12-21
 - Mun launch station: crater survey, delivery missions, and a rail up the crater wall that fires ships off the rim.
 - Station parts canisters in two sizes.

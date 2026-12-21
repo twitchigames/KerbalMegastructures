@@ -20,6 +20,8 @@ namespace Megastructures
             double far = Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon);
             Head(s.name + " station");
             if (ride == null) Line(far < Range ? "In range." : Phys.Km(far) + " away. Land within 2.5 km to use it.");
+            if (!MegaScenario.Career && ride == null && GUILayout.Button("Sandbox: remove this station and survey again"))
+                Do("Removing", () => { M.site = null; M.candidates.Clear(); graphed = null; looking = null; M.Desk.Begin(); });
             if (!s.Open) { BuildPanel(v, b, s, far < Range && v.LandedOrSplashed); return; }
             if (ride == null) BoardPanel(v, s, far); else FirePanel(v, b, s, ride);
         }
@@ -61,12 +63,20 @@ namespace Megastructures
             else
             {
                 Graph(s);
-                Line("Rail " + (s.Path.Length / 1000).ToString("F1") + " km, leaving at " + s.angle.ToString("F0") + "° up. Tallest support " + s.tallest.ToString("F0") + " m.");
+                Line("Rail " + (s.Path.Length / 1000).ToString("F1") + " km, leaving at " + s.angle.ToString("F0") + "° up. Tallest support " + s.tallest.ToString("F0") + " m."
+                    + (s.dip > 15 ? " Dips " + s.dip.ToString("F0") + " m on the way." : ""));
+                Line("Latitude " + s.lat.ToString("F1") + "°. " + (Math.Abs(s.lat) < 8 ? "Close to the equator, easy to reach." : Math.Abs(s.lat) < 20 ? "A bit off the equator." : "Well off the equator, so visits need an inclined orbit."));
                 Line(s.Side());
                 if (GUILayout.Button("Build the station here")) Do("Choosing", () => Choose(s));
             }
             if (!MegaScenario.Career && b == s.Body)
-                if (GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Phys.LowerTo(v, s.lat - 0.05, s.lon, false));
+                if (GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Park(v, s));
+        }
+
+        static void Park(Vessel v, RailSite s)
+        {
+            double la, lo; Survey.Parking(s, out la, out lo);
+            Phys.LowerTo(v, la, lo, false);
         }
 
         void Choose(RailSite s)
@@ -116,7 +126,7 @@ namespace Megastructures
             if (!MegaScenario.Career)
             {
                 if (GUILayout.Button("Sandbox: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; Say("Station complete. That was quick."); });
-                if (!here && !v.LandedOrSplashed && GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Phys.LowerTo(v, s.lat - 0.05, s.lon, false));
+                if (!here && !v.LandedOrSplashed && GUILayout.Button("Sandbox: set this ship down at the site")) Do("Move", () => Park(v, s));
             }
             if (!here) return;
             double t = Phys.PartsAboard(v);
@@ -196,7 +206,7 @@ namespace Megastructures
                     double best = Forecast.SpeedForHome(s, HomePe(s), Cfg.MaxSpeed);
                     if (best > 0) { railSpeed = Math.Ceiling(best); forecastAt = -1; } else Say("This rail points the wrong way to get home in one shot");
                 });
-            if (GUILayout.Button("Unload")) Do("Unloading", () => { Destroy(ride); Phys.LowerTo(v, s.lat - 0.05, s.lon, false); });
+            if (GUILayout.Button("Unload")) Do("Unloading", () => { Destroy(ride); Park(v, s); });
             GUILayout.EndHorizontal();
             if (GUILayout.Button("<b>FIRE</b>"))
                 Do("Launch", () => { ride.Fire(railSpeed); s.readyAt = Planetarium.GetUniversalTime() + Cfg.RechargeSeconds; Say("Hold on to something"); });

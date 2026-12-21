@@ -11,7 +11,7 @@ namespace Megastructures
         public double step;
         public double[] ground, rail;      // heights at each step
         public int end;                    // index of the muzzle
-        public double exitAngle, tallest, score, clearAhead;
+        public double exitAngle, tallest, dip, score, clearAhead;
 
         public double Length { get { return end * step; } }
 
@@ -47,30 +47,37 @@ namespace Megastructures
         public static RailProfile Solve(double[] ground, double step, double clearance, double radius, double minLength, double maxLength, double gravity)
         {
             RailProfile p = new RailProfile { step = step, ground = ground, rail = Fit(ground, step, clearance, radius) };
-            double tall = 0;
+            double tall = 0, high = p.rail[0], dip = 0;
             for (int e = 1; e < ground.Length - 1; e++)
             {
                 tall = Math.Max(tall, p.rail[e] - ground[e]);
+                high = Math.Max(high, p.rail[e]); dip = Math.Max(dip, high - p.rail[e]);
                 double len = e * step;
                 if (len < minLength) continue;
                 if (len > maxLength) break;
                 double angle = Math.Atan2(p.rail[e + 1] - p.rail[e - 1], 2 * step) * 180 / Math.PI;
-                double s = Score(len, angle, tall);
+                double s = Score(len, angle, tall, dip);
                 if (s <= p.score) continue;
                 double clear = Clear(ground, step, e, p.rail[e], angle, gravity);
                 if (clear < 15) continue;
-                p.score = s; p.end = e; p.exitAngle = angle; p.tallest = tall; p.clearAhead = clear;
+                p.score = s; p.end = e; p.exitAngle = angle; p.tallest = tall; p.dip = dip; p.clearAhead = clear;
             }
             return p.score > 0 ? p : null;
         }
 
-        /// <summary>0 to 100. Long, a real climb at the end, and not absurdly tall.</summary>
-        public static double Score(double length, double angle, double tall)
+        /// <summary>0 to 100. Long, a real climb at the end, not absurdly tall, and no dropping back down on the way.</summary>
+        public static double Score(double length, double angle, double tall, double dip)
         {
             if (angle < 4 || angle > 45 || tall > 320) return 0;
             double a = angle < 14 ? (angle - 4) / 10 : angle <= 28 ? 1 : (45 - angle) / 17;
-            return 30 * Math.Min(1, length / 9000) + 50 * a + 20 * (1 - tall / 320);
+            return Math.Max(1, 25 * Math.Min(1, length / 9000) + 45 * a + 15 * (1 - tall / 320) + 15 - 45 * Math.Min(1, dip / 100));
         }
+
+        /// <summary>What the score is multiplied by: 1 at the equator, falling to 0.6 at 40 degrees and beyond.</summary>
+        public static double EquatorFactor(double lat) { return 1 - 0.4 * Math.Min(1, Math.Abs(lat) / 40); }
+
+        /// <summary>What is taken off for lumpy ground where the buildings go. Up to 5 m of variation is free.</summary>
+        public static double GroundPenalty(double spread) { return Math.Min(20, Math.Max(0, spread - 5) * 0.6); }
 
         /// <summary>Smallest gap between the ground ahead and a slowish 300 m/s shot.</summary>
         static double Clear(double[] ground, double step, int e, double height, double angle, double gravity)

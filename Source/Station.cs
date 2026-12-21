@@ -86,7 +86,12 @@ namespace Megastructures
             double d = Math.Sqrt(forward * forward + right * right), bearing = s.heading + Math.Atan2(right, forward) * 180 / Math.PI, la, lo;
             ShotMath.Walk(s.lat, s.lon, bearing, d / b.Radius, out la, out lo);
             float y = (float)(Phys.Terrain(b, la, lo) - s.rail[0]);
-            buildings[key] = Put(model, new Vector3((float)right, y, (float)forward), Quaternion.identity);
+            GameObject g = buildings[key] = Put(model, new Vector3((float)right, y, (float)forward), Quaternion.identity);
+            if (key == "marker") return;
+            GameObject lamp = new GameObject("MegaFloodlight");      // so there is something to see at night
+            lamp.transform.SetParent(g.transform); lamp.transform.localPosition = new Vector3(0, 22, 0);
+            Light l = lamp.AddComponent<Light>();
+            l.type = LightType.Point; l.range = 70; l.intensity = 1.6f; l.color = new Color(1f, 0.9f, 0.72f, 1f);
         }
 
         static void Pose(Transform t, RailSite s, double d)

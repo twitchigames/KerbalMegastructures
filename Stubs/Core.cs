@@ -13,6 +13,7 @@ namespace UnityEngine {
  public class Behaviour:Component{} public class MonoBehaviour:Behaviour{}
  public class Transform:Component { public Vector3 position{get{return default(Vector3);}set{}} public Vector3 up{get{return default(Vector3);}} public Vector3 forward{get{return default(Vector3);}} public Quaternion rotation{get{return default(Quaternion);}set{}} public Vector3 localPosition{get{return default(Vector3);}set{}} public Quaternion localRotation{get{return default(Quaternion);}set{}} public Vector3 localScale{get{return default(Vector3);}set{}} public void SetParent(Transform t){} }
  public class GameObject:Object { public GameObject(string n){} public Transform transform{get{return null;}} public T[] GetComponentsInChildren<T>(bool b){return null;} public int layer{get{return 0;}set{}} public T AddComponent<T>() where T:Component{return null;} public T GetComponent<T>(){return default(T);} public void SetActive(bool b){} }
+ public enum LightType{Spot,Directional,Point} public class Light:Behaviour{ public LightType type{get;set;} public float range{get;set;} public float intensity{get;set;} public Color color{get;set;} }
  public class Shader:Object{ public static Shader Find(string n){return null;} } public class Material:Object{ public Material(Shader s){} }
  public class Texture:Object{} public class Texture2D:Texture{ public Texture2D(int a,int b){} public void SetPixel(int x,int y,Color c){} public void Apply(){} }
  public class Renderer:Component{ public Material material{get{return null;}set{}} }

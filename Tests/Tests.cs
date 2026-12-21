@@ -50,6 +50,10 @@ static class T {
   accept(); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("search starts",desk.Searching);
   var sw=System.Diagnostics.Stopwatch.StartNew(); int fr=0; while(desk.Searching&&fr<200000){ Call(desk,"Work2"); fr++; } Console.WriteLine("     search took "+sw.ElapsedMilliseconds+" ms");
   Is("three crater sites found",m.candidates.Count==3); { double gp=1e9; foreach(var c in m.candidates) for(int i=0;i<c.rail.Length;i++){ double la,ln; ShotMath.Walk(c.lat,c.lon,c.heading,i*c.step/2e5,out la,out ln); gp=Math.Min(gp,c.rail[i]-Phys.Terrain(Mun,la,ln)); } Is("rails clear the ground by "+gp.ToString("F1")+" m",gp>4); } foreach(var c in m.candidates) Is("  "+c.name+" start is inside it",cd(c.lat,c.lon,Array.IndexOf(crn,c.name))<1&&c.score>30&&c.tallest<320);
+  { var flat=new double[110]; var bumpy=new double[110]; for(int i=0;i<110;i++){ double x=i*150.0, wl=x<7000?0:x<12000?900*(.5-.5*Math.Cos(Math.PI*(x-7000)/5000)):900; flat[i]=wl; bumpy[i]=wl+(x<2500?140*(.5+.5*Math.Cos(Math.PI*x/2500)):0); }
+    var pf0=RailProfile.Solve(flat,150,6,8000,3000,12000,1.63); var pb=RailProfile.Solve(bumpy,150,6,8000,3000,12000,1.63); Console.WriteLine("     flat floor "+pf0.score.ToString("F0")+", plateau then drop "+pb.score.ToString("F0")+" (dip "+pb.dip.ToString("F0")+" m)"); Is("a 100 m drop on the way costs a lot",pb.dip>90&&pf0.dip<10&&pf0.score-pb.score>30); }
+  Is("equator preferred but not required",RailProfile.EquatorFactor(3)>.95&&RailProfile.EquatorFactor(-30)<.75&&RailProfile.EquatorFactor(-30)>.5);
+  foreach(var c in m.candidates){ double la,ln; Survey.Parking(c,out la,out ln); double dd=Phys.GroundDistance(Mun,la,ln,c.lat,c.lon); Is("  parking "+dd.ToString("F0")+" m away, tilt "+Survey.Spread(Mun,la,ln,12).ToString("F1")+" m in 24",dd>150&&dd<1500&&Survey.Spread(Mun,la,ln,12)<3); }
   HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; GUILayout.Show=false;
   var sv=Ship(Mun,0,0,5,null); sv.Landed=false; FlightGlobals.A=sv;
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("waypoints up",FinePrint.WaypointManager.On.Count==3);

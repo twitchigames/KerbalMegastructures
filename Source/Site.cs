@@ -33,7 +33,7 @@ namespace Megastructures
         public string name = "", body = "";
         public double lat, lon, heading = 90, step;
         public double[] rail = new double[0];      // rail height above datum at each step
-        public double angle, tallest, score;
+        public double angle, tallest, dip, score;
         public bool scanned, crewed;
         public double core, power, track;          // tonnes delivered
         public double readyAt;
@@ -104,7 +104,7 @@ namespace Megastructures
             CultureInfo c = CultureInfo.InvariantCulture;
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
-            put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("score", score);
+            put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
             put("core", core); put("power", power); put("track", track); put("readyAt", readyAt);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
             n.AddValue("rail", string.Join(" ", Array.ConvertAll(rail, h => h.ToString("F2", c))));
@@ -114,7 +114,7 @@ namespace Megastructures
         {
             RailSite s = new RailSite { name = n.GetValue("name") ?? "Site", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
-            s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.score = get("score");
+            s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
             s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt");
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
             string[] h = (n.GetValue("rail") ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -157,7 +157,8 @@ namespace Megastructures
             RailProfile p = RailProfile.Solve(g, step, Clearance, Cfg.MinBend, MinLength, MaxLength, grav)
                 ?? RailProfile.Solve(g, step, Clearance, Cfg.MinBend * 0.6, MinLength, MaxLength, grav);
             if (p == null) return null;
-            RailSite s = new RailSite { name = name, body = b.bodyName, lat = lat, lon = lon, heading = heading, step = step, angle = p.exitAngle, tallest = p.tallest, score = p.score };
+            RailSite s = new RailSite { name = name, body = b.bodyName, lat = lat, lon = lon, heading = heading, step = step, angle = p.exitAngle, tallest = p.tallest, dip = p.dip };
+            s.score = Math.Max(1, p.score * RailProfile.EquatorFactor(lat) - RailProfile.GroundPenalty(Spread(b, lat, lon, 120)));
             s.rail = new double[p.end + 1];
             double[] soft = p.rail;
             for (int pass = 0; pass < (int)(900 / step); pass++)       // ease in and out of each bend, so the g-force does not jump
@@ -168,6 +169,31 @@ namespace Megastructures
             }
             Array.Copy(soft, s.rail, s.rail.Length);
             return s;
+        }
+
+        /// <summary>Difference between the highest and lowest ground on a ring around a point.</summary>
+        public static double Spread(CelestialBody b, double lat, double lon, double radius)
+        {
+            double lo = Height(b, lat, lon), hi = lo;
+            for (int i = 0; i < 6; i++)
+            {
+                double la, ln; ShotMath.Walk(lat, lon, i * 60, radius / b.Radius, out la, out ln);
+                double h = Height(b, la, ln); lo = Math.Min(lo, h); hi = Math.Max(hi, h);
+            }
+            return hi - lo;
+        }
+
+        /// <summary>The flattest place to park near a site: to the right of the rail, clear of the buildings, inside loading range.</summary>
+        public static void Parking(RailSite s, out double lat, out double lon)
+        {
+            CelestialBody b = s.Body; double best = double.MaxValue; lat = s.lat; lon = s.lon;
+            for (double d = 200; d <= 1400; d += 100)
+                for (double a = 60; a <= 150; a += 15)
+                {
+                    double la, ln; ShotMath.Walk(s.lat, s.lon, s.heading + a, d / b.Radius, out la, out ln);
+                    double q = Spread(b, la, ln, 12) + d / 1000;      // metres of tilt, with a nudge towards closer spots
+                    if (q < best) { best = q; lat = la; lon = ln; }
+                }
         }
 
         static bool Named(string n) { return n.Contains("Crater") && !n.Contains("Highland") && !n.Contains("Midland") && !n.Contains("Lowland") && !n.Contains("Polar"); }
@@ -202,7 +228,7 @@ namespace Megastructures
             foreach (KeyValuePair<string, List<double[]>> c in craters)
             {
                 RailSite best = null;
-                int skip = Math.Max(1, c.Value.Count / 70);
+                int skip = Math.Max(1, c.Value.Count / 100);
                 for (int i = 0; i < c.Value.Count; i += skip)
                 {
                     RailSite s = Try(b, c.Key, c.Value[i][0], c.Value[i][1], 90, ScanStep);
