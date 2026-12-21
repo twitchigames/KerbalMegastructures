@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.5.
+For Kerbal Space Program 1.12. Current version: 0.2.6.
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -17,7 +17,7 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 
 | # | Do this | Unlocks |
 |---|---|---|
-| 1 | Survey three crater walls and choose a site | Station parts canisters |
+| 1 | Scan three crater walls and choose a site | Survey scanner (on accepting), station parts canisters |
 | 2 | Deliver 6 t of station parts: the core | |
 | 3 | Deliver 5 t: the power plant | |
 | 4 | Deliver 9 t: the rail, which grows as you deliver | |
@@ -32,7 +32,7 @@ Science and sandbox saves have all parts from the start.
 ## Launch stations
 Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Survey for another station** while you are there.
 
-1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Fly within 20 km of each, below 15 km. The window then shows a side view of the rail, its length, exit angle and which way it throws. You can also survey the ground due east of your ship.
+1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Put a survey scanner on a ship, switch it on, and fly along each marked line, within 8 km either side and below 15 km. The side view in the window fills in as you go. When the whole line is mapped it shows the rail, its length, exit angle, score and which way it throws. You can also mark a line of your own due east of your ship.
 2. **Build.** Land within 2.5 km of the marker with canisters aboard and press Unload. Any number of trips. Parts fill the core, then power, then rail.
 3. **Commission.** Land two Kerbals and press the button.
 4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.

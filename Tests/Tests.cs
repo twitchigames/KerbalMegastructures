@@ -48,7 +48,7 @@ static class T {
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
   mt.returnFromOrbit.Done=true; wait(); Is("survey offered",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("survey"));
   wait(); Is("only one at a time",cs.Contracts.Count==1); Call(desk,"Update"); Is("no search until accepted",!desk.Searching);
-  accept(); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("search starts",desk.Searching);
+  Is("no scanner before accepting",!ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)&&ResearchAndDevelopment.Exp.Count==1); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("search starts",desk.Searching);
   var sw=System.Diagnostics.Stopwatch.StartNew(); int fr=0; while(desk.Searching&&fr<200000){ Call(desk,"Work2"); fr++; } Console.WriteLine("     search took "+sw.ElapsedMilliseconds+" ms");
   Is("three crater sites found",m.candidates.Count==3); { double gp=1e9; foreach(var c in m.candidates) for(int i=0;i<c.rail.Length;i++){ double la,ln; ShotMath.Walk(c.lat,c.lon,c.heading,i*c.step/2e5,out la,out ln); gp=Math.Min(gp,c.rail[i]-Phys.Terrain(Mun,la,ln)); } Is("rails clear the ground by "+gp.ToString("F1")+" m",gp>4); } foreach(var c in m.candidates) Is("  "+c.name+" start is inside it",cd(c.lat,c.lon,Array.IndexOf(crn,c.name))<1&&c.score>30&&c.tallest<320);
   { var flat=new double[110]; var bumpy=new double[110]; for(int i=0;i<110;i++){ double x=i*150.0, wl=x<7000?0:x<12000?900*(.5-.5*Math.Cos(Math.PI*(x-7000)/5000)):900; flat[i]=wl; bumpy[i]=wl+(x<2500?140*(.5+.5*Math.Cos(Math.PI*x/2500)):0); }
@@ -58,11 +58,23 @@ static class T {
   HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; GUILayout.Show=false;
   var sv=Ship(Mun,0,0,5,null); sv.Landed=false; FlightGlobals.A=sv;
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("waypoints up",FinePrint.WaypointManager.On.Count==3);
-  foreach(var c in m.candidates.ToArray()){ sv.latitude=c.lat+2; sv.longitude=c.lon; sv.altitude=30000; t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("  too high does not count",!c.scanned); sv.altitude=9000; t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("  low pass counts",c.scanned); }
+  // scanning: needs the part, switched on, powered, low, and flown along the whole line
+  Action beat=()=>{ t+=.6f; UnityEngine.Time.Now=t; Call(desk,"Update"); };
+  Action<RailSite,double,double,double> fly=(c,alt,side,upto)=>{ double len=(c.rail.Length-1)*c.step; sv.altitude=alt; for(double d=-12000;d<len*upto;d+=330){ double la,ln; ShotMath.Walk(c.lat,c.lon,c.heading,d/Mun.Radius,out la,out ln); double l2,n2; ShotMath.Walk(la,ln,c.heading+90,side/Mun.Radius,out l2,out n2); sv.latitude=l2; sv.longitude=n2; beat(); } };
+  var c0=m.candidates[0]; sv.parts[0].Resources.ec.amount=400; fly(c0,9000,0,1.1); Is("no scanner, no survey",c0.Swept==0);
+  var sc1=sv.parts[0].gameObject.AddComponent<MegaSurveyScanner>(); sc1.part=sv.parts[0]; sv.parts[0].vessel=sv; sc1.OnStart(PartModule.StartState.None); Is("button named",sc1.Events["x"].guiName.Contains("switch on")&&sc1.Events["x"].guiActive);
+  fly(c0,9000,0,1.1); Is("switched off does nothing",c0.Swept==0); sc1.ToggleScan();
+  fly(c0,20000,0,1.1); Is("too high does nothing: "+sc1.status,c0.Swept==0&&sc1.status.StartsWith("Too high"));
+  fly(c0,9000,9000,1.1); Is("9 km off to the side misses",c0.Swept==0);
+  sv.srf_velocity=new Vector3d(10,0,500); sv.srfSpeed=500; fly(c0,9000,3000,.2); Is("part way: "+c0.Swept+" of 24 strips",c0.Swept>4&&c0.Swept<24&&!c0.scanned); GUILayout.Show=false; Call(ui,"DrawTest"); Call(sc1,"LateUpdate");
+  double pw=sv.parts[0].Resources.ec.amount; Is("uses power",pw<400); sv.parts[0].Resources.ec.amount=0; int w0=c0.Swept; fly(c0,9000,0,1.1); Is("no power, no survey",c0.Swept==w0&&sc1.status=="No power"); sv.parts[0].Resources.ec.amount=2000;
+  { var sn0=new ConfigNode(); c0.Save(sn0); Is("half a survey survives saving",RailSite.Load(sn0).Swept==w0); }
+  fly(c0,9000,0,1.1); Is("second pass finishes it",c0.scanned);
+  foreach(var c in m.candidates.ToArray()) fly(c,9000,-4000,1.1); Is("all three mapped",m.candidates.TrueForAll(c=>c.scanned)); Call(ui,"DrawTest");
   tick(); Is("not done until a site is chosen",done()==0);
   var pick=m.candidates.Find(c=>c.AlongOrbit()<-.35)??m.candidates[0]; foreach(var c in m.candidates) Console.WriteLine("     "+c.name+": along orbit "+c.AlongOrbit().ToString("F2")+"  "+c.Side());
   GUILayout.Show=true; press(pick.name); GUILayout.Show=true; press("Build the station here"); GUILayout.Show=false;
-  tick(); Is("survey complete, canisters unlocked",done()==1&&m.sites.Count==1&&ResearchAndDevelopment.Exp.Contains(Phys.BigCanister)&&ResearchAndDevelopment.Exp.Count==2);
+  tick(); Is("survey complete, canisters unlocked",done()==1&&m.sites.Count==1&&ResearchAndDevelopment.Exp.Contains(Phys.BigCanister)&&ResearchAndDevelopment.Exp.Count==3);
   var st0=m.sites[0]; Console.WriteLine("     built on 50 m grid: "+st0.Path.Length.ToString("F0")+" m, tightest "+st0.Path.TightestRadius().ToString("F0")+" m, exit "+st0.angle.ToString("F1"));
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("station and the two other sites marked",FinePrint.WaypointManager.On.Count==3); wait(); stn=m.gameObject.GetComponent<Station>(); Is("one station drawer",stn!=null&&stn.Site==st0);
 

@@ -13,10 +13,10 @@ def rx(a): c,s=math.cos(a),math.sin(a); return np.array([[1,0,0],[0,c,-s],[0,s,c
 def rz(a): c,s=math.cos(a),math.sin(a); return np.array([[c,-s,0],[s,c,0],[0,0,1]])
 class B:
     """Surfaces are kept as flat 'charts' so each one gets its own patch of texture to paint on."""
-    def __init__(s): s.ch=[]; s.R=np.eye(3); s.O=np.zeros(3)
+    def __init__(s): s.grp=0; s.ch=[]; s.R=np.eye(3); s.O=np.zeros(3)
     def at(s,o=(0,0,0),R=None): s.O=np.array(o,float); s.R=np.eye(3) if R is None else R; return s
     def add(s,P,N,w,h,mat,share=None,uv=None,tris=None,seed=None):
-        P=np.array(P,float)@s.R.T+s.O; N=np.array(N,float)@s.R.T; s.ch.append(dict(P=P,N=N,w=max(w,.02),h=max(h,.02),mat=mat,share=share,uv=uv,tris=tris))
+        P=np.array(P,float)@s.R.T+s.O; N=np.array(N,float)@s.R.T; s.ch.append(dict(P=P,N=N,w=max(w,.02),h=max(h,.02),mat=mat,share=share,uv=uv,tris=tris,grp=s.grp))
     def grid(s,f,nu,nv,w,h,mat,share=None):
         P=[[f(i/nu,j/nv)[0] for i in range(nu+1)] for j in range(nv+1)]; N=[[f(i/nu,j/nv)[1] for i in range(nu+1)] for j in range(nv+1)]
         s.add(P,N,w,h,mat,share)
@@ -118,9 +118,9 @@ def build(b,S,ground=None,reach=2.5,seed=1):
         k=c['share'] or id(c)
         if k not in keys: keys[k]=len(sizes); sizes.append((c['w'],c['h']))
         c['slot']=keys[k]
-    rects,dens=pack(sizes,S); V=[];N=[];U=[];T=[];Bt=[];tri=[]; first={}
+    rects,dens=pack(sizes,S); V=[];N=[];U=[];T=[];Bt=[];tri=[]; first={}; grp=[]
     for c in b.ch:
-        x,y,w,h=rects[c['slot']]; P=c['P'];nv,nu=P.shape[:2]; o=len(V)
+        x,y,w,h=rects[c['slot']]; P=c['P'];nv,nu=P.shape[:2]; o=len(V); grp+=[c['grp']]*(nv*nu)
         if c['uv']: uv=np.array(c['uv'])[None]
         else: uv=np.stack(np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv)),-1)
         c['uvg']=uv
@@ -156,15 +156,17 @@ def build(b,S,ground=None,reach=2.5,seed=1):
         X0,Y0=x-2,y-2; pad=lambda q,cv=None:np.pad(q,((2,2),(2,2))+((0,0),)*(q.ndim-2),'edge')
         g=pad(ht); gy,gx=np.gradient(g); k=.55; n=np.stack([-gx*k,gy*k,np.ones_like(g)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
         s=np.s_[max(0,Y0):Y0+h+4,max(0,X0):X0+w+4]; alb[s][...,:3]=pad(a); alb[s][...,3]=pad(gl)*255; nm[s]=n; em[s]=pad(e)
-    return dict(V=V,N=N,U=U,T=T,B=Bt,tri=tri,alb=alb,nm=nm,em=em,S=S,dens=dens)
-def save(name,m,folder,cols):
+    return dict(V=V,N=N,U=U,T=T,B=Bt,tri=tri,alb=alb,nm=nm,em=em,S=S,dens=dens,grp=np.array(grp))
+def save(name,m,folder,cols,moving=None):   # moving: {group: (name, pivot)}
     p=G+folder+'/'; Image.fromarray(m['alb'].clip(0,255).astype('uint8'),'RGBA').save(p+name+'_d.png'); Image.fromarray(((m['nm']*.5+.5)*255).round().astype('uint8')).save(p+name+'_NRM.png'); e=m['em'].clip(0,255).astype('uint8'); Image.fromarray(e).resize((m['S']//2,)*2,Image.BOX).save(p+name+'_e.png')
     def obj(n):
         o=M.MuObject(n); t=M.MuTransform(); t.name=n; t.localPosition=(0,0,0); t.localRotation=(1,0,0,0); t.localScale=(1,1,1); o.transform=t; g=M.MuTagLayer(); g.tag='Untagged'; g.layer=0; o.tag_and_layer=g; return o
-    root=obj(name); vis=obj('body'); q=M.MuMesh(); L=lambda a:[tuple(map(float,r)) for r in a]; q.verts=L(m['V']); q.normals=L(m['N']); q.uvs=L(m['U']); q.uv2s=[]; w=np.sign(np.einsum('ij,ij->i',np.cross(m['N'],m['T']),m['B'])); w[w==0]=1; q.tangents=L(np.concatenate([m['T'],w[:,None]],1)); q.submeshes=[[tuple(map(int,t)) for t in m['tri']]]
-    assert len(q.verts)<65000; vis.shared_mesh=q; r=M.MuRenderer(); r.materials=[0]; vis.renderer=r; root.children.append(vis)
-    for i,(rad,z0,z1) in enumerate(cols):
-        c=obj('collider%d'%i); n=16; v=[(rad*math.cos(2*math.pi*j/n),rad*math.sin(2*math.pi*j/n),z) for z in(z0,z1) for j in range(n)]; t=[]
+    root=obj(name); L=lambda a:[tuple(map(float,r)) for r in a]; w=np.sign(np.einsum('ij,ij->i',np.cross(m['N'],m['T']),m['B'])); w[w==0]=1; q=None
+    for g,(n,piv) in {0:('body',(0,0,0)),**(moving or {})}.items():
+        k=np.where(m['grp']==g)[0]; new=-np.ones(len(m['V']),int); new[k]=np.arange(len(k)); tr=m['tri'][m['grp'][m['tri'][:,0]]==g]; vis=obj(n); vis.transform.localPosition=tuple(map(float,piv)); q=M.MuMesh(); q.verts=L(m['V'][k]-np.array(piv)); q.normals=L(m['N'][k]); q.uvs=L(m['U'][k]); q.uv2s=[]; q.tangents=L(np.concatenate([m['T'][k],w[k][:,None]],1)); q.submeshes=[[tuple(int(new[i]) for i in t) for t in tr]]
+        assert len(q.verts)<65000; vis.shared_mesh=q; r=M.MuRenderer(); r.materials=[0]; vis.renderer=r; root.children.append(vis)
+    for i,(rad,z0,z1,*cx) in enumerate(cols):
+        cx=cx[0] if cx else 0; c=obj('collider%d'%i); n=16; v=[(cx+rad*math.cos(2*math.pi*j/n),rad*math.sin(2*math.pi*j/n),z) for z in(z0,z1) for j in range(n)]; t=[]
         for j in range(n): k=(j+1)%n; t+=[(j,k,n+k),(j,n+k,n+j)]
         for j in range(1,n-1): t+=[(n,n+j,n+j+1),(0,j+1,j)]
         cm=M.MuMesh(); cm.verts=v; cm.submeshes=[t]; cm.uv2s=[]; mc=M.MuColliderMesh(True); mc.isTrigger=0; mc.convex=1; mc.mesh=cm; c.collider=mc; root.children.append(c)
@@ -173,8 +175,8 @@ def save(name,m,folder,cols):
     mt.textureProperties={'_MainTex':mtx(0),'_BumpMap':mtx(1),'_Emissive':mtx(2)}; mt.colorProperties={'_SpecColor':(.45,.45,.45,1.0),'_EmissiveColor':(1.0,1.0,1.0,1.0)}; mt.floatProperties3={'_Shininess':.35}
     tx=[]
     for n,k in((name+'_d',0),(name+'_NRM',1),(name+'_e',0)): t=M.MuTexture(); t.name=n; t.type=k; tx.append(t)
-    f.materials=[mt]; f.textures=tx; f.write(p+name+'.mu'); q2=M.Mu().read(p+name+'.mu'); assert len(q2.obj.children[0].shared_mesh.verts)==len(q.verts) and q2.materials[0].textureProperties['_Emissive'].index==2
-    print('%-15s %5d verts %5d tris  %4d px/m'%(name,len(q.verts),len(m['tri']),m['dens']))
+    f.materials=[mt]; f.textures=tx; f.write(p+name+'.mu'); q2=M.Mu().read(p+name+'.mu'); assert sum(len(c.shared_mesh.verts) for c in q2.obj.children if hasattr(c,'shared_mesh'))==len(m['V']) and q2.materials[0].textureProperties['_Emissive'].index==2
+    print('%-15s %5d verts %5d tris  %4d px/m'%(name,len(m['V']),len(m['tri']),m['dens']))
 def render(ms,W,H,yaw,pitch,scale,centre=(0,0,0),bg=(20,23,30),SS=2):
     img=np.zeros((H*SS,W*SS,3),np.float32)+np.array(bg,np.float32); zb=np.full((H*SS,W*SS),-1e9,np.float32); cy,sy,cp,sp=math.cos(yaw),math.sin(yaw),math.cos(pitch),math.sin(pitch); R=np.array([[1,0,0],[0,sp,cp],[0,-cp,sp]])@np.array([[cy,-sy,0],[sy,cy,0],[0,0,1]]); L=np.array([-.5,.55,.67],np.float32); L/=np.linalg.norm(L)
     for m,off,Q in ms:

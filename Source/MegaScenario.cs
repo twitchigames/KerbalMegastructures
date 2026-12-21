@@ -19,7 +19,7 @@ namespace Megastructures
         public readonly List<RailSite> sites = new List<RailSite>();        // launch stations, any number on any airless world
         public int stage;                // contract steps finished
         float started, nextCheck;
-        bool granted;
+        bool granted, lent; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk;
         public SurveyDesk Desk { get { return desk; } }
 
@@ -103,11 +103,7 @@ namespace Megastructures
                 if (Career && i >= stage) break;
                 foreach (string name in Stage.All[i].unlocks)
                 {
-                    AvailablePart p = PartLoader.getPartInfoByName(name);
-                    if (p == null) { Debug.LogError("[Megastructures] Part not loaded: " + name); continue; }
-                    if (ResearchAndDevelopment.PartTechAvailable(p) && ResearchAndDevelopment.PartModelPurchased(p)) continue;
-                    ResearchAndDevelopment.AddExperimentalPart(p);
-                    if (announce && i == stage - 1) Ui.Say("Unlocked: " + p.title);
+                    Grant(name, announce && i == stage - 1);
                 }
             }
         }
@@ -124,6 +120,16 @@ namespace Megastructures
             }
         }
 
+        static void Grant(string name, bool announce)
+        {
+            if (ResearchAndDevelopment.Instance == null) return;
+            AvailablePart p = PartLoader.getPartInfoByName(name);
+            if (p == null) { Debug.LogError("[Megastructures] Part not loaded: " + name); return; }
+            if (ResearchAndDevelopment.PartTechAvailable(p) && ResearchAndDevelopment.PartModelPurchased(p)) return;
+            ResearchAndDevelopment.AddExperimentalPart(p);
+            if (announce) Ui.Say("Unlocked: " + p.title);
+        }
+
         void Update()
         {
             Yard();
@@ -131,6 +137,13 @@ namespace Megastructures
             {
                 granted = true;    // once per scene, after the tech tree has loaded
                 try { GrantParts(false); } catch (Exception e) { Debug.LogException(e); }
+            }
+            // The scanner is lent out as soon as the survey contract is accepted.
+            if (Career && !lent && Time.realtimeSinceStartup > started + 3 && Time.realtimeSinceStartup > lendCheck)
+            {
+                lendCheck = Time.realtimeSinceStartup + 1;
+                try { if (Working(0)) { Grant(Phys.ScannerPart, stage == 0); lent = true; } }
+                catch (Exception e) { Debug.LogException(e); lent = true; }
             }
             if (!Career || HighLogic.LoadedScene != GameScenes.SPACECENTER) return;
             float now = Time.realtimeSinceStartup;

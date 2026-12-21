@@ -19,14 +19,19 @@ namespace Megastructures
 
         static readonly Color CableColour = new Color(0.55f, 0.85f, 1f, 0.9f), RingColour = new Color(1f, 0.8f, 0.4f, 0.9f), TrackColour = new Color(0.4f, 0.8f, 1f, 0.7f);
 
+        public static Shader LineShader()
+        {
+            Shader s = null;
+            foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "KSP/Particles/Alpha Blended", "Sprites/Default", "KSP/Unlit", "KSP/Diffuse" })
+                if (s == null) s = Shader.Find(n);
+            return s;
+        }
+
         LineRenderer Make(string name, int layer, int points, Color c)
         {
             if (mat == null)
             {
-                Shader s = null;
-                foreach (string n in new[] { "Legacy Shaders/Particles/Alpha Blended", "Particles/Alpha Blended", "KSP/Particles/Alpha Blended", "Sprites/Default", "KSP/Unlit", "KSP/Diffuse" })
-                    if (s == null) s = Shader.Find(n);
-                mat = new Material(s);
+                mat = new Material(LineShader());
             }
             GameObject g = new GameObject(name);
             g.layer = layer;

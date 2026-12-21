@@ -65,18 +65,31 @@ namespace Megastructures
             }
         }
 
-        /// <summary>A pass counts within 20 km and below 15 km.</summary>
+        float lastSweep;
+
+        /// <summary>Feeds the active ship's scanner: power, height, and which strips of which sites it can see.</summary>
         void Passes()
         {
-            if (!HighLogic.LoadedSceneIsFlight ) return;
+            if (!HighLogic.LoadedSceneIsFlight) return;
             Vessel v = FlightGlobals.ActiveVessel;
-            if (v == null || !v.loaded) return;
-            foreach (RailSite s in M.candidates)
+            float now = Time.realtimeSinceStartup, dt = Math.Min(1, now - lastSweep); lastSweep = now;
+            if (v == null || !v.loaded || v.isEVA) return;
+            MegaSurveyScanner s = MegaSurveyScanner.On(v);
+            if (s == null || !s.on) return;
+            if (!M.Working(0)) { s.status = "Waiting for the survey contract"; return; }
+            if (!Survey.CanHost(v.mainBody)) { s.status = "Nothing to survey on " + v.mainBody.bodyName; return; }
+            double high = v.altitude - Phys.Terrain(v.mainBody, v.latitude, v.longitude);
+            if (high > Cfg.ScanCeiling) { s.status = "Too high: " + Phys.Km(high) + ", needs " + Phys.Km(Cfg.ScanCeiling); return; }
+            if (Phys.Charge(v) < Cfg.ScanPower) { s.status = "No power"; return; }
+            Phys.Drain(v, Cfg.ScanPower * dt);
+            s.status = "Scanning";
+            foreach (RailSite c in M.candidates)
             {
-                if (s.scanned || s.Body != v.mainBody || v.altitude - Phys.Terrain(v.mainBody, v.latitude, v.longitude) > 15000) continue;
-                if (Phys.GroundDistance(v.mainBody, v.latitude, v.longitude, s.lat, s.lon) > 20000) continue;
-                s.scanned = true;
-                Ui.Say(s.name + " surveyed: scores " + s.score.ToString("F0") + " out of 100");
+                if (c.scanned || c.Body != v.mainBody || c.Sweep(v.latitude, v.longitude, Cfg.ScanSwath) == 0) continue;
+                s.busyUntil = now + 1; s.status = "Scanning " + c.name;
+                Ui.Watch(c);
+                if (c.scanned) Ui.Say(c.name + " surveyed: scores " + c.score.ToString("F0") + " out of 100");
+                else if (c.Swept * 4 / RailSite.Strips != (c.Swept - 1) * 4 / RailSite.Strips) Ui.Say(c.name + ": " + c.Swept * 100 / RailSite.Strips + "% mapped");
             }
         }
 
@@ -107,7 +120,7 @@ namespace Megastructures
             catch (Exception e) { waypointsBroken = true; Debug.LogException(e); }
         }
 
-        static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + " launch station" : s.name + (s.scanned ? " (surveyed)" : " launch site"); }
+        static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + " launch station" : s.name + (s.scanned ? " (surveyed)" : " survey line"); }
 
         void Remove() { foreach (Waypoint w in points) WaypointManager.RemoveWaypoint(w); points.Clear(); }
         void OnDestroy() { try { Remove(); } catch (Exception e) { Debug.LogException(e); } }

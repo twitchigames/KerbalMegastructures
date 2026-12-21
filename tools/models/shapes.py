@@ -121,3 +121,12 @@ def door():   # one leaf, hinge line at x = 0, slides towards +x
     for y in(-.31,.31): b.box((4.35,y,8.9),(5.5,.1,.9),'window')
     b.box((.12,0,5.1),(.24,.7,13),'orange'); return b
 def footing(): b=B(); b.box((0,0,-2.5),(10,10,5),'concrete',skip='-z'); return b
+
+def scanner():   # bolts on at x = 0 and sticks out towards -x; the dish spins about x
+    b=B(); b.box((-.03,0,0),(.06,.62,.72),'metal'); b.box((-.15,0,0),(.2,.5,.6),'white'); b.box((-.15,.27,-.02),(.14,.05,.42),'grille'); b.box((-.15,-.27,-.02),(.14,.05,.42),'grille')
+    b.box((-.15,0,.33),(.12,.3,.06),'orange'); b.box((-.255,.17,.22),(.02,.08,.05),'glow'); b.box((-.255,.17,.12),(.02,.08,.05),'lamp')
+    Q=np.array([[0,0,-1],[0,1,0],[1,0,0]],float)   # local z -> -x
+    b.at((-.25,0,0),Q); b.drum(.11,.09,0,.08,'dark','metal',n=20,caps=1); b.at()
+    b.grp=1; b.at((-.34,0,0),Q); b.drum(.05,.05,-.02,.05,'metal','metal',n=14); b.drum(.10,.30,.05,.13,'white','dark',n=28,caps=0); b.side(.29,.09,.128,.06,'grey',28); b.torus(.30,.018,.13,'orange',28,8); b.tube((0,0,.05),(0,0,.24),.018,'metal'); b.drum(.035,.02,.24,.28,'glow','glow',n=12)
+    for s in(-1,1): b.box((0,s*.40,.09),(.16,.22,.05),'foil'); b.box((0,s*.30,.07),(.05,.1,.03),'metal')
+    b.grp=0; b.at(); return b,[(.27,-.33,.33,-.2)]

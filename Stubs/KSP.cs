@@ -14,10 +14,12 @@ public class PQS{ public double GetSurfaceHeight(Vector3d v){return 0;} }
 public class CelestialBody:MonoBehaviour{ public string bodyName; public double Radius,rotationPeriod,sphereOfInfluence,atmosphereDepth,GeeASL; public bool atmosphere,ocean,isHomeWorld; public PQS pqsController; public CBAttributeMapSO BiomeMap; public Orbit orbit{get{return null;}} public CelestialBody referenceBody{get{return null;}}
  public Vector3d GetWorldSurfacePosition(double a,double b,double c){return default(Vector3d);} public Vector3d GetRelSurfaceNVector(double a,double b){return default(Vector3d);} public Vector3d getRFrmVel(Vector3d v){return v;} }
 public class Orbit{ public Orbit(double a,double b,double c,double d,double e,double f,double g,CelestialBody h){} public double inclination,eccentricity,semiMajorAxis,LAN,argumentOfPeriapsis,meanAnomalyAtEpoch,epoch,period; public CelestialBody referenceBody; public void UpdateFromStateVectors(Vector3d a,Vector3d b,CelestialBody c,double d){} public Vector3d getPositionAtUT(double d){return default(Vector3d);} }
+public class KSPEvent:Attribute{} public class BaseEvent{ public bool guiActive{get;set;} public string guiName{get;set;} } public class BaseEventList{ public BaseEvent this[string s]{get{return null;}} }
+public class PartModule:MonoBehaviour{ public enum StartState{None} public Part part{get{return null;}} public BaseEventList Events{get{return null;}} public virtual void OnStart(StartState s){} public virtual void OnSave(ConfigNode n){} public virtual void OnLoad(ConfigNode n){} public virtual string GetInfo(){return "";} }
 public class AvailablePart{ public string name,title; }
 public class PartResource{ public double amount,maxAmount; }
 public class PartResourceList{ public PartResource this[string s]{get{return null;}} }
-public class Part:MonoBehaviour{ public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
+public class Part:MonoBehaviour{ public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
 public class Vessel:MonoBehaviour{ public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;

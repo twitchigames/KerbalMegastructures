@@ -8,7 +8,7 @@ namespace Megastructures
     public partial class Ui
     {
         const double Range = 2500;
-        RailSite looking, removing; Texture2D graph; RailSite graphed;
+        RailSite looking, removing; Texture2D graph; RailSite graphed; int graphedAt = -1; double[] graphGround;
         double railSpeed = 600; Forecast forecast; double forecastAt = -1; float forecastNext;
 
         void RailPanel(Vessel v, CelestialBody b)
@@ -66,15 +66,16 @@ namespace Megastructures
                 Line("No sites yet.");
                 if (GUILayout.Button("Search the maps of " + t.bodyName)) Do("Search", () => M.Desk.Begin(t));
             }
+            ScannerPanel(v);
             foreach (RailSite s in list)
             {
                 string d = b == s.Body ? Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon)) : "";
-                if (GUILayout.Button(s.name + (s.scanned ? ": score " + s.score.ToString("F0") : ": not surveyed yet") + (d == "" ? "" : ", " + d + " away"))) looking = looking == s ? null : s;
+                if (GUILayout.Button(s.name + (s.scanned ? ": score " + s.score.ToString("F0") : ": " + s.Swept * 100 / RailSite.Strips + "% mapped") + (d == "" ? "" : ", " + d + " away"))) looking = looking == s ? null : s;
                 if (looking == s) SiteDetails(v, b, s);
             }
             if (b != t) return;
-            Line("Got your own spot in mind? Survey the ground due east of the ship.");
-            if (GUILayout.Button("Survey east from here"))
+            Line("Got your own spot in mind? Mark a line due east of the ship, then scan it.");
+            if (GUILayout.Button("Mark a line east from here"))
                 Do("Survey", () =>
                 {
                     if (!v.LandedOrSplashed && v.altitude - Phys.Terrain(b, v.latitude, v.longitude) > 15000) { Say("Get below 15 km first"); return; }
@@ -82,13 +83,33 @@ namespace Megastructures
                     do name = b.bodyName + " site " + n++; while (M.candidates.Exists(c => c.name == name) || M.sites.Exists(c => c.name == name));
                     RailSite s = Survey.Try(b, name, v.latitude, v.longitude, 90, Survey.ScanStep);
                     if (s == null) { Say("Nothing usable here. The ground needs 3 to 12 km of run and then a climb."); return; }
-                    s.scanned = true; M.candidates.Add(s); looking = s; Say("Scores " + s.score.ToString("F0") + " out of 100");
+                    M.candidates.Add(s); looking = s; Say(name + " marked. Now scan it.");
                 });
+        }
+
+        /// <summary>Opens the site being scanned, so its profile fills in as you fly.</summary>
+        public static void Watch(RailSite s) { watching = s; }
+        static RailSite watching;
+
+        void ScannerPanel(Vessel v)
+        {
+            if (watching != null) { looking = watching; watching = null; }
+            MegaSurveyScanner s = MegaSurveyScanner.On(v);
+            if (s == null) { Line("No survey scanner aboard. It is in the Utility tab."); return; }
+            GUILayout.BeginHorizontal();
+            Line("Scanner: " + (s.on ? s.status : "off"));
+            if (GUILayout.Button(s.on ? "Switch off" : "Switch on")) Do("Scanner", () => s.ToggleScan());
+            GUILayout.EndHorizontal();
         }
 
         void SiteDetails(Vessel v, CelestialBody b, RailSite s)
         {
-            if (!s.scanned) Line("Fly over it below 15 km to survey it. " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "°");
+            if (!s.scanned)
+            {
+                Graph(s);
+                Line("Fly along the line with the scanner on, within " + Phys.Km(Cfg.ScanSwath) + " either side and below " + Phys.Km(Cfg.ScanCeiling) + ". Several passes are fine. It starts at " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "° and runs " + (s.Path.Length / 1000).ToString("F0") + " km on heading " + s.heading.ToString("F0") + "°.");
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
+            }
             else
             {
                 Graph(s);
@@ -119,14 +140,17 @@ namespace Megastructures
 
         void Graph(RailSite s)
         {
-            if (graphed != s || graph == null)
+            int stamp = s.scanned ? 999 : s.Swept;
+            if (graphed != s || graph == null || graphedAt != stamp)
             {
                 const int W = 340, H = 80;
                 if (graph == null) graph = new Texture2D(W, H);
                 double len = (s.rail.Length - 1) * s.step * 1.1, lo = double.MaxValue, hi = double.MinValue;
-                double[] g = new double[W];
+                bool same = graphed == s && graphGround != null;
+                double[] g = same ? graphGround : new double[W];
                 for (int x = 0; x < W; x++)
                 {
+                    if (same) { lo = Math.Min(lo, g[x]); hi = Math.Max(hi, g[x]); continue; }
                     double la, lo2; ShotMath.Walk(s.lat, s.lon, s.heading, len * x / (W - 1) / s.Body.Radius, out la, out lo2);
                     g[x] = Phys.Terrain(s.Body, la, lo2); lo = Math.Min(lo, g[x]); hi = Math.Max(hi, g[x]);
                 }
@@ -136,11 +160,21 @@ namespace Megastructures
                 {
                     double at = len * x / (W - 1) / s.step; int i = (int)at;
                     int rail = i < s.rail.Length - 1 ? (int)((s.rail[i] + (s.rail[i + 1] - s.rail[i]) * (at - i) - lo) * k) + 3 : -9, ground = (int)((g[x] - lo) * k) + 1;
+                    if (!s.scanned)
+                    {
+                        // Only show ground the scanner has seen. The rest is static, and the rail waits until the end.
+                        rail = -9;
+                        if (!s.swept[Math.Min(RailSite.Strips - 1, (int)(at / (s.rail.Length - 1) * RailSite.Strips))])
+                        {
+                            for (int y = 0; y < H; y++) { float n = 0.05f + 0.10f * (((x * 7919 + y * 104729) ^ (x * y)) % 97 + 97) % 97 / 97f; graph.SetPixel(x, y, new Color(n, n, n * 1.2f, 1f)); }
+                            continue;
+                        }
+                    }
                     for (int y = 0; y < H; y++)
                         graph.SetPixel(x, y, Math.Abs(y - rail) <= 1 ? new Color(1f, 0.78f, 0.3f, 1f) : y <= ground ? new Color(0.5f, 0.5f, 0.52f, 1f)
                             : y < rail && x % 12 == 0 ? new Color(0.6f, 0.45f, 0.25f, 1f) : new Color(0.06f, 0.07f, 0.1f, 1f));
                 }
-                graph.Apply(); graphed = s;
+                graph.Apply(); graphed = s; graphedAt = stamp; graphGround = g;
             }
             GUILayout.Label(graph);
         }

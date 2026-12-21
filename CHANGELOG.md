@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.6 - 2026-12-21
+- New part: GS-1 "Squint" Survey Scanner. Sites are now mapped by sweeping it along the rail's line, not by passing nearby.
+- The terrain profile fills in as you scan. The rail and score appear once the whole line is mapped.
+- Part-finished surveys are saved, and several passes add up.
+- In career the scanner is lent out when you accept the survey contract.
+- Scan width, ceiling and power are in Settings.cfg. Sites already surveyed stay surveyed.
+
 ## 0.2.5 - 2026-12-21
 - Any number of launch stations, on the Mun and on any other airless world at least 50 km in radius. They need 5 km between them.
 - The survey works wherever you are, and shots from worlds that orbit the Sun show the solar orbit you will end up in.

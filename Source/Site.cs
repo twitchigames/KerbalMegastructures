@@ -9,7 +9,7 @@ namespace Megastructures
     /// <summary>Numbers a player can change in Settings.cfg.</summary>
     public static class Cfg
     {
-        public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000;
+        public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000, ScanSwath = 8000, ScanCeiling = 15000, ScanPower = 4;
         public static int Crew = 2;
         public static bool Test;
         static bool read;
@@ -22,6 +22,7 @@ namespace Megastructures
                 Take(n, "coreTonnes", ref CoreTonnes); Take(n, "powerTonnes", ref PowerTonnes); Take(n, "railTonnes", ref RailTonnes);
                 Take(n, "maxShipTonnes", ref MaxTonnes); Take(n, "maxSpeed", ref MaxSpeed); Take(n, "rechargeSeconds", ref RechargeSeconds);
                 Take(n, "tightestBendMetres", ref MinBend);
+                Take(n, "scanSwathMetres", ref ScanSwath); Take(n, "scanCeilingMetres", ref ScanCeiling); Take(n, "scanPower", ref ScanPower);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
                 double t = 0; Take(n, "testMode", ref t); Test = t > 0;
             }
@@ -44,6 +45,27 @@ namespace Megastructures
         public bool PowerDone { get { return power >= Cfg.PowerTonnes - 0.001; } }
         public bool TrackDone { get { return track >= Cfg.RailTonnes - 0.001; } }
         public bool Open { get { return CoreDone && PowerDone && TrackDone && crewed; } }
+
+        // ---- survey coverage: the rail's line is split into strips, each needing to be swept by the scanner ----
+        public const int Strips = 24;
+        public readonly bool[] swept = new bool[Strips];
+        public int Swept { get { int n = 0; foreach (bool b in swept) if (b) n++; return n; } }
+
+        /// <summary>Marks the strips within reach of this spot. Returns how many were new.</summary>
+        public int Sweep(double fromLat, double fromLon, double reach)
+        {
+            if (scanned) return 0;
+            int fresh = 0;
+            double len = (rail.Length - 1) * step;
+            for (int i = 0; i < Strips; i++)
+            {
+                if (swept[i]) continue;
+                double la, lo; ShotMath.Walk(lat, lon, heading, len * (i + 0.5) / Strips / Body.Radius, out la, out lo);
+                if (Phys.GroundDistance(Body, fromLat, fromLon, la, lo) <= reach) { swept[i] = true; fresh++; }
+            }
+            if (Swept == Strips) scanned = true;
+            return fresh;
+        }
 
         CelestialBody cached;
         public CelestialBody Body
@@ -112,6 +134,7 @@ namespace Megastructures
             put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
             put("core", core); put("power", power); put("track", track); put("readyAt", readyAt);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
+            n.AddValue("swept", string.Concat(Array.ConvertAll(swept, b => b ? "1" : "0")));
             n.AddValue("rail", string.Join(" ", Array.ConvertAll(rail, h => h.ToString("F2", c))));
         }
 
@@ -122,6 +145,8 @@ namespace Megastructures
             s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
             s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt");
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
+            string w = n.GetValue("swept") ?? "";
+            for (int i = 0; i < Strips && i < w.Length; i++) s.swept[i] = w[i] == '1';
             string[] h = (n.GetValue("rail") ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             s.rail = Array.ConvertAll(h, x => double.Parse(x, CultureInfo.InvariantCulture));
             return s.rail.Length < 4 || s.step <= 0 || s.body == "" ? null : s;

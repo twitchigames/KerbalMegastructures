@@ -15,11 +15,11 @@ namespace Megastructures
         public static readonly Stage[] All =
         {
             new Stage { title = "Wall to wall: survey launch sites on the Mun", prestige = "Trivial",
-                synopsis = "Fly low past the east walls of three big craters, then pick one.",
-                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. Follow the waypoints, fly over each one below 15 km, and choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
-                done = "Site confirmed. Station parts and the canisters to carry them are now available.",
+                synopsis = "Scan the east walls of three big craters, then pick one.",
+                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. We are lending you a survey scanner. Bolt it to a ship, switch it on, and fly along each marked line, low enough for a good look. Then choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
+                done = "Site confirmed. Keep the scanner. Station parts and the canisters to carry them are now available.",
                 advance = 25000, funds = 70000, science = 25, reputation = 10,
-                goals = new[] { "survey3", "sitechosen" }, unlocks = new[] { Phys.BigCanister, Phys.SmallCanister } },
+                goals = new[] { "survey3", "sitechosen" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
             new Stage { title = "Ground floor: deliver the station core", prestige = "Trivial",
                 synopsis = "Land 6 t of station parts at the site and unload them.",
                 description = "Every great railway starts with a shed. Load station parts into canisters, land within 2.5 km of the site marker and unload. Take as many trips as you like.",
@@ -147,7 +147,7 @@ namespace Megastructures
         {
             switch (g)
             {
-                case "survey3": return "Fly over the east walls of three craters, within 20 km and below 15 km";
+                case "survey3": return "Fully map three possible launch sites with a survey scanner";
                 case "sitechosen": return "Choose the launch site in the Megastructures window";
                 case "core": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
                 case "power": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
