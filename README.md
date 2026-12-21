@@ -9,7 +9,7 @@ A mass driver on the Mun, then space elevators and orbital rings, all unlocked t
 **Test build.** 0.1 ran cleanly in the real game. The survey, station and rail are new in 0.2 and have only been run in a stand-in for the game. Back up your save first.
 
 ## Install
-Download the zip from the Releases page. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
+Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
 Open the window with the toolbar button or **Alt+M**.
 
 ## Career
