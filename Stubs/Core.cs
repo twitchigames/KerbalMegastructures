@@ -4,7 +4,7 @@ namespace UnityEngine {
  public struct Vector3 { public float x,y,z; public Vector3(float a,float b,float c){x=a;y=b;z=c;}
   public static Vector3 operator+(Vector3 a,Vector3 b){return a;} public static Vector3 operator*(Vector3 a,float b){return a;}
   public static float Distance(Vector3 a,Vector3 b){return 0;} }
- public struct Quaternion { public static Quaternion FromToRotation(Vector3 a,Vector3 b){return default(Quaternion);} public static Quaternion identity{get{return default(Quaternion);}} public static Quaternion LookRotation(Vector3 f,Vector3 u){return default(Quaternion);} public static Quaternion Inverse(Quaternion q){return q;} public static Quaternion operator*(Quaternion a,Quaternion b){return a;} }
+ public struct Quaternion { public static Quaternion FromToRotation(Vector3 a,Vector3 b){return default(Quaternion);} public static Quaternion identity{get{return default(Quaternion);}} public static Quaternion LookRotation(Vector3 f,Vector3 u){return default(Quaternion);} public static Quaternion AngleAxis(float a,Vector3 v){return default(Quaternion);} public static Quaternion Inverse(Quaternion q){return q;} public static Quaternion operator*(Quaternion a,Quaternion b){return a;} }
  public struct Color { public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} }
  public struct Rect { public Rect(float a,float b,float c,float d){} public float height{get{return 0;}set{}} }
  public struct Bounds { public Vector3 center{get{return default(Vector3);}} public Vector3 extents{get{return default(Vector3);}} }
@@ -18,7 +18,7 @@ namespace UnityEngine {
  public class Texture:Object{} public class Texture2D:Texture{ public Texture2D(int a,int b){} public void SetPixel(int x,int y,Color c){} public void Apply(){} }
  public class Renderer:Component{ public Material material{get{return null;}set{}} }
  public class LineRenderer:Renderer{ public bool useWorldSpace{get;set;} public int positionCount{get;set;} public Color startColor{get;set;} public Color endColor{get;set;} public float widthMultiplier{get;set;} public void SetPosition(int i,Vector3 p){} }
- public static class Time{ public static float realtimeSinceStartup{get{return 0;}} public static float fixedDeltaTime{get{return 0;}} }
+ public static class Time{ public static float realtimeSinceStartup{get{return 0;}} public static float deltaTime{get{return 0;}} public static float fixedDeltaTime{get{return 0;}} }
  public static class Debug{ public static void LogException(Exception e){} public static void LogError(object o){} public static void Log(object o){} }
  public enum KeyCode{ M=109, LeftAlt=308 }
 }

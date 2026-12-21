@@ -37,7 +37,7 @@ def can(r,h,seed=0):
     for a in ring(4,math.pi/4): b.box((r*.985,0,0),(r*.09,r*.2,h-.6),'dark',a)
     for a in ring(4): b.box((r*.98,0,0),(r*.08,r*.55,h*.42),'grey',a); b.box((r*1.02,0,h*.1),(r*.03,r*.3,.05),'metal',a)
     return b,[(r,-e,e)]
-def skirt(b,x,y,w,l): b.box((x,y,-1.7),(w,l,4),'concrete',top='concrete',skip='-z')
+def skirt(b,x,y,w,l): b.box((x,y,-.5),(w,l,1.6),'concrete',top='concrete',skip='-z')   # footings go underneath
 def core():
     b=B(); skirt(b,0,0,24,20); b.drum(6.2,6.0,.3,1,'grey',caps=0,n=32); b.side(6,6,1,4.4,'window',32); b.side(6.2,6.2,4.4,4.8,'orange',32); b.disc(6.2,4.4,'grey',False,32,6); b.dome(6.2,4.8,2.6,'white',32); b.drum(1.6,1.5,7.1,7.9,'grey','dark',n=16,caps=1); b.torus(1.5,.09,7.9,'glow',24)
     b.box((8.6,0,1.8),(6,3.4,3),'white',top='grey'); b.box((11.65,0,1.55),(.25,2.4,2.4),'hazard'); b.box((11.75,0,1.45),(.2,1.8,2.1),'dark')
@@ -74,7 +74,7 @@ def marker():
     return b
 def rail():   # 40 m along +y, running surface at z = 0
     b=B()
-    for x in(-1.6,1.6): b.box((x,0,-.18),(.5,40.1,.36),'metal'); b.box((x,0,-.75),(.28,40.1,.8),'dark')
+    for x in(-1.6,1.6): b.box((x,0,-.18),(.5,40.1,.36),'metal'); b.box((x,0,-.75),(.28,40.1,.8),'white'); b.box((x*1.1,0,-.62),(.06,40.1,.14),'glow',skip='+z-z')
     b.box((0,0,-.55),(1.6,40.1,.25),'copper'); b.box((0,0,-.4),(.18,40.1,.06),'glow',skip='-z')
     for i in range(5): y=-16+i*8; b.box((0,y,-.85),(4.4,.6,.35),'grey')
     for y in(-10,10):
@@ -92,3 +92,30 @@ def sled():   # rides on the rail; ship sits above z = 1
         for y in(-3.4,3.4): b.box((x,y,.05),(.8,1.6,.5),'dark')
     for y in(-3,0,3): b.at((0,y,0)); [b.box((s*1.35,0,.95),(.7,.7,.5),'orange') for s in(-1,1)]; b.at()
     b.box((0,-4.6,1.6),(3.2,.4,2.6),'hazard'); b.box((0,4.55,.45),(2.8,.12,.18),'glow'); return b
+
+def arc(b,r,y0,y1,z,mat,inward,n=20):   # half pipe along y
+    k=-1 if inward else 1
+    b.grid(lambda u,v:((r*math.cos(math.pi*u),y0+(y1-y0)*v,z+r*math.sin(math.pi*u)),(k*math.cos(math.pi*u),0,k*math.sin(math.pi*u))),n,1,math.pi*r,y1-y0,mat)
+def hall():   # launch hall, 90 m along y, centred. Rail surface is z = 0
+    b=B(); W,H,L=8.6,2.6,45.
+    b.box((0,0,-1.65),(22,90,.7),'concrete',top='concrete')
+    for s in(-1,1): b.at((0,0,0),rz(0 if s>0 else math.pi)); b.box((W+.45,0,(H-1.3)/2),(.9,90,H+1.3),'white',skip='+z-z'); b.box((W+1.6,0,-.3),(1.6,90,2),'concrete'); b.box((W-.08,0,1.6),(.12,86,.22),'glow'); b.box((W-.1,0,.1),(.16,86,.7),'hazard'); b.at()
+    arc(b,W+.9,-L,L,H,'white',False); arc(b,W,-L,L,H,'grey',True)
+    for y in range(-40,45,10): b.at((0,y,0)); arc(b,W+1.25,-.5,.5,H,'grey',False); arc(b,W-.25,-.35,.35,H,'orange' if y%20==0 else 'dark',True); b.at()
+    for x in(-3,3): b.box((x,0,H+W*.93-.35),(.5,80,.18),'lamp')
+    # back wall, seen from both sides
+    for y,ny in((-L,-1),(-L+.6,1)):
+        A=[math.pi*i/20 for i in range(21)]; P=[((W+.9)*math.cos(a),y,H+(W+.9)*math.sin(a)) for a in A]+[(-(W+.9),y,-1.3),(W+.9,y,-1.3)]; w,h=2*(W+.9),H+W+2.2
+        uv=[(p[0]/w+.5 if ny<0 else .5-p[0]/w,(p[2]+1.3)/h) for p in P]; b.add([P],[[(0,ny,0)]*len(P)],w,h,'white',None,uv,[(0,i,i+1) for i in range(1,len(P)-1)])
+    b.box((0,-L+.75,7.6),(8,.3,1.5),'window'); b.box((0,-L-.2,4),(5,.5,6),'grille')
+    # portal frame around the doors
+    for s in(-1,1): b.box((s*(W+2.9),L+.2,5),(4,2.4,13.4),'white'); b.box((s*(W+2.9),L+1.45,5),(2.6,.12,10),'hazard'); b.box((s*(W+.75),L+1.45,5),(.25,.12,11),'glow')
+    b.box((0,L+.2,12.9),(W*2+9.8,2.4,2.6),'white'); b.box((0,L+1.45,12.9),(W*2,.12,1.1),'orange'); b.box((0,L+1.52,11.75),(W*2,.1,.2),'glow')
+    for s in(-1,1): b.drum(.45,.4,14.2,15,'lamp','lamp',n=12,c=(s*(W+2.9),L+.2),caps=1)
+    return b
+def door():   # one leaf, hinge line at x = 0, slides towards +x
+    b=B(); b.box((4.35,0,5.1),(8.7,.5,13),'grey'); b.box((4.35,.3,3.2),(8.7,.12,1.2),'hazard'); b.box((4.35,-.3,3.2),(8.7,.12,1.2),'hazard')
+    for z in(-.6,7,10.8): b.box((4.35,0,z),(8.7,.8,.5),'dark')
+    for y in(-.31,.31): b.box((4.35,y,8.9),(5.5,.1,.9),'window')
+    b.box((.12,0,5.1),(.24,.7,13),'orange'); return b
+def footing(): b=B(); b.box((0,0,-2.5),(10,10,5),'concrete',skip='-z'); return b

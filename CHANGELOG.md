@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 - 2026-12-21
+- Launch hall over the start of the rail. Ships load inside, then the airlock doors open and they fire out.
+- Station buildings sit close to the hall, on foundations that step down with the ground.
+- Rail is lighter with more glowing strips. Tall supports are thicker and closer together.
+- Fixed: the window vanished while dragging a slider.
+
 ## 0.2.1 - 2026-12-21
 First changes from testing on the real Mun.
 - The survey prefers sites near the equator. Others still appear, scored lower.

@@ -6,7 +6,7 @@ namespace UnityEngine {
   public static Vector3 operator+(Vector3 a,Vector3 b){return new Vector3(a.x+b.x,a.y+b.y,a.z+b.z);} public static Vector3 operator*(Vector3 a,float b){return new Vector3(a.x*b,a.y*b,a.z*b);}
   public static float Distance(Vector3 a,Vector3 b){return 0;} }
  public struct Quaternion { public double x,y,z,w; public Quaternion(double a,double b,double c,double d){x=a;y=b;z=c;w=d;}
-  public static Quaternion identity{get{return new Quaternion(0,0,0,1);}} public static Quaternion Inverse(Quaternion q){return new Quaternion(-q.x,-q.y,-q.z,q.w);}
+  public static Quaternion identity{get{return new Quaternion(0,0,0,1);}} public static Quaternion AngleAxis(float a,Vector3 v){double h=a*Math.PI/360,s=Math.Sin(h);return new Quaternion(v.x*s,v.y*s,v.z*s,Math.Cos(h));} public static Quaternion Inverse(Quaternion q){return new Quaternion(-q.x,-q.y,-q.z,q.w);}
   public static Quaternion operator*(Quaternion a,Quaternion b){return new Quaternion(a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z);}
   public Vector3 V(double vx,double vy,double vz){ var r=this*new Quaternion(vx,vy,vz,0)*Inverse(this); return new Vector3((float)r.x,(float)r.y,(float)r.z);}
   static double[] X(Vector3 a,Vector3 b){return new double[]{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
@@ -29,12 +29,12 @@ namespace UnityEngine {
  public class Texture:Object{} public class Texture2D:Texture{ public Texture2D(int a,int b){} public void SetPixel(int x,int y,Color c){} public void Apply(){} }
  public class Renderer:Component{ public Material material{get{return null;}set{}} }
  public class LineRenderer:Renderer{ public bool useWorldSpace{get;set;} public int positionCount{get;set;} public Color startColor{get;set;} public Color endColor{get;set;} public float widthMultiplier{get;set;} public void SetPosition(int i,Vector3 p){} }
- public static class Time{ public static float realtimeSinceStartup{get{return Now;}} public static float Now; public static float fixedDeltaTime{get{return 0.02f;}} }
+ public static class Time{ public static float realtimeSinceStartup{get{return Now;}} public static float Now; public static float deltaTime{get{return 0.02f;}} public static float fixedDeltaTime{get{return 0.02f;}} }
  public static class Debug{ public static void LogException(Exception e){Errors++;Console.WriteLine("EXC "+e);} public static int Errors; public static void Log(object o){Console.WriteLine("LOG "+o);} public static void LogError(object o){Errors++;Console.WriteLine("ERR "+o);} }
  public enum KeyCode{ M=109, LeftAlt=308 }
 }
 namespace UnityEngine {
- public class GUISkin:Object{} public class GUILayoutOption{}
+ public enum EventType{ Layout=8 } public class Event{ public static Event current{get{return new Event();}} public EventType type{get{return EventType.Layout;}} } public class GUIUtility{ public static int hotControl{get;set;} } public class GUISkin:Object{} public class GUILayoutOption{}
  public class GUI{ public delegate void WindowFunction(int id); public static GUISkin skin{get;set;} public static void DragWindow(){} }
  public class GUILayout{ public static void Label(string s,params GUILayoutOption[] o){if(Show)Console.WriteLine("  | "+s);} public static bool Show; public static string Press; public static void Label(Texture s,params GUILayoutOption[] o){} public static void BeginHorizontal(params GUILayoutOption[] o){} public static void EndHorizontal(){} public static bool Button(string s,params GUILayoutOption[] o){if(Show)Console.WriteLine("  ["+s+"]"); if(Press!=null&&s.StartsWith(Press)){Press=null;return true;}return false;} public static bool Toggle(bool b,string s,params GUILayoutOption[] o){return b;} public static float HorizontalSlider(float v,float a,float b,params GUILayoutOption[] o){return v;} public static Rect Window(int id,Rect r,GUI.WindowFunction f,string t,params GUILayoutOption[] o){f(id);return r;} public static GUILayoutOption Width(float w){return null;} }
 }

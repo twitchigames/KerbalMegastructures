@@ -177,6 +177,7 @@ namespace Megastructures
 
         void FirePanel(Vessel v, CelestialBody b, RailSite s, RailRide ride)
         {
+            if (ride.armed && !ride.fired) { Line("<size=20>Doors opening...</size>"); return; }
             if (ride.fired)
             {
                 Line("<size=20>" + ride.now.ToString("N0") + " m/s</size>");

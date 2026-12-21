@@ -3,11 +3,25 @@ from shapes import *
 import time; t0=time.time(); I=np.eye(3)
 P=dict(massdriver=(driver(),1024),anchor=(anchor(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512)); D={}
 for i,(n,((b,c),S)) in enumerate(P.items()): D[n]=build(b,S,None,1.2,i+1); save(n,D[n],'Parts',c)
-Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None))
+Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None),hall=(hall(),2048,None),hall_door=(door(),512,None),footing=(footing(),512,None))
 for i,(n,(b,S,g)) in enumerate(Q.items()): D[n]=build(b,S,-.5 if g is not None else None,3.5,i+20); save(n,D[n],'Station',[])
 W=Image.new('RGB',(1680,480),(20,23,30))
 for i,n in enumerate(P): W.paste(render([(D[n],(0,0,0),I)],280,480,.6,.35,62 if n!='canistersmall' else 110),(i*280,0))
 W.save(ROOT+'/docs/parts.png')
+F=[]
+def foot(x,y,w,d,top):
+    nx,ny=math.ceil(w/10),math.ceil(d/10)
+    for i in range(nx):
+        for j in range(ny):
+            X=x-w/2+w/nx*(i+.5); Y=y-d/2+d/ny*(j+.5)
+            for k in range(max(1,math.ceil((top+9+Y*.09-X*.05)/5))): F.append((D['footing'],(X,Y,top-5*k),np.diag([w/nx/10,d/ny/10,1.])))
+for n,x,y,w,d,z in(('station_core',-30,5,24,20,-3),('station_power',-36,42,40,26,-5),('station_crew',30,15,26,18,-4)): F.append((D[n],(x,y,z),I)); foot(x,y,w,d,z-1)
+F.append((D['hall'],(0,30,0),I)); foot(0,30,22,90,-2)
+for s,q in((1,I),(-1,rz(math.pi))): F.append((D['hall_door'],(s*8.6,75.7,0),q))
+for k in range(5): F.append((D['rail'],(0,20+40*k,0),I))
+for y in(100,180): F.append((D['mast'],(0,y,-1.2),np.diag([1.3,1.3,1.])))
+F.append((D['sled'],(0,96,.02),I)); F.append((D['massdriver'],(0,96,3.0),rx(-math.pi/2)))
+W=Image.new('RGB',(1680,760),(20,23,30)); W.paste(render(F,1680,760,2.5,.42,8.6,(0,60,-2)),(0,0)); W.save(ROOT+'/docs/hall.png')
 W=Image.new('RGB',(1680,1100),(20,23,30))
 for i,(n,s) in enumerate((('station_core',21),('station_power',14),('station_crew',21))): W.paste(render([(D[n],(0,0,0),I)],560,500,.7,.5,s,(0,0,4)),(i*560,0))
 f=[]

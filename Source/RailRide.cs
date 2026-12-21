@@ -67,7 +67,9 @@ namespace Megastructures
     {
         public static RailRide Current;
         public RailSite site;
-        public bool fired;
+        public bool fired, armed;      // armed: the hall doors are opening. fired: moving.
+        public const double DoorSeconds = 3;
+        double wait;
         public double speed, along, now;
         double height = 5, settled;
         const double Start = 40;
@@ -113,7 +115,7 @@ namespace Megastructures
             pos = o + f * pf + u * pu; dir = f * df + u * du; nrm = u * df + f * -du;
         }
 
-        public void Fire(double v) { speed = v; fired = true; }
+        public void Fire(double v) { speed = v; armed = true; }
 
         void OnDestroy() { if (Current == this) Current = null; }
 
@@ -129,6 +131,7 @@ namespace Megastructures
             if (v == null) { Destroy(this); return; }
             if (Phys.Packed(v)) return;
             double dt = Time.fixedDeltaTime;
+            if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) fired = true; }
             Vector3d o, f, u, pos, dir, nrm, me = v.transform.position;
             site.Frame(out o, out f, out u);
             if (fired)

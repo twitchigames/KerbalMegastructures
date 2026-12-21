@@ -1,8 +1,8 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.1.
+For Kerbal Space Program 1.12. Current version: 0.2.2.
 
-![The Mun launch station and its rail](docs/station.png)
+![The Mun launch station and its rail](docs/hall.png)
 
 A mass driver on the Mun, then space elevators and orbital rings, all unlocked through career contracts.
 
@@ -33,7 +33,7 @@ Science and sandbox saves have all parts from the start.
 1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Fly within 20 km of each, below 15 km. The window then shows a side view of the rail, its length, exit angle and which way it throws. You can also survey the ground due east of your ship.
 2. **Build.** Land within 2.5 km of the marker with canisters aboard and press Unload. Any number of trips. Parts fill the core, then power, then rail.
 3. **Commission.** Land two Kerbals and press the button.
-4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail, set the speed and fire.
+4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.
 
 "Set for a trip home" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.
 

@@ -62,7 +62,9 @@ namespace Megastructures
         {
             if (!open || M == null) return;
             GUI.skin = HighLogic.Skin;
-            rect.height = 10;      // shrink to fit whatever is showing
+            // Shrink to fit whatever is showing, but never while the mouse is holding a slider or button:
+            // resizing in the middle of a drag makes the window collapse.
+            if (Event.current.type == EventType.Layout && GUIUtility.hotControl == 0) rect.height = 10;
             rect = GUILayout.Window(0x4D454741, rect, Draw, "Megastructures", GUILayout.Width(380));
         }
 
