@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.6.
+For Kerbal Space Program 1.12. Current version: 0.2.7.
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -10,7 +10,7 @@ Mass drivers on the Mun and other airless worlds, then space elevators and orbit
 
 ## Install
 Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
-Open the window with the toolbar button or **Alt+M**.
+Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
 Contracts appear one at a time in Mission Control, starting once you have come home from Mun orbit or a landing.

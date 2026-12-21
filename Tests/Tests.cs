@@ -78,6 +78,15 @@ static class T {
   var st0=m.sites[0]; Console.WriteLine("     built on 50 m grid: "+st0.Path.Length.ToString("F0")+" m, tightest "+st0.Path.TightestRadius().ToString("F0")+" m, exit "+st0.angle.ToString("F1"));
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("station and the two other sites marked",FinePrint.WaypointManager.On.Count==3); wait(); stn=m.gameObject.GetComponent<Station>(); Is("one station drawer",stn!=null&&stn.Site==st0);
 
+  // ---- the planning panel in the VAB ----
+  { var sc=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; HighLogic.LoadedSceneIsFlight=false; Action plan=()=>{ t+=1; UnityEngine.Time.Now=t; Call(ui,"PlanPanel"); Call(ui,"Update"); };
+    var cap=new System.IO.StringWriter(); var old=Console.Out; Func<string> read=()=>{ cap.GetStringBuilder().Length=0; GUILayout.Show=true; Console.SetOut(cap); plan(); Console.SetOut(old); GUILayout.Show=false; return cap.ToString(); };
+    EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}}; string q=read(); Is("empty VAB: lists needs without judging",q.Contains("No ship yet")&&q.Contains("Station core: 6.0 t")&&!q.Contains(">Need<")&&!q.Contains(">OK<"));
+    var cn1=new Part{mass=.5f,partInfo=new AvailablePart{name=Phys.BigCanister}}; cn1.Resources.parts=new PartResource{amount=400,maxAmount=400}; var cn2=new Part{mass=.5f,CrewCapacity=2,partInfo=new AvailablePart{name=Phys.BigCanister}}; cn2.Resources.parts=new PartResource{amount=400,maxAmount=400}; EditorLogic.fetch.ship.parts.Add(cn1); EditorLogic.fetch.ship.parts.Add(cn2);
+    q=read(); Is("8 t of cargo: core covered, power short, three trips",q.Contains(">OK</color>  Station core: 6.0 t")&&q.Contains(">Need</color>  Power plant: 5.0 t <color=#b0b0b0>(this trip brings 2.0)")&&q.Contains("3 trips like this")); Console.Write(q.Replace("<color=#b0b0b0>","").Replace("</color>",""));
+    foreach(var j in new[]{"Survey","Crew","Ship to fire","Elevator","Ring"}){ GUILayout.Press=j; plan(); q=read(); Is("  "+j+" panel",q.Length>200); if(j=="Survey")Is("  scanner missing",q.Contains(">Need</color>  Survey scanner")); if(j=="Crew")Is("  seats fine",q.Contains(">OK</color>  Seats")); if(j=="Elevator")Is("  lists Kerbin and not the Mun",q.Contains("Kerbin 2,863 km")&&!q.Contains("Mun ")); }
+    EditorLogic.fetch=null; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=true; }
+
   // deliveries
   var hl=Ship(Mun,st0.lat,st0.lon-.1,12,null); hl.Crew=2; hl.parts[0].Resources.parts=new PartResource{amount=800,maxAmount=800}; FlightGlobals.A=hl;
   Action draw=()=>{Call(stn,"LateUpdate");}; draw(); Func<string,int> cnt=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};

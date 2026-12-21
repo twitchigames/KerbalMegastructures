@@ -8,7 +8,7 @@ namespace Megastructures
     public partial class Ui : MonoBehaviour
     {
         ApplicationLauncherButton button;
-        bool open, buttonFailed;
+        bool open, buttonFailed, placed;
         Rect rect = new Rect(80, 120, 380, 10);
         string error = "", pendingName;
         Action pending;
@@ -48,7 +48,7 @@ namespace Megastructures
         {
             Texture2D icon = GameDatabase.Instance.GetTexture("Megastructures/Icons/toolbar", false) ?? new Texture2D(38, 38);
             button = ApplicationLauncher.Instance.AddModApplication(Toggle, Toggle, null, null, null, null,
-                Late.E<ApplicationLauncher.AppScenes>("SPACECENTER, FLIGHT, MAPVIEW"), icon);
+                Late.E<ApplicationLauncher.AppScenes>("SPACECENTER, FLIGHT, MAPVIEW, VAB, SPH"), icon);
         }
 
         void Toggle() { open = !open; }
@@ -56,17 +56,20 @@ namespace Megastructures
         void OnDestroy()
         {
             ShowTrack = false; Driver = null;
+            if (locked) { locked = false; Unlock(); }
             if (button != null && ApplicationLauncher.Instance != null) ApplicationLauncher.Instance.RemoveModApplication(button);
         }
 
         void OnGUI()
         {
-            if (!open || M == null) return;
+            if (!open || M == null) { if (locked) { locked = false; Unlock(); } return; }
+            if (InEditor && !placed) { placed = true; rect.x = 460; }      // clear of the parts list
             GUI.skin = HighLogic.Skin;
             // Shrink to fit whatever is showing, but never while the mouse is holding a slider or button:
             // resizing in the middle of a drag makes the window collapse.
             if (Event.current.type == EventType.Layout && GUIUtility.hotControl == 0) rect.height = 10;
             rect = GUILayout.Window(0x4D454741, rect, Draw, "Megastructures", GUILayout.Width(380));
+            if (InEditor || locked) EditorLock();
         }
 
         void Draw(int id)
@@ -74,6 +77,7 @@ namespace Megastructures
             try
             {
                 if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null && !FlightGlobals.ActiveVessel.isEVA) Flight(FlightGlobals.ActiveVessel);
+                if (!HighLogic.LoadedSceneIsFlight) PlanPanel();
                 Status();
                 if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>");
             }

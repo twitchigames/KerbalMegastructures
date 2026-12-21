@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7 - 2026-12-21
+- The toolbar button now works in the VAB and SPH. It shows the current contract and what each job needs, checked against the ship as you build it.
+- For station deliveries it shows what each station still needs, how far your cargo goes and how many trips that makes.
+- The same list is available at the Space Center for planning.
+
 ## 0.2.6 - 2026-12-21
 - New part: GS-1 "Squint" Survey Scanner. Sites are now mapped by sweeping it along the rail's line, not by passing nearby.
 - The terrain profile fills in as you scan. The rail and score appear once the whole line is mapped.
