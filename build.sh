@@ -1,0 +1,11 @@
+#!/bin/sh
+# Compiles against signature stubs so no game files are needed. See README for building against your own KSP install.
+set -e
+cd "$(dirname "$0")"; mkdir -p obj
+F="-target:library -nologo -warn:0"
+mcs $F -out:obj/UnityEngine.CoreModule.dll Stubs/Core.cs
+mcs $F -out:obj/UnityEngine.IMGUIModule.dll -r:obj/UnityEngine.CoreModule.dll Stubs/IMGUI.cs
+mcs $F -out:obj/UnityEngine.InputLegacyModule.dll -r:obj/UnityEngine.CoreModule.dll Stubs/Input.cs
+U="-r:obj/UnityEngine.CoreModule.dll -r:obj/UnityEngine.IMGUIModule.dll -r:obj/UnityEngine.InputLegacyModule.dll"
+mcs $F -out:obj/Assembly-CSharp.dll $U Stubs/KSP.cs
+mcs -target:library -nologo -optimize+ -out:obj/Megastructures.dll $U -r:obj/Assembly-CSharp.dll Source/*.cs
