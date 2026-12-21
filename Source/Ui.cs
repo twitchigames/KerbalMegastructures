@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Megastructures
 {
-    public class Ui : MonoBehaviour
+    public partial class Ui : MonoBehaviour
     {
         ApplicationLauncherButton button;
         bool open, buttonFailed;
@@ -62,6 +62,7 @@ namespace Megastructures
         {
             if (!open || M == null) return;
             GUI.skin = HighLogic.Skin;
+            rect.height = 10;      // shrink to fit whatever is showing
             rect = GUILayout.Window(0x4D454741, rect, Draw, "Megastructures", GUILayout.Width(380));
         }
 
@@ -101,7 +102,7 @@ namespace Megastructures
         {
             Head("Programme");
             if (MegaScenario.Career)
-                Line(M.stage >= Stage.All.Length ? "All six contracts complete."
+                Line(M.stage >= Stage.All.Length ? "All contracts complete."
                     : "Step " + (M.stage + 1) + " of " + Stage.All.Length + ": " + Stage.All[M.stage].title);
             foreach (Structure s in M.structures)
             {
@@ -111,7 +112,8 @@ namespace Megastructures
                     ? b.bodyName + " elevator, " + Phys.Km(s.radius - b.Radius) + " tall"
                     : b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius) + ", " + (s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded + " segments"));
             }
-            if (M.structures.Count == 0) Line("Nothing built yet.");
+            if (M.site != null) Line(M.site.body + " launch station: " + M.site.name + (M.site.Open ? ", open" : ", under construction"));
+            if (M.structures.Count == 0 && M.site == null) Line("Nothing built yet.");
         }
 
         void Flight(Vessel v)
@@ -119,6 +121,8 @@ namespace Megastructures
             if (v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null) { Line("In transit..."); return; }
             CelestialBody b = v.mainBody;
             Structure elev = M.Find(Structure.Elevator, b), ring = M.Find(Structure.Ring, b);
+            RailPanel(v, b);
+            if (v.GetComponent<RailRide>() != null) return;
             DriverPanel(v, b);
             if (Phys.HasPart(v, Phys.AnchorPart) || Phys.HasPart(v, Phys.CounterPart)) BuildElevator(v, b, elev);
             if (elev != null) RideElevator(v, b, elev);

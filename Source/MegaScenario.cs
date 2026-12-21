@@ -15,16 +15,22 @@ namespace Megastructures
 
         public readonly List<Structure> structures = new List<Structure>();
         readonly Dictionary<string, double> stats = new Dictionary<string, double>();
+        public readonly List<RailSite> candidates = new List<RailSite>();   // places the survey found
+        public RailSite site;                                               // the one that got built
         public int stage;                // contract steps finished
         float started, nextCheck;
         bool granted;
-        Ui ui; Visuals visuals;
+        Ui ui; Visuals visuals; Station station; SurveyDesk desk;
+        public SurveyDesk Desk { get { return desk; } }
 
         public override void OnAwake() { base.OnAwake(); Instance = this; started = Time.realtimeSinceStartup; }
 
         void Start()
         {
             try { ui = gameObject.AddComponent<Ui>(); } catch (Exception e) { Debug.LogException(e); }
+            Cfg.Read();
+            try { station = gameObject.AddComponent<Station>(); } catch (Exception e) { Debug.LogException(e); }
+            try { desk = gameObject.AddComponent<SurveyDesk>(); } catch (Exception e) { Debug.LogException(e); }
             try { visuals = gameObject.AddComponent<Visuals>(); } catch (Exception e) { Debug.LogException(e); }
         }
 
@@ -33,6 +39,8 @@ namespace Megastructures
             if (Instance == this) Instance = null;
             if (ui != null) Destroy(ui);
             if (visuals != null) Destroy(visuals);
+            if (station != null) Destroy(station);
+            if (desk != null) Destroy(desk);
         }
 
         // ---- save data ----
@@ -44,7 +52,10 @@ namespace Megastructures
 
         public override void OnSave(ConfigNode node)
         {
+            node.AddValue("version", 2);
             node.AddValue("stage", stage);
+            if (site != null) site.Save(node.AddNode("SITE"));
+            foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE"));
             ConfigNode st = node.AddNode("STATS");
             foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture));
             foreach (Structure s in structures) s.Save(node.AddNode(s.kind));
@@ -54,9 +65,15 @@ namespace Megastructures
         {
             structures.Clear(); stats.Clear();
             stage = (int)Structure.Num(node, "stage");
+            // 0.1 had two steps before the elevator study where there are now five.
+            if (!node.HasValue("version") && stage > 0) stage = stage <= 2 ? 0 : stage + 3;
+            candidates.Clear(); site = null;
+            ConfigNode sn = node.GetNode("SITE");
+            if (sn != null) site = RailSite.Load(sn);
+            foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
             if (st != null)
-                foreach (string key in new[] { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling" })
+                foreach (string key in new[] { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots" })
                     if (st.HasValue(key)) stats[key] = Structure.Num(st, key);
             foreach (string kind in new[] { Structure.Elevator, Structure.Ring })
                 foreach (ConfigNode n in node.GetNodes(kind))
@@ -113,13 +130,15 @@ namespace Megastructures
         {
             ContractSystem cs = ContractSystem.Instance;
             if (cs == null || stage >= Stage.All.Length) return;
-            foreach (Contract c in cs.Contracts)
+            foreach (Contract c in cs.Contracts.ToArray())
             {
+                MegaContract old = c as MegaContract;
+                if (old != null && old.Outdated) { old.Unregister(); cs.Contracts.Remove(old); continue; }
                 if (!(c is MegaContract)) continue;
                 string s = c.ContractState.ToString();
                 if (s == "Offered" || s == "Active") return;
             }
-            if (stage == 0 && !HomeOrbitDone()) return;
+            if (stage == 0 && !BackFromMoon()) return;
 
             MegaContract.Offering = stage;
             MegaContract made;
@@ -136,10 +155,27 @@ namespace Megastructures
             Ui.Say("New megastructure contract at Mission Control");
         }
 
-        static bool HomeOrbitDone()
+        /// <summary>True once a ship has come home from orbit of, or a landing on, the survey target.</summary>
+        static bool BackFromMoon()
         {
-            ProgressTracking t = ProgressTracking.Instance;
-            return t != null && t.celestialBodyHome != null && t.celestialBodyHome.orbit != null && t.celestialBodyHome.orbit.IsComplete;
+            ProgressTracking t = ProgressTracking.Instance; CelestialBody b = Survey.Target;
+            if (t == null || b == null || t.celestialBodyNodes == null) return false;
+            foreach (KSPAchievements.CelestialBodySubtree n in t.celestialBodyNodes)
+                if (n.Body == b) return n.returnFromOrbit != null && n.returnFromOrbit.IsComplete || n.returnFromSurface != null && n.returnFromSurface.IsComplete;
+            return false;
+        }
+
+        /// <summary>Is this step's contract on the go? Outside career everything is.</summary>
+        public bool Working(int step)
+        {
+            if (!Career || stage > step) return true;
+            if (ContractSystem.Instance == null) return false;
+            foreach (Contract c in ContractSystem.Instance.Contracts)
+            {
+                MegaContract m = c as MegaContract;
+                if (m != null && m.StageIndex == step && m.ContractState.ToString() == "Active") return true;
+            }
+            return false;
         }
     }
 }

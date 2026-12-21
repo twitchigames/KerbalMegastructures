@@ -9,8 +9,9 @@ public class ConfigNode{ public string GetValue(string s){return null;} public s
 public struct Vector3d{ public double x,y,z; public Vector3d(double a,double b,double c){x=a;y=b;z=c;} public double magnitude{get{return 0;}} public static double Dot(Vector3d a,Vector3d b){return 0;}
  public static Vector3d operator+(Vector3d a,Vector3d b){return a;} public static Vector3d operator*(Vector3d a,double b){return a;}
  public static implicit operator Vector3d(Vector3 v){return default(Vector3d);} public static implicit operator Vector3(Vector3d v){return default(Vector3);} }
+public class CBAttributeMapSO{ public class MapAttribute{ public string name; } public MapAttribute GetAtt(double a,double b){return null;} }
 public class PQS{ public double GetSurfaceHeight(Vector3d v){return 0;} }
-public class CelestialBody:MonoBehaviour{ public string bodyName; public double Radius,rotationPeriod,sphereOfInfluence,atmosphereDepth,GeeASL; public bool atmosphere,ocean,isHomeWorld; public PQS pqsController; public CelestialBody referenceBody{get{return null;}}
+public class CelestialBody:MonoBehaviour{ public string bodyName; public double Radius,rotationPeriod,sphereOfInfluence,atmosphereDepth,GeeASL; public bool atmosphere,ocean,isHomeWorld; public PQS pqsController; public CBAttributeMapSO BiomeMap; public Orbit orbit{get{return null;}} public CelestialBody referenceBody{get{return null;}}
  public Vector3d GetWorldSurfacePosition(double a,double b,double c){return default(Vector3d);} public Vector3d GetRelSurfaceNVector(double a,double b){return default(Vector3d);} public Vector3d getRFrmVel(Vector3d v){return v;} }
 public class Orbit{ public Orbit(double a,double b,double c,double d,double e,double f,double g,CelestialBody h){} public double inclination,eccentricity,semiMajorAxis,LAN,argumentOfPeriapsis,meanAnomalyAtEpoch,epoch,period; public CelestialBody referenceBody; public void UpdateFromStateVectors(Vector3d a,Vector3d b,CelestialBody c,double d){} public Vector3d getPositionAtUT(double d){return default(Vector3d);} }
 public class AvailablePart{ public string name,title; }
@@ -20,7 +21,7 @@ public class Part:MonoBehaviour{ public AvailablePart partInfo; public uint flig
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
 public class Vessel:MonoBehaviour{ public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
- public bool LandedOrSplashed{get{return false;}} public bool isEVA{get{return false;}} public CelestialBody mainBody{get{return null;}} public Orbit orbit{get{return null;}} public float GetTotalMass(){return 0;} }
+ public bool LandedOrSplashed{get{return false;}} public bool isEVA{get{return false;}} public CelestialBody mainBody{get{return null;}} public Orbit orbit{get{return null;}} public float GetTotalMass(){return 0;} public int GetCrewCount(){return 0;} }
 public class FlightGlobals:MonoBehaviour{ public static Vessel ActiveVessel{get{return null;}} public static List<CelestialBody> Bodies{get{return null;}} public static List<Vessel> Vessels{get{return null;}} }
 public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{}
 public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviour{ public static PlanetariumCamera MapCamera{get{return null;}} }
@@ -29,14 +30,15 @@ public class Game{ public enum Modes{SANDBOX,CAREER} public Modes Mode; }
 public class HighLogic:MonoBehaviour{ public static GameScenes LoadedScene; public static bool LoadedSceneIsFlight; public static Game CurrentGame{get{return null;}} public static GUISkin Skin{get{return null;}} }
 public class ScreenMessage{} public class ScreenMessages:MonoBehaviour{ public static ScreenMessage PostScreenMessage(string s,float f,ScreenMessageStyle t){return null;} }
 public class PartLoader{ public static AvailablePart getPartInfoByName(string s){return null;} }
-public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} }
+public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} public ConfigNode[] GetConfigNodes(string s){return null;} }
 public class ResearchAndDevelopment:ScenarioModule{ public static ResearchAndDevelopment Instance; public static bool PartTechAvailable(AvailablePart p){return false;} public static bool PartModelPurchased(AvailablePart p){return false;} public static void AddExperimentalPart(AvailablePart p){} }
 public class EventVoid{ public void Fire(){} }
 public static class GameEvents{ public static class Contract{ public static EventVoid onContractsListChanged; } }
 public class ProgressNode{ public bool IsComplete{get{return false;}} }
-namespace KSPAchievements{ public class CelestialBodyOrbit:ProgressNode{} public class CelestialBodySubtree:ProgressNode{ public CelestialBodyOrbit orbit; } }
-public class ProgressTracking:ScenarioModule{ public static ProgressTracking Instance{get{return null;}} public KSPAchievements.CelestialBodySubtree celestialBodyHome; }
+namespace KSPAchievements{ public class CelestialBodyOrbit:ProgressNode{} public class CelestialBodySubtree:ProgressNode{ public CelestialBodyOrbit orbit; public CelestialBodyReturn returnFromOrbit,returnFromSurface; public CelestialBody Body; } public class CelestialBodyReturn:ProgressNode{} }
+public class ProgressTracking:ScenarioModule{ public static ProgressTracking Instance{get{return null;}} public KSPAchievements.CelestialBodySubtree celestialBodyHome; public KSPAchievements.CelestialBodySubtree[] celestialBodyNodes; }
 namespace KSP.UI.Screens{ public class ApplicationLauncherButton:MonoBehaviour{} public class ApplicationLauncher:MonoBehaviour{ [Flags] public enum AppScenes{NEVER=0} public static ApplicationLauncher Instance{get{return null;}} public ApplicationLauncherButton AddModApplication(Callback a,Callback b,Callback c,Callback d,Callback e,Callback f,AppScenes s,Texture t){return null;} public void RemoveModApplication(ApplicationLauncherButton b){} } }
+namespace FinePrint{ public class Waypoint{ public string celestialName,name,id; public double latitude,longitude,altitude,height; public int seed,index; public bool isOnSurface,isNavigatable,visible; } public class WaypointManager:MonoBehaviour{ public static void AddWaypoint(Waypoint w){} public static void RemoveWaypoint(Waypoint w){} } }
 namespace Contracts.Agents{ public class Agent{} public class AgentList:MonoBehaviour{ public static AgentList Instance{get{return null;}} public Agent GetSuitableAgentForContract(Contract c){return null;} } }
 namespace Contracts{
  public enum ParameterState{Incomplete}
@@ -48,7 +50,7 @@ namespace Contracts{
   protected virtual bool Generate(){return false;} public virtual bool MeetRequirements(){return false;} public virtual bool CanBeCancelled(){return false;} public virtual bool CanBeDeclined(){return false;}
   protected virtual string GetHashString(){return null;} protected virtual string GetTitle(){return null;} protected virtual string GetSynopsys(){return null;} protected virtual string GetDescription(){return null;} protected virtual string MessageCompleted(){return null;}
   protected virtual void OnSave(ConfigNode n){} protected virtual void OnLoad(ConfigNode n){} protected virtual void OnCompleted(){}
-  protected void SetExpiry(){} protected void SetFunds(float a,float b,float c,CelestialBody d){} protected void SetScience(float a,CelestialBody b){} protected void SetReputation(float a,float b,CelestialBody c){} protected void SetState(State s){}
+  public void Unregister(){} protected void SetExpiry(){} protected void SetFunds(float a,float b,float c,CelestialBody d){} protected void SetScience(float a,CelestialBody b){} protected void SetReputation(float a,float b,CelestialBody c){} protected void SetState(State s){}
   public ContractParameter AddParameter(ContractParameter p,string id){return p;} }
  public class ContractSystem:ScenarioModule{ public static ContractSystem Instance{get{return null;}} public List<Contract> Contracts{get{return null;}} }
 }

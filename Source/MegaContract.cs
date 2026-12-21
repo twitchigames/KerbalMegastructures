@@ -14,20 +14,34 @@ namespace Megastructures
 
         public static readonly Stage[] All =
         {
-            new Stage { title = "Magnetic attraction: prove a mass driver could work", prestige = "Trivial",
-                synopsis = "Show that a lunar power plant and very fast low flying are both survivable.",
-                description = "Our engineers want to fire ships off the ground with magnets. Accounting wants proof that you can land a serious power supply on a moon, and that a ship can go extremely fast near the ground without becoming a crater.",
-                done = "The data is in and nobody important exploded. The mass driver is now available in the VAB and SPH.",
-                advance = 30000, funds = 90000, science = 20, reputation = 12,
-                goals = new[] { "moonpower", "fastlow" }, unlocks = new[] { Phys.DriverPart } },
-            new Stage { title = "First throw: launch a ship from a mass driver", prestige = "Trivial",
-                synopsis = "Fire a ship of at least 5 t from a mass driver, anywhere.",
-                description = "Park a mass driver, charge it, park something you are fond of within a kilometre of it, and press the button. Then watch the something leave.",
-                done = "It left. Spectacularly. The board would like to discuss much taller things.",
-                advance = 25000, funds = 100000, science = 15, reputation = 12,
-                goals = new[] { "throw5" }, unlocks = new string[0] },
+            new Stage { title = "Wall to wall: survey launch sites on the Mun", prestige = "Trivial",
+                synopsis = "Fly low past the east walls of three big craters, then pick one.",
+                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. Follow the waypoints, fly over each one below 15 km, and choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
+                done = "Site confirmed. Station parts and the canisters to carry them are now available.",
+                advance = 25000, funds = 70000, science = 25, reputation = 10,
+                goals = new[] { "survey3", "sitechosen" }, unlocks = new[] { Phys.BigCanister, Phys.SmallCanister } },
+            new Stage { title = "Ground floor: deliver the station core", prestige = "Trivial",
+                synopsis = "Land 6 t of station parts at the site and unload them.",
+                description = "Every great railway starts with a shed. Load station parts into canisters, land within 2.5 km of the site marker and unload. Take as many trips as you like.",
+                done = "The core is up. It has a door and everything.",
+                advance = 40000, funds = 90000, science = 10, reputation = 10, goals = new[] { "core" }, unlocks = new string[0] },
+            new Stage { title = "Plugged in: deliver the power plant", prestige = "Trivial",
+                synopsis = "Land 5 t more of station parts at the site.",
+                description = "Throwing ships takes electricity. Rather a lot of it. The solar panels go up beside the core.",
+                done = "The lights are on.",
+                advance = 40000, funds = 90000, science = 10, reputation = 10, goals = new[] { "power" }, unlocks = new string[0] },
+            new Stage { title = "Laying track: deliver the rail", prestige = "Significant",
+                synopsis = "Land 9 t more of station parts and watch the rail climb the wall.",
+                description = "The rail goes up in sections as the parts arrive, first across the crater floor and then up the wall. Please do not land on it.",
+                done = "The rail reaches the rim. Nobody has said what happens after the rim.",
+                advance = 60000, funds = 140000, science = 15, reputation = 15, goals = new[] { "track" }, unlocks = new string[0] },
+            new Stage { title = "First throw: crew the station and test the rail", prestige = "Significant",
+                synopsis = "Bring two Kerbals to the station, then fire a ship off the rim.",
+                description = "Land a crew of at least two at the site and commission the station. Then load a ship onto the sled and press the big button. Any ship parked nearby will do. It does not have to be one you like.",
+                done = "It left. Spectacularly. The mass driver is open, and there is now a portable version for places without a convenient wall.",
+                advance = 50000, funds = 200000, science = 40, reputation = 25, goals = new[] { "crewed", "railshot" }, unlocks = new[] { Phys.DriverPart } },
             new Stage { title = "Going up: space elevator feasibility", prestige = "Significant",
-                synopsis = "Park 10 t in stationary orbit and throw 10 t off another world.",
+                synopsis = "Park 10 t in stationary orbit and fire 10 t off another world.",
                 description = "A space elevator hangs from stationary orbit. Before we order several thousand kilometres of cable, show us you can park real mass up there, and that you can move heavy cargo off another world with a mass driver.",
                 done = "Cable ordered. The tether anchor and counterweight are now available.",
                 advance = 60000, funds = 180000, science = 40, reputation = 20,
@@ -94,8 +108,14 @@ namespace Megastructures
         protected override string GetSynopsys() { return S.synopsis; }
         protected override string GetDescription() { return S.description; }
         protected override string MessageCompleted() { return S.done; }
-        protected override void OnSave(ConfigNode node) { node.AddValue("megaStage", stage); }
-        protected override void OnLoad(ConfigNode node) { stage = (int)Structure.Num(node, "megaStage"); }
+        /// <summary>Contracts saved by 0.1 counted steps differently. They are cleared out and offered afresh.</summary>
+        public bool Outdated { get; private set; }
+        protected override void OnSave(ConfigNode node) { node.AddValue(Outdated ? "megaStage" : "step", stage); }
+        protected override void OnLoad(ConfigNode node)
+        {
+            Outdated = !node.HasValue("step");
+            stage = (int)Structure.Num(node, Outdated ? "megaStage" : "step");
+        }
         protected override void OnCompleted()
         {
             base.OnCompleted();
@@ -127,9 +147,13 @@ namespace Megastructures
         {
             switch (g)
             {
-                case "moonpower": return "Land a ship with 2,000 stored electric charge on a moon of the home world";
-                case "fastlow": return "Reach 800 m/s surface speed below 12 km at the home world";
-                case "throw5": return "Fire a ship of 5 t or more from a mass driver";
+                case "survey3": return "Fly over the east walls of three craters, within 20 km and below 15 km";
+                case "sitechosen": return "Choose the launch site in the Megastructures window";
+                case "core": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
+                case "power": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
+                case "track": return "Unload " + Cfg.RailTonnes + " t of station parts for the rail";
+                case "crewed": return "Commission the station with a landed crew of " + Cfg.Crew;
+                case "railshot": return "Fire a ship off the end of the rail";
                 case "stationary10": return "Put 10 t in stationary equatorial orbit of the home world";
                 case "throwoff10": return "Fire a ship of 10 t or more from a mass driver on another world";
                 case "elevbuilt": return "Link a tether anchor to a counterweight";
@@ -150,7 +174,13 @@ namespace Megastructures
             if (m == null) return false;
             switch (g)
             {
-                case "throw5": return m.Stat("maxThrow") >= 5;
+                case "survey3": return m.site != null || m.candidates.FindAll(c => c.scanned).Count >= 3;
+                case "sitechosen": return m.site != null;
+                case "core": return m.site != null && m.site.CoreDone;
+                case "power": return m.site != null && m.site.PowerDone;
+                case "track": return m.site != null && m.site.TrackDone;
+                case "crewed": return m.site != null && m.site.crewed;
+                case "railshot": return m.Stat("railShots") > 0;
                 case "throwoff10": return m.Stat("maxThrowAway") >= 10;
                 case "elevbuilt": return m.structures.Exists(s => s.kind == Structure.Elevator);
                 case "elevup": return m.Stat("elevatorUp") > 0;
@@ -166,9 +196,6 @@ namespace Megastructures
             CelestialBody b = v.mainBody;
             switch (g)
             {
-                case "moonpower":
-                    return v.LandedOrSplashed && !b.isHomeWorld && b.referenceBody != null && b.referenceBody.isHomeWorld && Phys.Charge(v) >= 2000;
-                case "fastlow": return b.isHomeWorld && v.altitude < 12000 && v.srfSpeed >= 800;
                 case "stationary10": return b.isHomeWorld && Phys.IsStationary(v) && v.GetTotalMass() >= 10;
                 case "ringorbit30": return v.GetTotalMass() >= 30 && Phys.RingOrbitProblem(v, null) == null;
             }

@@ -1,34 +1,52 @@
-# Megastructures 0.1.0 for Kerbal Space Program 1.12
+# Kerbal Megastructures
 
-Mass drivers, space elevators and orbital rings, unlocked through six career contracts.
+For Kerbal Space Program 1.12. Current version: 0.2.0.
 
-**This is an untested first build.** It was compiled and checked without a copy of the game. Back up your save, or start a new one, before trying it.
+![The Mun launch station and its rail](docs/station.png)
+
+A mass driver on the Mun, then space elevators and orbital rings, all unlocked through career contracts.
+
+**Test build.** 0.1 ran cleanly in the real game. The survey, station and rail are new in 0.2 and have only been run in a stand-in for the game. Back up your save first.
 
 ## Install
-Copy `GameData/Megastructures` into the `GameData` folder of your KSP install. No other mods needed.
-Open the window with the toolbar button (blue planet, gold ring) or **Alt+M**.
+Download the zip from the Releases page. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
+Open the window with the toolbar button or **Alt+M**.
 
 ## Career
-Contracts appear in Mission Control one at a time, starting once you have orbited Kerbin.
+Contracts appear one at a time in Mission Control, starting once you have come home from Mun orbit or a landing.
 
 | # | Do this | Unlocks |
 |---|---|---|
-| 1 | Land a ship with 2,000 stored charge on Mun or Minmus; reach 800 m/s below 12 km at Kerbin | Mass driver |
-| 2 | Fire 5 t or more from a mass driver | |
-| 3 | Put 10 t in stationary orbit; fire 10 t from a mass driver on another world | Tether anchor, counterweight |
-| 4 | Build an elevator, ride it up, ride it down | |
-| 5 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
-| 6 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| 1 | Survey three crater walls and choose a site | Station parts canisters |
+| 2 | Deliver 6 t of station parts: the core | |
+| 3 | Deliver 5 t: the power plant | |
+| 4 | Deliver 9 t: the rail, which grows as you deliver | |
+| 5 | Commission the station with two Kerbals and fire a ship | Portable mass driver |
+| 6 | Put 10 t in stationary orbit; fire 10 t off another world | Tether anchor, counterweight |
+| 7 | Build an elevator, ride it up, ride it down | |
+| 8 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
+| 9 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
-Science and sandbox saves have no contracts, so all four parts are available from the start.
+Science and sandbox saves have all parts from the start.
 
-## Mass driver
+## The Mun launch station
+1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Fly within 20 km of each, below 15 km. The window then shows a side view of the rail, its length, exit angle and which way it throws. You can also survey the ground due east of your ship.
+2. **Build.** Land within 2.5 km of the marker with canisters aboard and press Unload. Any number of trips. Parts fill the core, then power, then rail.
+3. **Commission.** Land two Kerbals and press the button.
+4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail, set the speed and fire.
+
+"Set for a trip home" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.
+
+**Sandbox shortcuts:** the window has extra buttons to set your ship down at a site and to build the whole station at once. Get into Mun orbit first (the Alt+F12 cheat menu will do it).
+
+Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
+
+## Portable mass driver
 1. Get a driver onto the ground and charged. It stores 40,000 EC; extra batteries on the same ship count.
 2. Park another ship within 1 km and switch to it.
-3. Set speed, heading, elevation and acceleration. The window shows the charge needed and how high you will coast.
-4. Press FIRE. Release launch clamps first.
+3. Set speed, heading, elevation and acceleration, then FIRE. Release launch clamps first.
 
-A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed. In an atmosphere, drag and heat are real, so go steep.
+A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
 
 ## Space elevator
 1. Put a counterweight in stationary orbit: 2,863 km up at Kerbin, circular, equatorial.
@@ -50,15 +68,23 @@ It works only where stationary orbit is inside the world's gravity well. Mun tur
 
 ## Known limits
 - Elevator and ring trips are instant; you do not watch the climb.
-- Finished structures are permanent and cannot be hit or destroyed. They are drawn, not solid.
+- Finished structures are permanent. They are drawn, not solid, so ships pass through them.
+- One launch station per save.
 - Removing the mod removes any ship that uses its parts.
 
 ## If something breaks
 Look in `KSP.log` for `[Megastructures]` or `Exception`, and send those lines.
 
 ## Building it yourself
-`./build.sh` compiles against signature stubs with Mono, no game files needed. To compile against your own copy, reference `Assembly-CSharp.dll`, `UnityEngine.CoreModule.dll`, `UnityEngine.IMGUIModule.dll` and `UnityEngine.InputLegacyModule.dll` from `KSP_x64_Data/Managed` with everything in `Source`.
-`Tests` holds the mock game and the test run.
+| Command | What it does | Needs |
+|---|---|---|
+| `./build.sh` | Compiles the mod into `GameData` using signature stubs, so no game files are needed | Mono (`mcs`) |
+| `./runtests.sh` | Plays the career through in a mock of the game | Mono |
+| `./package.sh 0.2.0` | Makes the release zip | `zip` |
+| `python3 tools/models/make.py` | Regenerates models, textures and previews | numpy, scipy, Pillow, gcc and [io_object_mu](https://github.com/taniwha/io_object_mu) (set `IO_OBJECT_MU` to its folder) |
+| `python3 tools/check_api.py X.dll` | Compares our game calls with those of another 1.12 mod | dnfile |
+
+To compile against your own copy of the game, reference `Assembly-CSharp.dll`, `UnityEngine.CoreModule.dll`, `UnityEngine.IMGUIModule.dll`, `UnityEngine.PhysicsModule.dll` and `UnityEngine.InputLegacyModule.dll` from `KSP_x64_Data/Managed` with everything in `Source`.
 
 ## Licence and credits
 GPL-3.0. The vessel repositioning sequence follows the method used by HyperEdit (Ezriilc and contributors). Game API signatures were checked against Contract Configurator (jrossignol). Models were written with taniwha's io_object_mu.

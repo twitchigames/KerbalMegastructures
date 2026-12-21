@@ -1,0 +1,181 @@
+using System;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>What a shot at a given speed will do.</summary>
+    public class Forecast
+    {
+        public bool escapes; public double ap, pe, homePe, homeAp, peakG, pushG, seconds;
+
+        public static Forecast Make(RailSite s, double speed)
+        {
+            CelestialBody b = s.Body; RailPath r = s.Path; Forecast f = new Forecast();
+            Vector3d o, fw, up; s.Frame(out o, out fw, out up);
+            double pf, pu, df, du; r.At(r.Length, out pf, out pu, out df, out du);
+            Vector3d at = o + fw * pf + up * pu, c = Phys.Centre(b), rel = Phys.Sub(at, c), vel = (fw * df + up * du) * speed + b.getRFrmVel(at);
+            double[] p = { rel.x, rel.y, rel.z }, v = { vel.x, vel.y, vel.z };
+            ShotMath.Apsides(Phys.Mu(b), p, v, out f.pe, out f.ap);
+            double a = speed * speed / (2 * r.Length);
+            f.pushG = a / 9.81; f.seconds = 2 * r.Length / speed;
+            double worst = 0;
+            for (double d = 25; d < r.Length; d += 50)
+            {
+                double x, y, x0, y0, x1, y1;
+                r.At(d - 25, out x, out y, out x0, out y0); r.At(d + 25, out x, out y, out x1, out y1);
+                double side = Math.Abs(x0 * y1 - y0 * x1) / 50 * 2 * a * d;
+                worst = Math.Max(worst, Math.Sqrt(side * side + a * a));
+            }
+            f.peakG = worst / 9.81;
+
+            CelestialBody home = b.referenceBody;
+            if (home == null || home == b) return f;
+            double t = ShotMath.Escape(Phys.Mu(b), b.sphereOfInfluence, p, v);
+            if (t < 0) return f;
+            f.escapes = true;
+            double ut = Planetarium.GetUniversalTime() + s.Path.Length / Math.Max(1, speed) + t;
+            Vector3d mp = Phys.Sub(b.orbit.getPositionAtUT(ut), Phys.Centre(home)), mv = Phys.OrbitVel(b.orbit, ut);
+            ShotMath.Apsides(Phys.Mu(home), new[] { mp.x + p[0], mp.y + p[1], mp.z + p[2] }, new[] { mv.x + v[0], mv.y + v[1], mv.z + v[2] }, out f.homePe, out f.homeAp);
+            return f;
+        }
+
+        /// <summary>Slowest speed that drops the ship to this periapsis radius at the parent world, or 0 if none does.</summary>
+        public static double SpeedForHome(RailSite s, double pe, double max)
+        {
+            double last = 0;
+            for (double v = 300; v <= max; v += 25)
+            {
+                Forecast f = Make(s, v);
+                if (f.escapes && f.homePe <= pe)
+                {
+                    if (last == 0) return v;
+                    double lo = last, hi = v;
+                    for (int i = 0; i < 12; i++) { double m = (lo + hi) / 2; f = Make(s, m); if (f.escapes && f.homePe <= pe) hi = m; else lo = m; }
+                    return hi;
+                }
+                last = v;
+            }
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Carries a ship along the rail. The rail has no colliders: the ship is steered every physics step, with the
+    /// same change of velocity applied to every part, so nothing gets shaken loose.
+    /// </summary>
+    public class RailRide : MonoBehaviour
+    {
+        public static RailRide Current;
+        public RailSite site;
+        public bool fired;
+        public double speed, along, now;
+        double height = 5, settled;
+        const double Start = 40;
+
+        public static RailRide Load(Vessel v, RailSite s)
+        {
+            RailRide r = v.gameObject.AddComponent<RailRide>();
+            r.site = s; Current = r; r.along = Start;
+            r.height = 1.5 + r.Girth(v);
+            Vector3d pos, dir, nrm; r.Rail(Start, out pos, out dir, out nrm);
+            // Held on rails for about a second while KSP settles, so start slightly high.
+            Vector3d at = pos + nrm * (r.height + 1);
+            Phys.Teleport(v, at, v.mainBody.getRFrmVel(at));
+            Transform t = Control(v);
+            Quaternion want = Quaternion.LookRotation((Vector3)(nrm * -1.0), (Vector3)dir);
+            Late.Call(v, "SetRotation", want * Quaternion.Inverse(t.rotation) * v.transform.rotation);
+            return r;
+        }
+
+        static Transform Control(Vessel v) { return (Late.Get(v, "ReferenceTransform") as Transform) ?? v.transform; }
+
+        /// <summary>How far the ship sticks out sideways from its nose-to-tail line.</summary>
+        double Girth(Vessel v)
+        {
+            Vector3d c = v.transform.position, axis = Control(v).up;
+            double g = 1;
+            foreach (Part p in v.parts)
+                foreach (Collider k in p.GetComponentsInChildren<Collider>())
+                {
+                    if (!k.enabled) continue;
+                    Bounds b = k.bounds;
+                    Vector3d d = Phys.Sub(b.center, c);
+                    d = Phys.Sub(d, axis * Vector3d.Dot(d, axis));
+                    g = Math.Max(g, d.magnitude + ((Vector3d)b.extents).magnitude * 0.6);
+                }
+            return Math.Min(g, 12);
+        }
+
+        void Rail(double d, out Vector3d pos, out Vector3d dir, out Vector3d nrm)
+        {
+            Vector3d o, f, u; site.Frame(out o, out f, out u);
+            double pf, pu, df, du; site.Path.At(d, out pf, out pu, out df, out du);
+            pos = o + f * pf + u * pu; dir = f * df + u * du; nrm = u * df + f * -du;
+        }
+
+        public void Fire(double v) { speed = v; fired = true; }
+
+        void OnDestroy() { if (Current == this) Current = null; }
+
+        void FixedUpdate()
+        {
+            try { Step(); }
+            catch (Exception e) { Debug.LogException(e); Ui.Say("The sled let go: " + e.Message); Destroy(this); }
+        }
+
+        void Step()
+        {
+            Vessel v = gameObject.GetComponent<Vessel>();
+            if (v == null) { Destroy(this); return; }
+            if (Phys.Packed(v)) return;
+            double dt = Time.fixedDeltaTime;
+            Vector3d o, f, u, pos, dir, nrm, me = v.transform.position;
+            site.Frame(out o, out f, out u);
+            if (fired)
+            {
+                Vector3d d = Phys.Sub(me, o);
+                along = site.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u));
+            }
+            Rail(along, out pos, out dir, out nrm);
+            now = Vector3d.Dot(v.srf_velocity, dir);
+
+            if (fired && along >= site.Path.Length)
+            {
+                double t = v.GetTotalMass();
+                MegaScenario m = MegaScenario.Instance;
+                m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t);
+                Ui.Say("Clear of the rail at " + now.ToString("N0") + " m/s. Safe travels!");
+                Destroy(this); return;
+            }
+
+            double accel = fired ? speed * speed / (2 * (site.Path.Length - Start - 20)) : 0;
+            double target = fired ? Math.Min(speed, Math.Max(0, now) + accel * dt) : 0;
+            Vector3d off = Phys.Sub(pos + nrm * height, me);
+            if (fired) off = Phys.Sub(off, dir * Vector3d.Dot(off, dir));       // along-track timing is free, side to side is not
+            Vector3d pull = off * 4.0;
+            if (pull.magnitude > 15) pull = Phys.Norm(pull) * 15;
+            Phys.Nudge(v, Phys.Sub(dir * target + pull, v.srf_velocity) + Phys.Up(v) * (Phys.Gravity(v) * dt));
+            if (!fired && settled < 10) settled += dt;
+            Turn(v, dir, nrm);
+        }
+
+        /// <summary>Keeps the nose pointed along the rail by turning the whole ship as one solid object.</summary>
+        void Turn(Vessel v, Vector3d dir, Vector3d nrm)
+        {
+            Transform t = Control(v);
+            Vector3d nose = t.up, belly = t.forward, down = nrm * -1.0;
+            Vector3d want = (Phys.Cross(nose, dir) + Phys.Cross(belly, down)) * 2.0;      // radians a second
+            if (want.magnitude > 1.5) want = Phys.Norm(want) * 1.5;
+            Rigidbody root = v.GetComponent<Rigidbody>();
+            if (root == null) return;
+            Vector3d change = Phys.Sub(want, root.angularVelocity) * 0.25, c = root.worldCenterOfMass;
+            foreach (Part p in v.parts)
+            {
+                Rigidbody r = p.GetComponent<Rigidbody>();
+                if (r == null) continue;
+                r.angularVelocity = r.angularVelocity + (Vector3)change;
+                r.velocity = r.velocity + (Vector3)Phys.Cross(change, Phys.Sub(r.worldCenterOfMass, c));
+            }
+        }
+    }
+}

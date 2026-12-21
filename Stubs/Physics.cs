@@ -1,0 +1,1 @@
+namespace UnityEngine{ public class Collider:Component{ public bool enabled{get{return true;}} public Bounds bounds{get{return default(Bounds);}} } public class Rigidbody:Component{ public Vector3 velocity{get;set;} public Vector3 angularVelocity{get;set;} public Vector3 worldCenterOfMass{get{return default(Vector3);}} } }

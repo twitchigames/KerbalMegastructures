@@ -8,6 +8,7 @@ namespace Megastructures
     public static class Phys
     {
         public const string DriverPart = "megaMassDriver";
+        public const string BigCanister = "megaCanister", SmallCanister = "megaCanisterSmall";
         public const string AnchorPart = "megaTetherAnchor";
         public const string CounterPart = "megaCounterweight";
         public const string RingPart = "megaRingSegment";
@@ -35,6 +36,9 @@ namespace Megastructures
             if (double.IsNaN(mu) || double.IsInfinity(mu) || mu <= 0) mu = b.GeeASL * 9.81 * b.Radius * b.Radius;
             return mus[b.bodyName] = mu;
         }
+
+        /// <summary>Orbital velocity in world axes.</summary>
+        public static Vector3d OrbitVel(Orbit o, double ut) { return Swap((Vector3d)Late.Call(o, "getOrbitalVelocityAtUT", ut)); }
 
         public static double Omega(CelestialBody b) { return 2 * Math.PI / Math.Abs(b.rotationPeriod); }
         public static double Sync(CelestialBody b) { return MegaMath.SyncRadius(Mu(b), b.rotationPeriod); }
@@ -73,6 +77,16 @@ namespace Megastructures
 
         public static bool HasPart(Vessel v, string name) { return FindPart(v, name, null) != 0; }
 
+        public const string Parts = "StationParts";
+        public const double PartsDensity = 0.01;   // tonnes a unit, as in Resources.cfg
+
+        public static double PartsAboard(Vessel v)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) { PartResource r = p.Resources[Parts]; if (r != null) t += r.amount * PartsDensity; }
+            return t;
+        }
+
         public static double Charge(Vessel v)
         {
             double t = 0;
@@ -80,11 +94,12 @@ namespace Megastructures
             return t;
         }
 
-        public static void Drain(Vessel v, double amount)
+        public static void Drain(Vessel v, double amount) { Drain(v, amount, "ElectricCharge"); }
+        public static void Drain(Vessel v, double amount, string resource)
         {
             foreach (Part p in v.parts)
             {
-                PartResource r = p.Resources["ElectricCharge"];
+                PartResource r = p.Resources[resource];
                 if (r == null || amount <= 0) continue;
                 double take = Math.Min(r.amount, amount);
                 r.amount -= take; amount -= take;

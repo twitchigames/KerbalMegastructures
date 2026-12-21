@@ -1,0 +1,94 @@
+"""The shape of every part and building. Metres, z up."""
+from texturing import *
+ring=lambda n,off=0:[off+2*math.pi*i/n for i in range(n)]; R=1.875; cs=lambda a,r=1:(r*math.cos(a),r*math.sin(a))
+def driver():
+    b=B(); b.drum(R,R,-3,-2.75,'metal','dark'); b.side(R*.985,R*.985,-2.75,-2.5,'hazard'); b.drum(R,R*.9,-2.5,-1.5,'white','dark',caps=1)
+    for a in ring(4,math.pi/4): c,s=cs(a); b.box((1.62,0,.65),(.22,.34,4.3),'grey',a); b.box((1.66,0,-.95),(.42,.72,1.1),'dark',a); b.box((1.89,0,-.95),(.06,.5,.8),'grille',a)
+    for k in range(5): b.torus(1.42,.15,-.9+k*.85,'copper'); b.side(1.62,1.62,-.98+k*.85,-.82+k*.85,'dark',32); b.disc(1.62,-.82+k*.85,'dark',True,32,1.42); b.disc(1.62,-.98+k*.85,'dark',False,32,1.42)
+    b.torus(1.42,.09,2.78,'glow'); b.drum(1.05,1.0,-1.5,-1.3,'metal','glow',caps=1); b.side(1.75,1.75,2.7,3,'white'); b.side(1.55,1.55,2.7,3,'dark',24); b.disc(1.75,3,'white',True,24,1.55); b.disc(1.75,2.7,'dark',False,24,1.55)
+    return b,[(R,-3,-1.5),(1.75,-1.5,3)]
+def anchor():
+    b=B(); b.drum(R,R,-2,-1.75,'metal','dark'); b.side(R*.985,R*.985,-1.75,-1.55,'hazard'); b.drum(R,1.25,-1.55,-.3,'white','dark',caps=1)
+    for a in ring(6): b.tube((*cs(a,R*.95),-1.55),(*cs(a,.62),1.15),.075,'orange'); b.box((1.66,0,-1.3),(.34,.46,.42),'dark',a)
+    b.torus(.98,.27,.05,'cable'); b.drum(.52,.44,-.3,1.25,'grey','dark'); b.torus(.56,.07,1.2,'glow',24); b.drum(.42,.12,1.25,2,'white','metal',caps=1)
+    return b,[(R,-2,-1.0),(1.3,-1.0,.4),(.65,.4,2)]
+def counter():
+    b=B(); b.drum(R,R,-2.5,-2.1,'white','grey'); b.side(1.5,1.5,-2.1,1.5,'cable',32); b.drum(R,R,1.5,1.9,'white','grey')
+    for z in(-1.3,-.3,.7): b.side(1.62,1.62,z-.07,z+.07,'metal',32); b.disc(1.62,z+.07,'metal',True,32,1.5); b.disc(1.62,z-.07,'metal',False,32,1.5)
+    for a in ring(6,.2): b.box((1.72,0,-.3),(.16,.22,3.6),'orange',a)
+    b.drum(1.3,1.1,1.9,2.3,'foil','dark',caps=1); b.torus(1.1,.05,2.3,'glow',24); b.drum(1.0,.95,2.3,2.5,'grey','dark',caps=1)
+    return b,[(R,-2.5,1.9),(1.3,1.9,2.5)]
+def segment():
+    b=B(); r=1.68; A=ring(6,math.pi/6); Z=[-3.25,-1.08,1.08,3.25]
+    for z in(-3.5,3.25): b.drum(R,R,z,z+.25,'white','grey',n=6,rot=math.pi/6,flat=True)
+    for i,a in enumerate(A):
+        P=lambda k,z:(*cs(A[k%6],r),z); b.tube(P(i,-3.25),P(i,3.25),.1,'grey')
+        for j in range(3): b.tube(P(i,Z[j]),P(i+1,Z[j+1]),.045,'metal',6)
+        for z in Z[1:3]: b.tube(P(i,z),P(i+1,z),.06,'metal',6)
+        m=a+math.pi/6
+        if i%2==0: b.box((1.36,0,0),(.08,1.3,6.3),'solar',m)
+        else: b.box((1.36,0,0),(.3,.55,6.4),'copper',m); b.box((1.56,0,0),(.12,.3,6.4),'dark',m)
+    b.side(.75,.75,-3.25,3.25,'foil',16)
+    for z in(-2.2,0,2.2): b.torus(.8,.12,z,'glow',24)
+    return b,[(R,-3.5,3.5)]
+def can(r,h,seed=0):
+    b=B(); e=h/2; b.drum(r*.96,r,-e,-e+.12,'metal','grey',caps=2); b.side(r,r,-e+.12,-e+.3,'grey'); b.side(r*.97,r*.97,-e+.3,e-.3,'white'); b.side(r,r,e-.3,e-.12,'grey'); b.drum(r,r*.96,e-.12,e,'metal','grey',caps=1)
+    b.disc(r,-e+.3,'grey',True,24,r*.97); b.disc(r,e-.3,'grey',False,24,r*.97); b.side(r*.985,r*.985,-.09,.09,'orange')
+    for a in ring(4,math.pi/4): b.box((r*.985,0,0),(r*.09,r*.2,h-.6),'dark',a)
+    for a in ring(4): b.box((r*.98,0,0),(r*.08,r*.55,h*.42),'grey',a); b.box((r*1.02,0,h*.1),(r*.03,r*.3,.05),'metal',a)
+    return b,[(r,-e,e)]
+def skirt(b,x,y,w,l): b.box((x,y,-1.7),(w,l,4),'concrete',top='concrete',skip='-z')
+def core():
+    b=B(); skirt(b,0,0,24,20); b.drum(6.2,6.0,.3,1,'grey',caps=0,n=32); b.side(6,6,1,4.4,'window',32); b.side(6.2,6.2,4.4,4.8,'orange',32); b.disc(6.2,4.4,'grey',False,32,6); b.dome(6.2,4.8,2.6,'white',32); b.drum(1.6,1.5,7.1,7.9,'grey','dark',n=16,caps=1); b.torus(1.5,.09,7.9,'glow',24)
+    b.box((8.6,0,1.8),(6,3.4,3),'white',top='grey'); b.box((11.65,0,1.55),(.25,2.4,2.4),'hazard'); b.box((11.75,0,1.45),(.2,1.8,2.1),'dark')
+    b.box((-7.6,5.6,1.5),(5,5,2.4),'grey',top='grille'); b.box((-7.6,5.6,6.2),(3.2,3.2,7),'white'); b.box((-7.6,5.6,10.6),(4.8,4.8,.3),'dark'); b.box((-7.6,5.6,11.7),(4.4,4.4,1.9),'window'); b.box((-7.6,5.6,12.8),(4.9,4.9,.3),'orange'); b.tube((-7.6,5.6,12.9),(-7.6,5.6,18),.09,'metal'); b.box((-7.6,5.6,18.1),(.3,.3,.3),'red'); b.tube((-8.8,6.6,12.9),(-8.8,6.6,15.5),.05,'metal')
+    b.box((-7.5,-5.5,1.3),(6,4,2),'white',top='radiator'); b.box((4,-8,1.1),(3.2,2.2,1.6),'orange'); b.box((7.6,-7.6,1.1),(2.2,2.2,1.6),'grey')
+    for y in(-9,9):
+        for x in(-10,0,10): b.box((x,y,.65),(.35,.35,.7),'dark'); b.box((x,y,1.08),(.4,.4,.16),'lamp')
+    return b
+def power():
+    b=B(); skirt(b,0,0,40,26); b.drum(4,4,.3,5.5,'white','grey',n=32,caps=1,c=(-13,0)); b.side(4.15,4.15,2.6,3.1,'hazard',32,(-13,0)); b.dome(3.2,5.5,1.8,'foil',24,5,(-13,0)); b.torus(3,.12,0,'glow') if 0 else None
+    for i in range(4): b.box((-5.5+i*3,-8,1.9),(2.2,4.6,3.2),'dark',top='grille'); b.box((-5.5+i*3,-10.4,1.9),(1.5,.25,2.2),'copper'); b.box((-5.5+i*3,-5.6,3.1),(1.4,.12,.18),'glow')
+    for i in range(3):
+        x=-3+i*8; b.tube((x,5,.3),(x,5,4.2),.2,'metal'); b.at((x,5,4.6),rx(-.5)); b.box((0,0,0),(7.2,9,.16),'solar',skip=''); b.box((0,0,-.18),(7.2,.4,.2),'metal'); b.at()
+    for i in range(5): b.box((8+i*2.1,-8.5,3),(.18,5.5,5.2),'radiator')
+    b.box((12.2,-8.5,.7),(10.4,1.2,.8),'grey'); b.tube((-9,-3,.8),(8,-3,.8),.28,'orange',10); b.tube((-9,-3.8,.8),(8,-3.8,.8),.28,'grey',10)
+    for x in(-19,19): b.box((x,-12,.65),(.35,.35,.7),'dark'); b.box((x,-12,1.08),(.4,.4,.16),'lamp')
+    return b
+def crew():
+    b=B(); skirt(b,0,0,26,18); Q=np.array([[0,0,1],[1,0,0],[0,1,0]],float)
+    for y in(-4.2,4.2):
+        b.at((0,y,3),Q); b.side(2.2,2.2,-8,8,'white',24); 
+        for z in(-8.1,-2.7,2.7,7.7): b.side(2.32,2.32,z,z+.4,'orange' if abs(z)>7 else 'grey',24); b.disc(2.32,z+.4,'grey',True,24,2.1); b.disc(2.32,z,'grey',False,24,2.1)
+        b.disc(2.2,8,'grey'); b.disc(2.2,-8,'grey',False); b.drum(1.1,1.1,8,8.5,'metal','dark',n=20,caps=1); b.at()
+        for s in(-1,1): b.box((0,y+s*2.12,3.5),(14.5,.22,1),'window')
+        for x in(-6,0,6): b.box((x,y,.7),(1.2,3.2,1),'dark')
+    b.box((0,0,2.6),(3.4,4.6,2.6),'white',top='grey'); b.box((0,0,4.6),(2,2,1.4),'grey',top='solar'); b.tube((0,0,5.2),(0,0,10),.07,'metal'); b.at((1.2,0,9.2)); b.box((0,0,0),(2.4,.06,1.5),'orange'); b.at()
+    b.box((10.6,0,1.2),(3,5,1.8),'foil'); b.box((-10.8,0,1.1),(2.4,3,1.6),'white',top='radiator')
+    for x in(-11,11):
+        for y in(-8,8): b.box((x,y,.65),(.35,.35,.7),'dark'); b.box((x,y,1.08),(.4,.4,.16),'lamp')
+    return b
+def marker():
+    b=B(); b.drum(.9,.7,-1.5,.25,'concrete','grey',n=12,caps=1); b.tube((0,0,.2),(0,0,5),.07,'metal'); b.box((.75,0,4.3),(1.4,.05,.9),'orange'); b.drum(.16,.16,5,5.3,'lamp','lamp',n=10,caps=1)
+    for a in ring(3): b.tube((*cs(a,.65),.2),(0,0,2.2),.04,'grey',6)
+    return b
+def rail():   # 40 m along +y, running surface at z = 0
+    b=B()
+    for x in(-1.6,1.6): b.box((x,0,-.18),(.5,40.1,.36),'metal'); b.box((x,0,-.75),(.28,40.1,.8),'dark')
+    b.box((0,0,-.55),(1.6,40.1,.25),'copper'); b.box((0,0,-.4),(.18,40.1,.06),'glow',skip='-z')
+    for i in range(5): y=-16+i*8; b.box((0,y,-.85),(4.4,.6,.35),'grey')
+    for y in(-10,10):
+        for s in(-1,1): b.at((0,y,0),rz(0 if s>0 else math.pi)); b.box((3.1,0,-.8),(4,1,.5),'white'); b.box((5.3,0,.9),(.8,1.2,4),'white'); b.box((4.85,0,1.1),(.14,.8,3.2),'copper'); b.box((5.3,0,3),(.9,1.3,.25),'orange'); b.box((5.3,.62,1.2),(.2,.06,2),'glow') ; b.box((5.3,-.62,1.2),(.2,.06,2),'glow'); b.at()
+    return b
+def mast():   # hangs from z = 0 down to -20
+    b=B(); w=1.5; C=[(w,w),(-w,w),(-w,-w),(w,-w)]; Z=[0,-5,-10,-15,-20]
+    for i,(x,y) in enumerate(C):
+        b.box((x,y,-10),(.34,.34,20),'grey',skip='+z-z'); X,Y=C[(i+1)%4]
+        for j in range(4): b.tube((x,y,Z[j+1]),(X,Y,Z[j]),.07,'metal',5); b.tube((x,y,Z[j]-.2),(X,Y,Z[j]-.2),.09,'metal',5)
+    b.box((0,0,-.15),(4,4,.3),'dark'); return b
+def sled():   # rides on the rail; ship sits above z = 1
+    b=B(); b.box((0,0,.45),(3.6,9,.5),'white',top='grey')
+    for x in(-1.6,1.6):
+        for y in(-3.4,3.4): b.box((x,y,.05),(.8,1.6,.5),'dark')
+    for y in(-3,0,3): b.at((0,y,0)); [b.box((s*1.35,0,.95),(.7,.7,.5),'orange') for s in(-1,1)]; b.at()
+    b.box((0,-4.6,1.6),(3.2,.4,2.6),'hazard'); b.box((0,4.55,.45),(2.8,.12,.18),'glow'); return b

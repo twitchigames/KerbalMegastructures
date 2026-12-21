@@ -1,0 +1,234 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>Numbers a player can change in Settings.cfg.</summary>
+    public static class Cfg
+    {
+        public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000;
+        public static int Crew = 2;
+        static bool read;
+        public static void Read()
+        {
+            if (read || GameDatabase.Instance == null) return;
+            read = true;
+            foreach (ConfigNode n in GameDatabase.Instance.GetConfigNodes("MEGASTRUCTURES_SETTINGS"))
+            {
+                Take(n, "coreTonnes", ref CoreTonnes); Take(n, "powerTonnes", ref PowerTonnes); Take(n, "railTonnes", ref RailTonnes);
+                Take(n, "maxShipTonnes", ref MaxTonnes); Take(n, "maxSpeed", ref MaxSpeed); Take(n, "rechargeSeconds", ref RechargeSeconds);
+                Take(n, "tightestBendMetres", ref MinBend);
+                double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
+            }
+        }
+        static void Take(ConfigNode n, string k, ref double v) { if (n.HasValue(k)) v = Structure.Num(n, k); }
+    }
+
+    /// <summary>A place a rail could go, and, once chosen, the station built there.</summary>
+    public class RailSite
+    {
+        public string name = "", body = "";
+        public double lat, lon, heading = 90, step;
+        public double[] rail = new double[0];      // rail height above datum at each step
+        public double angle, tallest, score;
+        public bool scanned, crewed;
+        public double core, power, track;          // tonnes delivered
+        public double readyAt;
+
+        public bool CoreDone { get { return core >= Cfg.CoreTonnes - 0.001; } }
+        public bool PowerDone { get { return power >= Cfg.PowerTonnes - 0.001; } }
+        public bool TrackDone { get { return track >= Cfg.RailTonnes - 0.001; } }
+        public bool Open { get { return CoreDone && PowerDone && TrackDone && crewed; } }
+
+        CelestialBody cached;
+        public CelestialBody Body
+        {
+            get
+            {
+                if (cached == null) foreach (CelestialBody b in FlightGlobals.Bodies) if (b.bodyName == body) cached = b;
+                return cached;
+            }
+        }
+
+        RailPath path;
+        public RailPath Path { get { return path ?? (path = new RailPath(rail, step, Body.Radius)); } }
+
+        // ---- the rail's own axes, in the world as it is this instant ----
+        public void Frame(out Vector3d origin, out Vector3d forward, out Vector3d up)
+        {
+            CelestialBody b = Body;
+            origin = b.GetWorldSurfacePosition(lat, lon, rail[0]);
+            up = Phys.Norm(Phys.Sub(origin, Phys.Centre(b)));
+            forward = Phys.Aim(b, lat, lon, heading, 0);
+        }
+
+        /// <summary>Which way a shot leaves compared with the moon's own travel: -1 straight back along the orbit, +1 straight ahead.</summary>
+        public double AlongOrbit()
+        {
+            CelestialBody b = Body;
+            if (b.referenceBody == null || b.referenceBody == b) return 0;
+            Vector3d v = Phys.OrbitVel(b.orbit, Planetarium.GetUniversalTime()), o, f, u;
+            Frame(out o, out f, out u);
+            return Vector3d.Dot(Phys.Norm(v), f);
+        }
+
+        public string Side()
+        {
+            double a = AlongOrbit();
+            string home = Body.referenceBody == null ? "the planet" : Body.referenceBody.bodyName;
+            if (a < -0.35) return "Shots head back along the orbit and fall towards " + home + ". Good for ore and homeward ships.";
+            if (a > 0.35) return "Shots head forward along the orbit, away from " + home + ". Good for deep space.";
+            return "Shots leave sideways to the orbit. Fine for " + Body.bodyName + " hops, poor for anywhere else.";
+        }
+
+        /// <summary>Unload up to this many tonnes of station parts, in building order. Returns what was used.</summary>
+        public double Deliver(double tonnes)
+        {
+            double start = tonnes;
+            Fill(ref core, Cfg.CoreTonnes, ref tonnes);
+            Fill(ref power, Cfg.PowerTonnes, ref tonnes);
+            Fill(ref track, Cfg.RailTonnes, ref tonnes);
+            return start - tonnes;
+        }
+        static void Fill(ref double have, double need, ref double tonnes)
+        {
+            double t = Math.Max(0, Math.Min(tonnes, need - have));
+            have += t; tonnes -= t;
+        }
+
+        public void Save(ConfigNode n)
+        {
+            CultureInfo c = CultureInfo.InvariantCulture;
+            n.AddValue("name", name); n.AddValue("body", body);
+            Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
+            put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("score", score);
+            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt);
+            put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
+            n.AddValue("rail", string.Join(" ", Array.ConvertAll(rail, h => h.ToString("F2", c))));
+        }
+
+        public static RailSite Load(ConfigNode n)
+        {
+            RailSite s = new RailSite { name = n.GetValue("name") ?? "Site", body = n.GetValue("body") ?? "" };
+            Func<string, double> get = k => Structure.Num(n, k);
+            s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.score = get("score");
+            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt");
+            s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
+            string[] h = (n.GetValue("rail") ?? "").Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            s.rail = Array.ConvertAll(h, x => double.Parse(x, CultureInfo.InvariantCulture));
+            return s.rail.Length < 4 || s.step <= 0 || s.body == "" ? null : s;
+        }
+    }
+
+    /// <summary>Looks for crater walls worth launching off, using the terrain in the player's own game.</summary>
+    public static class Survey
+    {
+        public const double ScanStep = 150, Reach = 17000, Clearance = 6, MinLength = 3000, MaxLength = 12000;
+
+        /// <summary>The home world's nearest moon with a surface (the Mun).</summary>
+        public static CelestialBody Target
+        {
+            get
+            {
+                CelestialBody best = null;
+                foreach (CelestialBody b in FlightGlobals.Bodies)
+                    if (b.referenceBody != null && b.referenceBody != b && b.referenceBody.isHomeWorld && b.pqsController != null && (best == null || b.orbit.semiMajorAxis < best.orbit.semiMajorAxis)) best = b;
+                return best;
+            }
+        }
+
+        static double Height(CelestialBody b, double lat, double lon) { return Phys.Terrain(b, lat, lon); }
+
+        /// <summary>Fits a rail to the ground running from a point along a heading. Null if nothing usable.</summary>
+        public static RailSite Try(CelestialBody b, string name, double lat, double lon, double heading, double step)
+        {
+            int n = (int)(Reach / step) + 1;
+            double[] g = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                double la, lo;
+                ShotMath.Walk(lat, lon, heading, i * step / b.Radius, out la, out lo);
+                g[i] = Height(b, la, lo);
+            }
+            double grav = Phys.Mu(b) / (b.Radius * b.Radius);
+            RailProfile p = RailProfile.Solve(g, step, Clearance, Cfg.MinBend, MinLength, MaxLength, grav)
+                ?? RailProfile.Solve(g, step, Clearance, Cfg.MinBend * 0.6, MinLength, MaxLength, grav);
+            if (p == null) return null;
+            RailSite s = new RailSite { name = name, body = b.bodyName, lat = lat, lon = lon, heading = heading, step = step, angle = p.exitAngle, tallest = p.tallest, score = p.score };
+            s.rail = new double[p.end + 1];
+            double[] soft = p.rail;
+            for (int pass = 0; pass < (int)(900 / step); pass++)       // ease in and out of each bend, so the g-force does not jump
+            {
+                double[] o = (double[])soft.Clone();
+                for (int i = 1; i < o.Length - 1; i++) o[i] = (soft[i - 1] + 2 * soft[i] + soft[i + 1]) / 4;
+                soft = o;
+            }
+            Array.Copy(soft, s.rail, s.rail.Length);
+            return s;
+        }
+
+        static bool Named(string n) { return n.Contains("Crater") && !n.Contains("Highland") && !n.Contains("Midland") && !n.Contains("Lowland") && !n.Contains("Polar"); }
+
+        /// <summary>The search, chopped into small steps so the game keeps running. Yields progress from 0 to 1.</summary>
+        public static IEnumerable Search(CelestialBody b, List<RailSite> found)
+        {
+            Dictionary<string, List<double[]>> craters = new Dictionary<string, List<double[]>>();
+            if (b.BiomeMap != null)
+                for (int la = -45; la <= 45; la++)
+                {
+                    for (int lo = -180; lo < 180; lo++)
+                    {
+                        string n = b.BiomeMap.GetAtt(la * Math.PI / 180, lo * Math.PI / 180).name;
+                        if (!Named(n)) continue;
+                        List<double[]> l;
+                        if (!craters.TryGetValue(n, out l)) craters[n] = l = new List<double[]>();
+                        l.Add(new double[] { la, lo });
+                    }
+                    yield return 0.0;
+                }
+            // Worlds without named craters: just try a spread of places near the equator.
+            if (craters.Count == 0)
+                for (int k = 0; k < 6; k++)
+                {
+                    List<double[]> l = new List<double[]>();
+                    for (int la = -20; la <= 20; la += 5) for (int lo = 0; lo < 60; lo += 6) l.Add(new double[] { la, MegaMath.WrapDegrees(k * 60 + lo) });
+                    craters["Survey zone " + (k + 1)] = l;
+                }
+
+            int done = 0;
+            foreach (KeyValuePair<string, List<double[]>> c in craters)
+            {
+                RailSite best = null;
+                int skip = Math.Max(1, c.Value.Count / 70);
+                for (int i = 0; i < c.Value.Count; i += skip)
+                {
+                    RailSite s = Try(b, c.Key, c.Value[i][0], c.Value[i][1], 90, ScanStep);
+                    if (s != null && (best == null || s.score > best.score)) best = s;
+                    yield return (done + i / (double)c.Value.Count) / craters.Count;
+                }
+                if (best != null)
+                {
+                    // Second pass: shuffle around the best start and try slightly different headings.
+                    foreach (double h in new double[] { 82, 90, 98 })
+                        for (int dx = -2; dx <= 2; dx++)
+                            for (int dy = -1; dy <= 1; dy++)
+                            {
+                                RailSite s = Try(b, c.Key, best.lat + dy * 0.4, MegaMath.WrapDegrees(best.lon + dx * 0.4), h, ScanStep);
+                                if (s != null && s.score > best.score + 0.5) best = s;
+                                yield return (done + 1.0) / craters.Count;
+                            }
+                    found.Add(best);
+                }
+                done++;
+            }
+            found.Sort((x, y) => y.score.CompareTo(x.score));
+            if (found.Count > 5) found.RemoveRange(5, found.Count - 5);
+        }
+
+        /// <summary>Same place, measured finely enough to build on.</summary>
+        public static RailSite Refine(RailSite s) { return Try(s.Body, s.name, s.lat, s.lon, s.heading, 50) ?? s; }
+    }
+}

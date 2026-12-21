@@ -6,6 +6,8 @@ F="-target:library -nologo -warn:0"
 mcs $F -out:obj/UnityEngine.CoreModule.dll Stubs/Core.cs
 mcs $F -out:obj/UnityEngine.IMGUIModule.dll -r:obj/UnityEngine.CoreModule.dll Stubs/IMGUI.cs
 mcs $F -out:obj/UnityEngine.InputLegacyModule.dll -r:obj/UnityEngine.CoreModule.dll Stubs/Input.cs
-U="-r:obj/UnityEngine.CoreModule.dll -r:obj/UnityEngine.IMGUIModule.dll -r:obj/UnityEngine.InputLegacyModule.dll"
+mcs $F -out:obj/UnityEngine.PhysicsModule.dll -r:obj/UnityEngine.CoreModule.dll Stubs/Physics.cs
+U="-r:obj/UnityEngine.PhysicsModule.dll -r:obj/UnityEngine.CoreModule.dll -r:obj/UnityEngine.IMGUIModule.dll -r:obj/UnityEngine.InputLegacyModule.dll"
 mcs $F -out:obj/Assembly-CSharp.dll $U Stubs/KSP.cs
 mcs -target:library -nologo -optimize+ -out:obj/Megastructures.dll $U -r:obj/Assembly-CSharp.dll Source/*.cs
+cp obj/Megastructures.dll GameData/Megastructures/Plugins/
