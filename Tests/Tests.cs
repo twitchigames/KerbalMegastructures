@@ -101,6 +101,9 @@ static class T {
   var hl=Ship(Mun,st0.lat,st0.lon-.1,12,null); hl.Crew=2; hl.parts[0].Resources.parts=new PartResource{amount=800,maxAmount=800}; FlightGlobals.A=hl;
   Action draw=()=>{Call(stn,"LateUpdate");}; draw(); Func<string,int> cnt=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
   Is("site marker shown, no core yet",cnt("marker")==1&&cnt("station_core")==0);
+  { var cm=hl.parts[0].gameObject.AddComponent<MegaCanister>(); cm.part=hl.parts[0]; hl.parts[0].vessel=hl; cm.OnStart(PartModule.StartState.None); Action poke=()=>{ t+=1; UnityEngine.Time.Now=t; Call(cm,"Update"); }; var ev=cm.Events["x"];
+    double keep=hl.longitude; hl.longitude=st0.lon-1; poke(); Is("canister button hidden 3.5 km away",!ev.guiActive&&!ev.active); hl.longitude=keep; hl.Landed=false; poke(); Is("hidden while flying",!ev.guiActive); hl.Landed=true; poke(); Is("shows in range: "+ev.guiName,ev.guiActive&&ev.active&&ev.guiName=="Unload 8.0 t at "+st0.name);
+    hl.parts[0].Resources.parts.amount=100; cm.UnloadParts(); poke(); Is("unloads this canister, then hides",Math.Abs(st0.core-1)<1e-9&&hl.parts[0].Resources.parts.amount<1e-9&&!ev.guiActive); st0.core=0; hl.parts[0].Resources.parts.amount=800; }
   press("Unload station parts"); Near("8 t: core full, power 2",st0.core+st0.power*10,26,1e-9); Near("  hold emptied",hl.parts[0].Resources.parts.amount,0,1e-9);
   wait(); accept(); tick(); Is("core contract done",done()==2); draw(); Is("core built",cnt("station_core")==1&&cnt("station_power")==0);
   hl.parts[0].Resources.parts.amount=600; press("Unload station parts"); wait(); accept(); tick(); Is("power contract done",done()==3); draw(); int r1=cnt("rail"); Near("a third of the rail",r1*40/st0.Path.Length,.333,.02);

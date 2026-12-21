@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.10 - 2026-12-21
+- Canisters have a right-click "Unload" button when they are inside the landing circle of a station that needs parts. It empties that canister; the window still unloads the whole ship. A Kerbal on foot beside the canister can use it too.
+- Unloading tells you what the station needs next.
+
 ## 0.2.9 - 2026-12-21
 - Stations can be found from the cockpit: a beam of light over the site, the 2.5 km landing circle drawn on the ground, and an on-screen marker with distance and bearing.
 - Everything turns green once you are inside the circle.

@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>Right-click unloading for station parts canisters. The button only shows when it would work.</summary>
+    public class MegaCanister : PartModule
+    {
+        float next; string shown = "";
+
+        /// <summary>The nearest unfinished station this ship is parked at, or null.</summary>
+        public static RailSite Dock(Vessel v)
+        {
+            if (v == null || !v.loaded || !v.LandedOrSplashed || MegaScenario.Instance == null) return null;
+            RailSite best = null; double near = Ui.Range;
+            foreach (RailSite s in MegaScenario.Instance.sites)
+            {
+                if (s.TrackDone || s.Body != v.mainBody) continue;
+                double d = Phys.GroundDistance(s.Body, v.latitude, v.longitude, s.lat, s.lon);
+                if (d < near) { near = d; best = s; }
+            }
+            return best;
+        }
+
+        /// <summary>Moves station parts from these canisters into the station. Returns the tonnes used.</summary>
+        public static double Unload(IEnumerable<Part> from, RailSite s)
+        {
+            double total = 0;
+            foreach (Part p in from)
+            {
+                PartResource r = p.Resources[Phys.Parts];
+                if (r == null || r.amount <= 0) continue;
+                double used = s.Deliver(r.amount * Phys.PartsDensity);
+                r.amount = Math.Max(0, r.amount - used / Phys.PartsDensity);
+                total += used;
+            }
+            Ui.Say(total.ToString("F1") + " t unloaded at " + s.name + ". " + s.StillNeeds());
+            return total;
+        }
+
+        [KSPEvent]
+        public void UnloadParts()
+        {
+            try
+            {
+                RailSite s = Dock(part.vessel);
+                if (s == null) Ui.Say("Not close enough to a station that needs parts");
+                else Unload(new[] { part }, s);
+                next = 0;
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        public override void OnStart(StartState state) { Show(""); }
+
+        void Show(string label)
+        {
+            BaseEvent e = Events["UnloadParts"];
+            bool on = label != "";
+            Late.Set(e, "active", on); Late.Set(e, "guiActive", on);
+            Late.Set(e, "guiActiveUnfocused", on); Late.Set(e, "unfocusedRange", 5f);      // a Kerbal standing beside it can do it too
+            if (on) Late.Set(e, "guiName", label);
+            shown = label;
+        }
+
+        void Update()
+        {
+            if (!HighLogic.LoadedSceneIsFlight || Time.realtimeSinceStartup < next) return;
+            next = Time.realtimeSinceStartup + 0.5f;
+            try
+            {
+                PartResource r = part.Resources[Phys.Parts];
+                RailSite s = r == null || r.amount < 0.01 ? null : Dock(part.vessel);
+                string label = s == null ? "" : "Unload " + (r.amount * Phys.PartsDensity).ToString("F1") + " t at " + s.name;
+                if (label != shown) Show(label);
+            }
+            catch (Exception e) { Debug.LogException(e); next = float.MaxValue; }
+        }
+    }
+}

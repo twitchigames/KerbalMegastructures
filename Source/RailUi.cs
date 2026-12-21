@@ -199,12 +199,7 @@ namespace Megastructures
             {
                 if (t < 0.01) Line("No station parts aboard. Bring them in canisters (Utility tab).");
                 else if (GUILayout.Button("Unload station parts (" + t.ToString("F1") + " t aboard)"))
-                    Do("Unloading", () =>
-                    {
-                        double used = s.Deliver(t);
-                        Phys.Drain(v, used / Phys.PartsDensity, Phys.Parts);
-                        Say(used.ToString("F1") + " t unloaded");
-                    });
+                    Do("Unloading", () => MegaCanister.Unload(v.parts, s));
             }
             else if (!s.crewed)
             {

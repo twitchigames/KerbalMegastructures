@@ -120,6 +120,15 @@ namespace Megastructures
             Fill(ref track, Cfg.RailTonnes, ref tonnes);
             return start - tonnes;
         }
+        /// <summary>One line on what the station is waiting for.</summary>
+        public string StillNeeds()
+        {
+            if (!CoreDone) return "The core needs " + (Cfg.CoreTonnes - core).ToString("F1") + " t more.";
+            if (!PowerDone) return "The power plant needs " + (Cfg.PowerTonnes - power).ToString("F1") + " t more.";
+            if (!TrackDone) return "The rail needs " + (Cfg.RailTonnes - track).ToString("F1") + " t more.";
+            return crewed ? "Everything is in place." : "All parts delivered. It just needs a crew.";
+        }
+
         static void Fill(ref double have, double need, ref double tonnes)
         {
             double t = Math.Max(0, Math.Min(tonnes, need - have));
