@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.13
+For Kerbal Space Program 1.12. Current version: 0.2.14
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -18,14 +18,12 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 | # | Do this | Unlocks |
 |---|---|---|
 | 1 | Scan three crater walls and choose a site | Survey scanner (on accepting), station parts canisters |
-| 2 | Deliver 6 t of station parts: the core | |
-| 3 | Deliver 5 t: the power plant | |
-| 4 | Deliver 9 t: the rail, which grows as you deliver | |
-| 5 | Commission the station with two Kerbals and fire a ship | Portable mass driver |
-| 6 | Put 10 t in stationary orbit; fire 10 t off another world | Tether anchor, counterweight |
-| 7 | Build an elevator, ride it up, ride it down | |
-| 8 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
-| 9 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
+| 3 | Commission the station with two Kerbals and fire a ship | Portable mass driver |
+| 4 | Put 10 t in stationary orbit; fire 10 t off another world | Tether anchor, counterweight |
+| 5 | Build an elevator, ride it up, ride it down | |
+| 6 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
+| 7 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
 Science and sandbox saves have all parts from the start.
 

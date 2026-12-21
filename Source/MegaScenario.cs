@@ -54,7 +54,7 @@ namespace Megastructures
 
         public override void OnSave(ConfigNode node)
         {
-            node.AddValue("version", 2);
+            node.AddValue("version", 3);
             node.AddValue("stage", stage);
             foreach (RailSite s in sites) s.Save(node.AddNode("SITE"));
             foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE"));
@@ -68,7 +68,10 @@ namespace Megastructures
             structures.Clear(); stats.Clear();
             stage = (int)Structure.Num(node, "stage");
             // 0.1 had two steps before the elevator study where there are now five.
-            if (!node.HasValue("version") && stage > 0) stage = stage <= 2 ? 0 : stage + 3;
+            // 0.1 had two steps before the elevator study, 0.2 had four deliveries-and-crew steps, now there are two.
+            int saved = (int)Structure.Num(node, "version");
+            if (saved == 0 && stage > 0) stage = stage <= 2 ? 0 : stage + 1;
+            else if (saved == 2 && stage > 1) stage = stage <= 3 ? 1 : stage - 2;
             candidates.Clear(); sites.Clear();
             foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }

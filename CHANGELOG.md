@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.14 - 2026-12-21
+- The three station deliveries are now one contract, "Some assembly required", with a goal each for the core, power plant and rail. Seven contracts in all instead of nine.
+- Saves carry over. A core, power or rail contract you already had is withdrawn and the combined one offered, with anything already delivered counted.
+
 ## 0.2.13 - 2026-12-21
 - README.txt in the mod folder, with install steps, settings and where to report problems.
 - Megastructures.version file, so version checker mods such as KSP-AVC can spot updates.

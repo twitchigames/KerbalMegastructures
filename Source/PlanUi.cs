@@ -64,7 +64,7 @@ namespace Megastructures
             else Line(Mark(ok) + what + (got == "" ? "" : " <color=#b0b0b0>(" + got + ")</color>"));
         }
 
-        static int JobFor(int step) { return step <= 0 ? 0 : step <= 3 ? 1 : step == 4 ? 2 : step <= 6 ? 4 : 5; }
+        static int JobFor(int step) { return step <= 0 ? 0 : step == 1 ? 1 : step == 2 ? 2 : step <= 4 ? 4 : 5; }
 
         void PlanPanel()
         {

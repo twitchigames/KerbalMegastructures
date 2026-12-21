@@ -20,21 +20,11 @@ namespace Megastructures
                 done = "Site confirmed. Keep the scanner. Station parts and the canisters to carry them are now available.",
                 advance = 25000, funds = 70000, science = 25, reputation = 10,
                 goals = new[] { "survey3", "sitechosen" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
-            new Stage { title = "Ground floor: deliver the station core", prestige = "Trivial",
-                synopsis = "Land 6 t of station parts at the site and unload them.",
-                description = "Every great railway starts with a shed. Load station parts into canisters, land within 2.5 km of the site marker and unload. Take as many trips as you like.",
-                done = "The core is up. It has a door and everything.",
-                advance = 40000, funds = 90000, science = 10, reputation = 10, goals = new[] { "core" }, unlocks = new string[0] },
-            new Stage { title = "Plugged in: deliver the power plant", prestige = "Trivial",
-                synopsis = "Land 5 t more of station parts at the site.",
-                description = "Throwing ships takes electricity. Rather a lot of it. The solar panels go up beside the core.",
-                done = "The lights are on.",
-                advance = 40000, funds = 90000, science = 10, reputation = 10, goals = new[] { "power" }, unlocks = new string[0] },
-            new Stage { title = "Laying track: deliver the rail", prestige = "Significant",
-                synopsis = "Land 9 t more of station parts and watch the rail climb the wall.",
-                description = "The rail goes up in sections as the parts arrive, first across the crater floor and then up the wall. Please do not land on it.",
+            new Stage { title = "Some assembly required: deliver the station", prestige = "Significant",
+                synopsis = "Land 20 t of station parts at the site: the core, the power plant and the rail.",
+                description = "Every great railway starts with a shed. Load station parts into canisters, land inside the circle around the site, and unload. Parts go to the core first, then the power plant, then the rail, which climbs the wall section by section as they arrive. Take as many trips as you like, and please do not land on the rail.",
                 done = "The rail reaches the rim. Nobody has said what happens after the rim.",
-                advance = 60000, funds = 140000, science = 15, reputation = 15, goals = new[] { "track" }, unlocks = new string[0] },
+                advance = 80000, funds = 300000, science = 35, reputation = 35, goals = new[] { "core", "power", "track" }, unlocks = new string[0] },
             new Stage { title = "First throw: crew the station and test the rail", prestige = "Significant",
                 synopsis = "Bring two Kerbals to the station, then fire a ship off the rim.",
                 description = "Land a crew of at least two at the site and commission the station. Then load a ship onto the sled and press the big button. Any ship parked nearby will do. It does not have to be one you like.",
@@ -119,13 +109,24 @@ namespace Megastructures
         protected override string GetSynopsys() { return S.synopsis; }
         protected override string GetDescription() { return S.description; }
         protected override string MessageCompleted() { return S.done; }
-        /// <summary>Contracts saved by 0.1 counted steps differently. They are cleared out and offered afresh.</summary>
+        /// <summary>
+        /// Contracts from older versions, where the steps were numbered differently. Most are renumbered.
+        /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
+        /// </summary>
         public bool Outdated { get; private set; }
-        protected override void OnSave(ConfigNode node) { node.AddValue(Outdated ? "megaStage" : "step", stage); }
+        const int Plan = 3;      // 0.2.0 to 0.2.13 saved "step" with no plan: three separate delivery contracts
+        protected override void OnSave(ConfigNode node)
+        {
+            node.AddValue(Outdated ? "megaStage" : "step", stage);
+            if (!Outdated) node.AddValue("plan", Plan);
+        }
         protected override void OnLoad(ConfigNode node)
         {
             Outdated = !node.HasValue("step");
             stage = (int)Structure.Num(node, Outdated ? "megaStage" : "step");
+            if (Outdated || node.HasValue("plan")) return;
+            if (stage >= 1 && stage <= 3) Outdated = true;
+            else if (stage >= 4) stage -= 2;
         }
         protected override void OnCompleted()
         {
