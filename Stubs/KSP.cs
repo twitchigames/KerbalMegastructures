@@ -25,6 +25,7 @@ public class Vessel:MonoBehaviour{ public bool loaded,Landed,Splashed; public st
 public class FlightGlobals:MonoBehaviour{ public static Vessel ActiveVessel{get{return null;}} public static List<CelestialBody> Bodies{get{return null;}} public static List<Vessel> Vessels{get{return null;}} }
 public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{}
 public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviour{ public static PlanetariumCamera MapCamera{get{return null;}} }
+public class FlightCamera:MonoBehaviour{ public static FlightCamera fetch; }
 public class Planetarium:MonoBehaviour{ public static double GetUniversalTime(){return 0;} }
 public class Game{ public enum Modes{SANDBOX,CAREER} public Modes Mode; }
 public class HighLogic:MonoBehaviour{ public static GameScenes LoadedScene; public static bool LoadedSceneIsFlight; public static Game CurrentGame{get{return null;}} public static GUISkin Skin{get{return null;}} }

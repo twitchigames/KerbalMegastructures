@@ -78,8 +78,19 @@ namespace Megastructures
             if (s.TrackDone && s.crewed)
             {
                 RailRide r = RailRide.Current;
-                Sled(r == null ? 9 : r.Length);
-                Pose(sled.transform, s, r == null ? 40 : Math.Min(r.SledAt, s.Path.Length));
+                Sled(r != null ? r.Length : Time.realtimeSinceStartup < sledRests ? restLength : 9);
+                double at = 40;
+                if (r != null && r.fired)
+                {
+                    // Work from where the ship is drawn this frame. The physics step's own figure is a moment old,
+                    // which at 800 m/s puts the sled many metres behind.
+                    Vector3d d = Phys.Sub(r.transform.position, o);
+                    at = Math.Min(s.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u)) + r.Middle, s.Path.Length);
+                    sledRests = Time.realtimeSinceStartup + 12; restLength = r.Length;
+                }
+                else if (r != null) at = r.SledAt;
+                else if (Time.realtimeSinceStartup < sledRests) at = s.Path.Length;       // stays at the rim for a bit, then goes home
+                Pose(sled.transform, s, at);
             }
         }
 
@@ -166,7 +177,7 @@ namespace Megastructures
         }
 
         const float SledPiece = 3;
-        int sledPieces;
+        int sledPieces; float sledRests; double restLength;
 
         /// <summary>A sled as long as the ship, made of three metre pieces, with the blast plate just behind the engines.</summary>
         void Sled(double length)

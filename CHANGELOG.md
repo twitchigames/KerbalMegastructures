@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 - 2026-12-21
+- The sled stays under the ship all the way up. It used to fall behind as speed rose.
+- The camera no longer swings round part way along the rail. It holds your angle, stays above the ground, and goes back to normal ten seconds after launch.
+- The sled waits at the rim for a moment after launch before returning.
+
 ## 0.2.3 - 2026-12-21
 - Ships rest on the sled. Their real shape is measured, so they no longer hover above it.
 - Ships are centred on the sled whichever part is the root.

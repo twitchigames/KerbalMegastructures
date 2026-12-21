@@ -28,6 +28,7 @@ namespace Megastructures
         {
             if (Input.GetKeyDown(KeyCode.M) && Input.GetKey(KeyCode.LeftAlt)) open = !open;
             if (!open) ShowTrack = false;
+            RideCamera.Tick();
             if (pending != null)
             {
                 Action a = pending; pending = null;
