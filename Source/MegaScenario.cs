@@ -23,7 +23,8 @@ namespace Megastructures
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
         public SurveyDesk Desk { get { return desk; } }
 
-        public override void OnAwake() { base.OnAwake(); Instance = this; started = Time.realtimeSinceStartup; }
+        static bool said;
+        public override void OnAwake() { base.OnAwake(); Instance = this; if (!said) { said = true; Debug.Log("[Megastructures] Kerbal Megastructures " + Ui.Version + " loaded"); } started = Time.realtimeSinceStartup; }
 
         void Start()
         {

@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.12.
+For Kerbal Space Program 1.12. Current version: 0.2.13
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -82,7 +82,7 @@ Look in `KSP.log` for `[Megastructures]` or `Exception`, and send those lines.
 |---|---|---|
 | `./build.sh` | Compiles the mod into `GameData` using signature stubs, so no game files are needed | Mono (`mcs`) |
 | `./runtests.sh` | Plays the career through in a mock of the game | Mono |
-| `./package.sh 0.2.0` | Makes the release zip | `zip` |
+| `./package.sh` | Makes the release zip. The version number is in `VERSION` | `zip` |
 | `python3 tools/models/make.py` | Regenerates models, textures and previews | numpy, scipy, Pillow, gcc and [io_object_mu](https://github.com/taniwha/io_object_mu) (set `IO_OBJECT_MU` to its folder) |
 | `python3 tools/check_api.py X.dll` | Compares our game calls with those of another 1.12 mod | dnfile |
 

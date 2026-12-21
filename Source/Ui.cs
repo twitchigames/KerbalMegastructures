@@ -68,9 +68,12 @@ namespace Megastructures
             // Shrink to fit whatever is showing, but never while the mouse is holding a slider or button:
             // resizing in the middle of a drag makes the window collapse.
             if (Event.current.type == EventType.Layout && GUIUtility.hotControl == 0) rect.height = 10;
-            rect = GUILayout.Window(0x4D454741, rect, Draw, "Megastructures", GUILayout.Width(380));
+            rect = GUILayout.Window(0x4D454741, rect, Draw, Title, GUILayout.Width(380));
             if (InEditor || locked) EditorLock();
         }
+
+        static readonly string Title = "Kerbal Megastructures " + Version;
+        public static string Version { get { Version v = typeof(Ui).Assembly.GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }
 
         void Draw(int id)
         {

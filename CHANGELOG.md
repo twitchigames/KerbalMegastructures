@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.13 - 2026-12-21
+- README.txt in the mod folder, with install steps, settings and where to report problems.
+- Megastructures.version file, so version checker mods such as KSP-AVC can spot updates.
+- The DLL carries the version number (it said 0.0.0.0), and so do the window title and KSP.log.
+
 ## 0.2.12 - 2026-12-21
 - The agency is now exclusive: stock contracts can no longer be handed to Kerbal Megastructures.
 

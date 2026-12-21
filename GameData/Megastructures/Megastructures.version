@@ -1,0 +1,31 @@
+{
+ "NAME": "Kerbal Megastructures",
+ "URL": "https://raw.githubusercontent.com/twitchigames/KerbalMegastructures/main/GameData/Megastructures/Megastructures.version",
+ "DOWNLOAD": "https://github.com/twitchigames/KerbalMegastructures/releases",
+ "GITHUB": {
+  "USERNAME": "twitchigames",
+  "REPOSITORY": "KerbalMegastructures",
+  "ALLOW_PRE_RELEASE": true
+ },
+ "VERSION": {
+  "MAJOR": 0,
+  "MINOR": 2,
+  "PATCH": 13,
+  "BUILD": 0
+ },
+ "KSP_VERSION": {
+  "MAJOR": 1,
+  "MINOR": 12,
+  "PATCH": 5
+ },
+ "KSP_VERSION_MIN": {
+  "MAJOR": 1,
+  "MINOR": 12,
+  "PATCH": 0
+ },
+ "KSP_VERSION_MAX": {
+  "MAJOR": 1,
+  "MINOR": 12,
+  "PATCH": 99
+ }
+}

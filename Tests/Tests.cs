@@ -200,6 +200,7 @@ static class T {
   Is("save round trip",m2.stage==9&&m2.structures.Count==2&&m2.structures[1].segments.Count==6&&m2.structures[0].lon==el.lon&&m2.structures[0].Body==K&&Math.Abs(m2.Stat("elevatorUp")-105)<1e-9);
   var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==3&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
+  Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }
