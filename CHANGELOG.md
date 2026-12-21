@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.11 - 2026-12-21
+- Our own agency, Kerbal Megastructures, with its own logo on every contract. Contracts already offered or accepted switch to it at the Space Center.
+- All parts list it as their manufacturer.
+
 ## 0.2.10 - 2026-12-21
 - Canisters have a right-click "Unload" button when they are inside the landing circle of a station that needs parts. It empties that canister; the window still unloads the whole ship. A Kerbal on foot beside the canister can use it too.
 - Unloading tells you what the station needs next.

@@ -81,7 +81,8 @@ namespace Megastructures
         {
             if (Offering < 0 || Offering >= Stage.All.Length) return false; // the stock generator does not get to pick these
             stage = Offering;
-            agent = AgentList.Instance.GetSuitableAgentForContract(this);
+            EnsureAgent();
+            if (agent == null) agent = AgentList.Instance.GetSuitableAgentForContract(this);
             SetExpiry();
             expiryType = Late.E<DeadlineType>("None");
             deadlineType = Late.E<DeadlineType>("None");
@@ -90,6 +91,16 @@ namespace Megastructures
             SetScience(S.science, null);
             SetReputation(S.reputation, S.reputation / 2, null);
             return true;
+        }
+
+        public const string Agency = "Kerbal Megastructures";
+
+        /// <summary>Puts our own agency on the contract, including ones an earlier version gave to somebody else.</summary>
+        internal bool EnsureAgent()
+        {
+            Agent ours = AgentList.Instance == null ? null : AgentList.Instance.GetAgent(Agency);
+            if (ours == null || agent == ours) return false;
+            agent = ours; return true;
         }
 
         /// <summary>Makes sure the contract really ends up on the offers board.</summary>

@@ -158,6 +158,9 @@ namespace Megastructures
         {
             ContractSystem cs = ContractSystem.Instance;
             if (cs == null || stage >= Stage.All.Length) return;
+            bool rebranded = false;
+            foreach (Contract c in cs.Contracts) if (c is MegaContract && ((MegaContract)c).EnsureAgent()) rebranded = true;
+            if (rebranded) GameEvents.Contract.onContractsListChanged.Fire();
             foreach (Contract c in cs.Contracts.ToArray())
             {
                 MegaContract old = c as MegaContract;
