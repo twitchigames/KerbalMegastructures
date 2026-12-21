@@ -7,7 +7,7 @@ namespace Megastructures
     /// <summary>The survey, building and launch panels of the main window.</summary>
     public partial class Ui
     {
-        const double Range = 2500;
+        public const double Range = 2500;
         RailSite looking, removing; Texture2D graph; RailSite graphed; int graphedAt = -1; double[] graphGround;
         double railSpeed = 600; Forecast forecast; double forecastAt = -1; float forecastNext;
 
@@ -36,7 +36,7 @@ namespace Megastructures
         void StationPanel(Vessel v, CelestialBody b, RailSite s, double far)
         {
             Head(s.name + " station");
-            Line(far < Range ? "In range." : Phys.Km(far) + " away. Land within 2.5 km to use it.");
+            Line(far < Range ? "In range." : (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + " away, bearing " + Beacons.Bearing(v, s).ToString("000") + "°. Land inside the circle to use it.");
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();

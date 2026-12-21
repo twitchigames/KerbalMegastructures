@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9 - 2026-12-21
+- Stations can be found from the cockpit: a beam of light over the site, the 2.5 km landing circle drawn on the ground, and an on-screen marker with distance and bearing.
+- Everything turns green once you are inside the circle.
+- While surveying, unfinished survey lines are drawn on the ground too.
+- "Site beacons" button in the window to switch them off.
+
 ## 0.2.8 - 2026-12-21
 - Survey markers are cleared as soon as you choose a site. They come back only while you are surveying for another station.
 - Stations have their own marker icon and colour, named "station site" while being built and "launch station" once open.

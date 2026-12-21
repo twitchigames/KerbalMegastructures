@@ -107,6 +107,7 @@ namespace Megastructures
 
         void Status()
         {
+            if (HighLogic.LoadedSceneIsFlight && (M.sites.Count > 0 || M.candidates.Count > 0) && GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
             Head("Programme");
             if (MegaScenario.Career)
                 Line(M.stage >= Stage.All.Length ? "All contracts complete."

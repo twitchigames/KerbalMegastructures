@@ -16,11 +16,12 @@ namespace UnityEngine {
  public class GameObject:Object { public GameObject(string n){} public Transform transform{get{return null;}} public T[] GetComponentsInChildren<T>(bool b){return null;} public int layer{get{return 0;}set{}} public bool activeInHierarchy{get{return true;}} public T AddComponent<T>() where T:Component{return null;} public T GetComponent<T>(){return default(T);} public void SetActive(bool b){} }
  public enum LightType{Spot,Directional,Point} public class Light:Behaviour{ public LightType type{get;set;} public float range{get;set;} public float intensity{get;set;} public Color color{get;set;} }
  public class Mesh:Object{ public Vector3[] V=new Vector3[0]; public bool isReadable{get{return true;}} public Vector3[] vertices{get{return V;}} public Bounds bounds{get{return default(Bounds);}} } public class MeshFilter:Component{ public Mesh sharedMesh{get;set;} }
+ public class Camera:Behaviour{ public static Camera main{get{return null;}} public Vector3 WorldToScreenPoint(Vector3 v){return v;} } public static class Screen{ public static int width{get{return 1920;}} public static int height{get{return 1080;}} }
  public class Shader:Object{ public static Shader Find(string n){return null;} } public class Material:Object{ public Material(Shader s){} }
  public class Texture:Object{} public class Texture2D:Texture{ public Texture2D(int a,int b){} public void SetPixel(int x,int y,Color c){} public void Apply(){} }
  public class Renderer:Component{ public bool enabled{get{return true;}} public Material material{get{return null;}set{}} }
  public class LineRenderer:Renderer{ public bool useWorldSpace{get;set;} public int positionCount{get;set;} public Color startColor{get;set;} public Color endColor{get;set;} public float widthMultiplier{get;set;} public void SetPosition(int i,Vector3 p){} }
  public static class Time{ public static float realtimeSinceStartup{get{return 0;}} public static float deltaTime{get{return 0;}} public static float fixedDeltaTime{get{return 0;}} }
  public static class Debug{ public static void LogException(Exception e){} public static void LogError(object o){} public static void Log(object o){} }
- public enum KeyCode{ M=109, LeftAlt=308 }
+ public enum KeyCode{ M=109, F2=283, LeftAlt=308 }
 }

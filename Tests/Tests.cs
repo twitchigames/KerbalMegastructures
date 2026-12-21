@@ -87,6 +87,16 @@ static class T {
     foreach(var j in new[]{"Survey","Crew","Ship to fire","Elevator","Ring"}){ GUILayout.Press=j; plan(); q=read(); Is("  "+j+" panel",q.Length>200); if(j=="Survey")Is("  scanner missing",q.Contains(">Need</color>  Survey scanner")); if(j=="Crew")Is("  seats fine",q.Contains(">OK</color>  Seats")); if(j=="Elevator")Is("  lists Kerbin and not the Mun",q.Contains("Kerbin 2,863 km")&&!q.Contains("Mun ")); }
     EditorLogic.fetch=null; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=true; }
 
+  // ---- finding the site from the cockpit ----
+  { var be=m.gameObject.GetComponent<Beacons>(); var setsF=typeof(Beacons).GetField("sets",BindingFlags.NonPublic|BindingFlags.Instance); Func<int> shown=()=>((System.Collections.IDictionary)setsF.GetValue(be)).Count;
+    var ln0=Ship(Mun,st0.lat,st0.lon-2,8,null); ln0.Landed=false; ln0.altitude=9000; ln0.transform.position=Mun.GetWorldSurfacePosition(ln0.latitude,ln0.longitude,9000); FlightGlobals.A=ln0;
+    Near("bearing to a site due east",Beacons.Bearing(ln0,st0),90,1); ln0.latitude=st0.lat+1; ln0.longitude=st0.lon; Near("bearing from the north",Beacons.Bearing(ln0,st0),180,1); ln0.latitude=st0.lat; ln0.longitude=st0.lon-2;
+    Call(be,"LateUpdate"); Is("station marked, finished survey lines not",shown()==1); Event.Now=EventType.Repaint; Call(be,"OnGUI"); string lb=GUI.Labels[GUI.Labels.Count-1]; Is("label: "+lb.Replace("\n"," / "),lb.Contains("7.0 km, bearing 090")&&lb.Contains("4.5 km to the circle"));
+    ln0.longitude=st0.lon-.5; Call(be,"LateUpdate"); Call(be,"OnGUI"); Is("says when you are inside it",GUI.Labels[GUI.Labels.Count-1].Contains("In range")); int lc=GUI.Labels.Count; ln0.Landed=true; Call(be,"OnGUI"); Is("label goes once landed",GUI.Labels.Count==lc);
+    MapView.MapIsEnabled=true; Call(be,"LateUpdate"); Is("hidden on the map",shown()==0); MapView.MapIsEnabled=false; m.Desk.ShowSurvey=true; m.candidates[0].scanned=false; ln0.latitude=m.candidates[0].lat; ln0.longitude=m.candidates[0].lon-3; Call(be,"LateUpdate"); Is("unfinished survey line drawn while surveying",shown()>=1); m.candidates[0].scanned=true; m.Desk.ShowSurvey=false; Event.Now=EventType.Layout;
+    float ex,ey; Beacons.Place(500,400,10,1920,1080,out ex,out ey); Is("on screen: in place",ex==500&&ey==680); Beacons.Place(5000,400,10,1920,1080,out ex,out ey); Is("off to the right: pinned right",ex==1690); Beacons.Place(300,400,-10,1920,1080,out ex,out ey); Is("behind: pinned to an edge",ex==1690&&ey==990);
+    FlightGlobals.V.Remove(ln0); }
+
   // deliveries
   var hl=Ship(Mun,st0.lat,st0.lon-.1,12,null); hl.Crew=2; hl.parts[0].Resources.parts=new PartResource{amount=800,maxAmount=800}; FlightGlobals.A=hl;
   Action draw=()=>{Call(stn,"LateUpdate");}; draw(); Func<string,int> cnt=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};

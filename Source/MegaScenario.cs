@@ -20,7 +20,7 @@ namespace Megastructures
         public int stage;                // contract steps finished
         float started, nextCheck;
         bool granted, lent; float lendCheck;
-        Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk;
+        Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
         public SurveyDesk Desk { get { return desk; } }
 
         public override void OnAwake() { base.OnAwake(); Instance = this; started = Time.realtimeSinceStartup; }
@@ -29,6 +29,7 @@ namespace Megastructures
         {
             try { ui = gameObject.AddComponent<Ui>(); } catch (Exception e) { Debug.LogException(e); }
             Cfg.Read();
+            try { beacons = gameObject.AddComponent<Beacons>(); } catch (Exception e) { Debug.LogException(e); }
             try { desk = gameObject.AddComponent<SurveyDesk>(); } catch (Exception e) { Debug.LogException(e); }
             try { visuals = gameObject.AddComponent<Visuals>(); } catch (Exception e) { Debug.LogException(e); }
         }
@@ -40,6 +41,7 @@ namespace Megastructures
             if (visuals != null) Destroy(visuals);
             foreach (Station s in stations) if (s != null) Destroy(s);
             if (desk != null) Destroy(desk);
+            if (beacons != null) Destroy(beacons);
         }
 
         // ---- save data ----
