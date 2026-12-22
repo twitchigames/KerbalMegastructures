@@ -209,8 +209,9 @@ namespace Megastructures
                 g[i] = Height(b, la, lo);
             }
             double grav = Phys.Mu(b) / (b.Radius * b.Radius);
-            RailProfile p = RailProfile.Solve(g, step, Clearance, Cfg.MinBend, MinLength, MaxLength, grav)
-                ?? RailProfile.Solve(g, step, Clearance, Cfg.MinBend * 0.6, MinLength, MaxLength, grav);
+            double shortest = RailProfile.Loose ? MinLength * 0.7 : MinLength;
+            RailProfile p = RailProfile.Solve(g, step, Clearance, Cfg.MinBend, shortest, MaxLength, grav)
+                ?? RailProfile.Solve(g, step, Clearance, Cfg.MinBend * 0.6, shortest, MaxLength, grav);
             if (p == null) return null;
             RailSite s = new RailSite { name = name, body = b.bodyName, lat = lat, lon = lon, heading = heading, step = step, angle = p.exitAngle, tallest = p.tallest, dip = p.dip };
             s.score = Math.Max(1, p.score * RailProfile.EquatorFactor(lat) - RailProfile.GroundPenalty(Spread(b, lat, lon, 120)));
@@ -222,7 +223,7 @@ namespace Megastructures
                 for (int i = 1; i < o.Length - 1; i++) o[i] = (soft[i - 1] + 2 * soft[i] + soft[i + 1]) / 4;
                 soft = o;
             }
-            Array.Copy(soft, s.rail, s.rail.Length);
+            for (int i = 0; i < s.rail.Length; i++) s.rail[i] = Math.Max(soft[i], g[i] + Clearance);      // smoothing must never take it into the ground
             return s;
         }
 
@@ -270,44 +271,68 @@ namespace Megastructures
                     }
                     yield return 0.0;
                 }
-            // Worlds with few named craters: also try a spread of places near the equator.
-            if (craters.Count < 3)
-                for (int k = 0; k < 6; k++)
-                {
-                    List<double[]> l = new List<double[]>();
-                    for (int la = -20; la <= 20; la += 5) for (int lo = 0; lo < 60; lo += 6) l.Add(new double[] { la, MegaMath.WrapDegrees(k * 60 + lo) });
-                    craters["Survey zone " + (k + 1)] = l;
-                }
-
-            int done = 0;
+            int total = craters.Count + Zones;
+            HashSet<string> tried = new HashSet<string>();
             foreach (KeyValuePair<string, List<double[]>> c in craters)
             {
-                RailSite best = null;
-                int skip = Math.Max(1, c.Value.Count / 100);
-                for (int i = 0; i < c.Value.Count; i += skip)
+                foreach (object o in Best(b, c.Key, c.Value, found)) yield return (tried.Count + (double)o) / total;
+                tried.Add(c.Key);
+            }
+
+            // Too few? Reroll with looser limits: craters that gave nothing, then open ground near the equator.
+            // Places that already have a station are still left out.
+            if (found.Count < Wanted)
+            {
+                RailProfile.Loose = true;
+                try
                 {
-                    RailSite s = Try(b, c.Key, c.Value[i][0], c.Value[i][1], 90, ScanStep);
-                    if (s != null && Neighbour(s) != null) { s = null; i = c.Value.Count; }      // this crater already has a station
-                    if (s != null && (best == null || s.score > best.score)) best = s;
-                    yield return (done + i / (double)c.Value.Count) / craters.Count;
+                    Debug.Log("[Megastructures] Only " + found.Count + " sites on strict limits. Rerolling with looser ones.");
+                    int k = 0;
+                    foreach (KeyValuePair<string, List<double[]>> c in craters)
+                    {
+                        if (found.Count >= Wanted) break;
+                        if (found.Exists(f => f.name == c.Key)) continue;
+                        foreach (object o in Best(b, c.Key, c.Value, found)) yield return (k + (double)o) / total;
+                        k++;
+                    }
+                    for (int z = 0; z < Zones && found.Count < Wanted; z++)
+                    {
+                        List<double[]> l = new List<double[]>();
+                        for (int la = -12; la <= 12; la += 4) for (int lo = 0; lo < 40; lo += 5) l.Add(new double[] { la, MegaMath.WrapDegrees(z * 360.0 / Zones + lo) });
+                        foreach (object o in Best(b, b.bodyName + " plain " + (z + 1), l, found)) yield return (craters.Count + z + (double)o) / total;
+                    }
                 }
-                if (best != null)
-                {
-                    // Second pass: shuffle around the best start and try slightly different headings.
-                    foreach (double h in new double[] { 82, 90, 98 })
-                        for (int dx = -2; dx <= 2; dx++)
-                            for (int dy = -1; dy <= 1; dy++)
-                            {
-                                RailSite s = Try(b, c.Key, best.lat + dy * 0.4, MegaMath.WrapDegrees(best.lon + dx * 0.4), h, ScanStep);
-                                if (s != null && s.score > best.score + 0.5) best = s;
-                                yield return (done + 1.0) / craters.Count;
-                            }
-                    found.Add(best);
-                }
-                done++;
+                finally { RailProfile.Loose = false; }
             }
             found.Sort((x, y) => y.score.CompareTo(x.score));
             if (found.Count > 5) found.RemoveRange(5, found.Count - 5);
+        }
+
+        const int Wanted = 4, Zones = 9;     // the survey contract needs three, so aim for one spare
+
+        /// <summary>The best site in one area, skipping anywhere with a station already. Adds it to found. Yields progress through the area, 0 to 1.</summary>
+        static IEnumerable Best(CelestialBody b, string name, List<double[]> spots, List<RailSite> found)
+        {
+            RailSite best = null;
+            int skip = Math.Max(1, spots.Count / 100);
+            for (int i = 0; i < spots.Count; i += skip)
+            {
+                RailSite s = Try(b, name, spots[i][0], spots[i][1], 90, ScanStep);
+                if (s != null && Neighbour(s) != null) yield break;          // this crater already has a station
+                if (s != null && (best == null || s.score > best.score)) best = s;
+                yield return i / (double)spots.Count;
+            }
+            if (best == null) yield break;
+            // Shuffle around the best start and try slightly different headings.
+            foreach (double h in new double[] { 82, 90, 98 })
+                for (int dx = -2; dx <= 2; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        RailSite s = Try(b, name, best.lat + dy * 0.4, MegaMath.WrapDegrees(best.lon + dx * 0.4), h, ScanStep);
+                        if (s != null && s.score > best.score + 0.5 && Neighbour(s) == null) best = s;
+                        yield return 1.0;
+                    }
+            found.Add(best);
         }
 
         /// <summary>Same place, measured finely enough to build on.</summary>

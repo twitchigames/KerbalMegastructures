@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.18 - 2026-12-22
+- If the map search finds fewer than four sites, for example because craters already have stations, it rerolls with looser limits: shorter rails, gentler climbs and taller supports, first in the remaining craters and then on open ground near the equator. These spots score lower.
+
 ## 0.2.17 - 2026-12-22
 - Contract goals only count what you do after the contract is offered. A reset, or a station you already had, no longer completes a contract on the spot. Contracts already accepted in older saves keep the old rules.
 - The map search skips craters that already have a station, and anywhere within 5 km of one. Choosing a site removes any other surveyed spots in the same crater.

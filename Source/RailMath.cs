@@ -44,6 +44,9 @@ namespace Megastructures
         }
 
         /// <summary>Best muzzle position for this ground, or null if no part of it makes a usable launcher.</summary>
+        /// <summary>Looser limits, for when the strict search found too few sites: lower climbs, taller supports, less clear ground ahead.</summary>
+        public static bool Loose;
+
         public static RailProfile Solve(double[] ground, double step, double clearance, double radius, double minLength, double maxLength, double gravity)
         {
             RailProfile p = new RailProfile { step = step, ground = ground, rail = Fit(ground, step, clearance, radius) };
@@ -59,7 +62,7 @@ namespace Megastructures
                 double s = Score(len, angle, tall, dip);
                 if (s <= p.score) continue;
                 double clear = Clear(ground, step, e, p.rail[e], angle, gravity);
-                if (clear < 15) continue;
+                if (clear < (Loose ? 8 : 15)) continue;
                 p.score = s; p.end = e; p.exitAngle = angle; p.tallest = tall; p.dip = dip; p.clearAhead = clear;
             }
             return p.score > 0 ? p : null;
@@ -68,9 +71,10 @@ namespace Megastructures
         /// <summary>0 to 100. Long, a real climb at the end, not absurdly tall, and no dropping back down on the way.</summary>
         public static double Score(double length, double angle, double tall, double dip)
         {
-            if (angle < 4 || angle > 45 || tall > 320) return 0;
-            double a = angle < 14 ? (angle - 4) / 10 : angle <= 28 ? 1 : (45 - angle) / 17;
-            return Math.Max(1, 25 * Math.Min(1, length / 9000) + 45 * a + 15 * (1 - tall / 320) + 15 - 45 * Math.Min(1, dip / 100));
+            double low = Loose ? 2.5 : 4, high = Loose ? 50 : 45, top = Loose ? 480 : 320;
+            if (angle < low || angle > high || tall > top) return 0;
+            double a = angle < 14 ? (angle - low) / (14 - low) : angle <= 28 ? 1 : (high - angle) / (high - 28);
+            return Math.Max(1, 25 * Math.Min(1, length / 9000) + 45 * a + 15 * (1 - tall / top) + 15 - 45 * Math.Min(1, dip / (Loose ? 160 : 100)));
         }
 
         /// <summary>What the score is multiplied by: 1 at the equator, falling to 0.6 at 40 degrees and beyond.</summary>
