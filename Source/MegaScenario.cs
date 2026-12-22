@@ -97,27 +97,36 @@ namespace Megastructures
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
+        /// <summary>
+        /// Each part of the save is written on its own, so if one ever fails it is logged and skipped: a failure in here
+        /// would otherwise stop KSP saving at all, and with it switching ships and changing scenes.
+        /// </summary>
         public override void OnSave(ConfigNode node)
         {
-            node.AddValue("version", 4);
-            node.AddValue("stage", stage);
-            foreach (RailSite s in sites) s.Save(node.AddNode("SITE"));
-            foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE"));
-            ConfigNode st = node.AddNode("STATS");
-            foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture));
-            foreach (Structure s in structures) s.Save(node.AddNode(s.kind));
-            foreach (string w in workers) node.AddValue("worker", w);
-            if (staffed) node.AddValue("staffed", 1);
-            if (elevStaffed) node.AddValue("elevStaffed", 1);
-            foreach (ElevatorBase b in bases) b.Save(node.AddNode("ELEVATOR_BASE"));
-            foreach (ElevatorBase b in baseCandidates) b.Save(node.AddNode("BASE_CANDIDATE"));
-            foreach (WorldMap w in maps.Values) w.Save(node.AddNode("MAP"));
-            foreach (KeyValuePair<string, double> kv in wound) { ConfigNode c = node.AddNode("CABLE"); c.AddValue("vessel", kv.Key); c.AddValue("tonnes", kv.Value.ToString("R", CultureInfo.InvariantCulture)); }
-            if (ElevatorRide.Current != null) ElevatorRide.Current.Save(node.AddNode("RIDE"));
-            else if (savedRide != null) node.AddNode("RIDE", savedRide);
+            Safe("progress", () => { node.AddValue("version", 4); node.AddValue("stage", stage); });
+            Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
+            Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
+            Safe("rings", () => { foreach (Structure s in structures) s.Save(node.AddNode(s.kind)); });
+            Safe("workers", () => { foreach (string w in workers) node.AddValue("worker", w); if (staffed) node.AddValue("staffed", 1); if (elevStaffed) node.AddValue("elevStaffed", 1); });
+            Safe("elevator bases", () => { foreach (ElevatorBase b in bases) b.Save(node.AddNode("ELEVATOR_BASE")); foreach (ElevatorBase b in baseCandidates) b.Save(node.AddNode("BASE_CANDIDATE")); });
+            Safe("maps", () => { foreach (WorldMap w in maps.Values) w.Save(node.AddNode("MAP")); });
+            Safe("cable", () => { foreach (KeyValuePair<string, double> kv in wound) { ConfigNode c = node.AddNode("CABLE"); c.AddValue("vessel", kv.Key); c.AddValue("tonnes", kv.Value.ToString("R", CultureInfo.InvariantCulture)); } });
+            Safe("elevator ride", () => { if (ElevatorRide.Current != null) ElevatorRide.Current.Save(node.AddNode("RIDE")); else if (savedRide != null) node.AddNode("RIDE", savedRide); });
+        }
+
+        static void Safe(string what, Action a)
+        {
+            try { a(); }
+            catch (Exception e) { Debug.LogError("[Megastructures] Could not save the " + what + "; the rest of the game is saved."); Debug.LogException(e); }
         }
 
         public override void OnLoad(ConfigNode node)
+        {
+            try { Load(node); }
+            catch (Exception e) { Debug.LogError("[Megastructures] Part of the saved data could not be read; the rest is kept."); Debug.LogException(e); }
+        }
+
+        void Load(ConfigNode node)
         {
             structures.Clear(); stats.Clear();
             stage = (int)Structure.Num(node, "stage");

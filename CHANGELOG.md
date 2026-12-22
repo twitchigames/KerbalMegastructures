@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.28 - 2026-12-22
+- **Fixed a lock-up.** Since 0.3.23, saving the game crashed inside the mod, because the map code used a call that exists in newer .NET but not in the version KSP runs. KSP saves before switching ships and before changing scene, so those stopped working: Tracking Station, Space Center and Quit to Menu did nothing.
+- **The mod is now built against the .NET Framework 4.7.2 reference libraries** (in tools/netref, MIT licensed, from mono/reference-assemblies), which match KSP. A call KSP doesn't have now fails the build instead of the game.
+- **Saving and loading are guarded.** Each part of the mod's saved data is written on its own. If one part ever fails, it is logged and skipped, and KSP can still save, switch ships and change scene.
+
 ## 0.3.27 - 2026-12-22
 - Fixed: mapping Kerbin while the Mun launch site survey was open showed the Mun's empty map, and hid the Kerbin map being filled in. The survey panel now only draws a world's map while you are at that world. Elsewhere it gives just the percentage mapped, and the map of the world you are mapping shows as normal.
 
