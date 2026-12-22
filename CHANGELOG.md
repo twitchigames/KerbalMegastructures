@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.20 - 2026-12-22
+- Fixed: the cable ribbons showed wedge and triangle shapes near the climber. Each ribbon was one 120 km line passing right by the camera, and Unity turned it to face the camera using only its far-off ends. Each ribbon is now made of short pieces, a few metres long next to the camera and growing longer with distance.
+
 ## 0.3.19 - 2026-12-22
 - Fixed: the climber shook more and more the higher it went. It was positioned from the base on the ground in single precision, which at thousands of kilometres up is good to only about a quarter of a metre. It is now placed directly in the world under the ship each frame, where the numbers near the camera are small and precise.
 

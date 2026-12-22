@@ -11,6 +11,7 @@ namespace Megastructures
     public class ElevatorStation : MonoBehaviour
     {
         public const double DeckHeight = 2, RibbonGap = 8, ShowWithin = 150000, NearCable = 60000;
+        const int RibbonPoints = 41;
         const float RoofSlide = 7.2f;
         const string Models = "Megastructures/Station/";
         public ElevatorBase Site;
@@ -200,7 +201,7 @@ namespace Megastructures
                     if (!show) continue;
                     if (mat == null) mat = new Material(Visuals.LineShader());
                     ribbons[i] = new GameObject("MegaRibbon").AddComponent<LineRenderer>();
-                    ribbons[i].material = mat; ribbons[i].useWorldSpace = true; ribbons[i].positionCount = 2;
+                    ribbons[i].material = mat; ribbons[i].useWorldSpace = true; ribbons[i].positionCount = RibbonPoints;
                     ribbons[i].startColor = new Color(0.75f, 0.85f, 0.95f, 1f); ribbons[i].endColor = new Color(0.55f, 0.85f, 1f, 0.25f);
                 }
                 ribbons[i].gameObject.SetActive(show);
@@ -208,8 +209,18 @@ namespace Megastructures
                 Vector3d foot = o + east * (i == 0 ? -RibbonGap : RibbonGap) + u * 3;
                 double seen = Phys.Sub(Phys.Sub(Phys.Pos(v), foot), u * eye).magnitude + 30;      // across from the cable, not along it
                 ribbons[i].widthMultiplier = (float)Math.Max(0.6, seen * 0.0012);
-                ribbons[i].SetPosition(0, foot + u * from);
-                ribbons[i].SetPosition(1, foot + u * to);
+                // Many short pieces, close together near the camera and spreading out with distance. One long piece would
+                // be turned to face the camera from its far-off ends only, and twists into a wedge where it passes close by.
+                double c = Math.Max(from, Math.Min(to, eye)), last = double.NaN;
+                List<double> at = new List<double>();
+                for (int k = 0; k < RibbonPoints; k++)
+                {
+                    double f = (k - (RibbonPoints - 1) / 2.0) / ((RibbonPoints - 1) / 2.0), along = Math.Max(from, Math.Min(to, c + f * f * f * NearCable));
+                    if (!(Math.Abs(along - last) < 0.5)) at.Add(along);        // no zero-length pieces where it is cut off at the ends
+                    last = along;
+                }
+                ribbons[i].positionCount = at.Count;
+                for (int k = 0; k < at.Count; k++) ribbons[i].SetPosition(k, foot + u * at[k]);
             }
         }
 
