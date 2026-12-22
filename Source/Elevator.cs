@@ -241,18 +241,7 @@ namespace Megastructures
             if (b.isHomeWorld)
             {
                 double[] best = null;
-                double degree = b.Radius * Math.PI / 180;
-                for (double la = -1.5; la <= 1.501; la += 0.1)
-                {
-                    for (double lo = KscLon - AnnexFar / degree; lo <= KscLon - AnnexNear / degree; lo += 0.1)
-                    {
-                        double away = Phys.GroundDistance(b, la, lo, KscLat, KscLon);
-                        if (away < AnnexNear || away > AnnexFar) continue;
-                        double r = Rough(b, la, lo), score = r + Math.Abs(away - 220000) / 25000;     // flattest, and near 220 km if it can be
-                        if (r >= 0 && (best == null || score < best[2])) best = new[] { la, lo, score };
-                    }
-                    yield return 0.8 + 0.2 * (la + 1.5) / 3;
-                }
+                foreach (object o in AnnexSearch(b, r => best = r)) yield return 0.8 + 0.2 * (double)o;
                 if (best != null) picked.Add(Make(b, Annex, best[0], best[1]));
             }
             foreach (double[] s in spots)
@@ -265,8 +254,57 @@ namespace Megastructures
             yield return 1.0;
         }
 
-        public const double KscLat = -0.0972, KscLon = -74.5577, AnnexFar = 330000;
-        static double AnnexNear { get { return Math.Max(150000, Cfg.BaseFromKsc); } }
+        public const double KscLat = -0.0972, KscLon = -74.5577, AnnexWalk = 400000;
+
+        /// <summary>
+        /// The western annex: walk west from the Space Center over land until the sea, find the highest ridge on the way
+        /// (the mountains), then take the flattest spot just past it, as close behind the ridge as the ground allows and
+        /// joined to the Space Center by land all the way. Hands back lat, lon and how far it is, or nothing.
+        /// </summary>
+        public static IEnumerable AnnexSearch(CelestialBody b, Action<double[]> done)
+        {
+            const double Step = 1000;
+            List<double> h = new List<double>();
+            int wet = 0;
+            for (double d = 0; d <= AnnexWalk; d += Step)
+            {
+                double la, lo; ShotMath.Walk(KscLat, KscLon, 270, d / b.Radius, out la, out lo);
+                double g = Phys.RawTerrain(b, la, lo);
+                wet = d > 3000 && b.ocean && g < 2 ? wet + 1 : 0;
+                if (wet > 8) { h.RemoveRange(h.Count - (wet - 1), wet - 1); break; }    // the coast, not a lake or river: the annex stays on the Space Center's own land
+                h.Add(g);
+            }
+            int land = h.Count, ridge = Math.Min(10, land - 1);
+            for (int i = 10; i < land; i++) if (h[i] > h[ridge]) ridge = i;
+            yield return 0.3;
+            double from = Math.Max(ridge * Step + 10000, Cfg.BaseFromKsc), to = Math.Min(ridge * Step + 120000, (land - 6) * Step);
+            if (to < from) { to = (land - 6) * Step; from = Math.Min(from, to); }
+            double[] best = null;
+            for (double d = from; d <= to; d += 2000)
+            {
+                double la0, lo0; ShotMath.Walk(KscLat, KscLon, 270, d / b.Radius, out la0, out lo0);
+                for (double off = -1.5; off <= 1.501; off += 0.1)
+                {
+                    double la = la0 + off, lo = lo0;
+                    if (Math.Abs(la) > Phys.ElevatorMaxLat || !Dry(b, la0, lo0, la)) continue;
+                    double r = Rough(b, la, lo);
+                    if (r < 0) continue;
+                    double score = r + (d - from) / 15000 + Math.Abs(off) * 3;      // flattest, then closest behind the ridge, then nearest the line
+                    if (best == null || score < best[3]) best = new[] { la, lo, d, score };
+                }
+                yield return 0.3 + 0.7 * (d - from) / Math.Max(1, to - from);
+            }
+            if (best != null) done(best);
+        }
+
+        /// <summary>Land all the way north or south from a point on the walk to a spot beside it.</summary>
+        static bool Dry(CelestialBody b, double lat0, double lon, double lat)
+        {
+            if (!b.ocean) return true;
+            int n = (int)Math.Ceiling(Math.Abs(lat - lat0) * b.Radius * Math.PI / 180 / 1000);
+            for (int i = 0; i <= n; i++) if (Phys.RawTerrain(b, lat0 + (lat - lat0) * i / Math.Max(1, n), lon) < 2) return false;
+            return true;
+        }
         public const string Annex = "Western annex";
 
         static ElevatorBase Make(CelestialBody b, string name, double lat, double lon) { return new ElevatorBase { name = name, body = b.bodyName, lat = lat, lon = lon }; }

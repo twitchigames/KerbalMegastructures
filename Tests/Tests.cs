@@ -208,16 +208,20 @@ static class T {
     Is("Duna cannot: "+Elevators.Problem(Duna),Elevators.Problem(Duna)!=null&&Elevators.Problem(Duna).Contains("Ike")); FlightGlobals.B.Remove(Duna); FlightGlobals.B.Remove(Ike); }
   { desk.BeginBases(K); int g0=0; while(desk.SearchingBases&&g0++<100000) Call(desk,"Work2"); Is("Kerbin unmapped: only the Space Center annex",m.baseCandidates.Count==1&&m.baseCandidates[0].name==Elevators.Annex);
     var km=Mapping.For(K,true); for(double ln=-179;ln<0;ln+=2) km.Mark(0,ln,3); desk.BeginBases(K); g0=0; while(desk.SearchingBases&&g0++<100000) Call(desk,"Work2"); Is("  half the equator mapped: sites only there",m.baseCandidates.Count>1&&m.baseCandidates.TrueForAll(c=>c.lon<0)); for(double ln=-179;ln<180;ln+=2) km.Mark(0,ln,3); }
+  { // mountains 80 km west of the Space Center, the sea 240 km west: the annex goes just past the ridge, on the same land
+    K.pqsController.F=pv=>{ double plo=pv.y, ph=70+3000*Math.Exp(-Math.Pow((plo+82.2)/.5,2)); return 600000+(plo<-97.5?-200:ph); };
+    double[] an=null; foreach(var ao in Elevators.AnnexSearch(K,ar=>an=ar)){} double ad=an==null?0:Phys.GroundDistance(K,an[0],an[1],Elevators.KscLat,Elevators.KscLon);
+    Is("annex just past the mountains: "+(ad/1000).ToString("F0")+" km west",an!=null&&ad>85000&&ad<130000&&an[1]>-97.5); K.pqsController.F=null; }
   desk.BeginBases(K); int gb=0; while(desk.SearchingBases&&gb++<100000) Call(desk,"Work2"); var bc=m.baseCandidates.FindAll(c=>c.Body==K);
   foreach(var c in bc) Console.WriteLine("     base site "+c.name+" at "+c.lat.ToString("F2")+", "+c.lon.ToString("F2"));
-  Is("three base sites and the western annex",bc.Count==4&&bc[0].name==Elevators.Annex); { double d=Phys.GroundDistance(K,bc[0].lat,bc[0].lon,Elevators.KscLat,Elevators.KscLon); Is("  annex "+(d/1000).ToString("F1")+" km west of the pad",d>=150000&&d<=330000&&bc[0].lon<Elevators.KscLon); }
+  Is("three base sites and the western annex",bc.Count==4&&bc[0].name==Elevators.Annex); { double d=Phys.GroundDistance(K,bc[0].lat,bc[0].lon,Elevators.KscLat,Elevators.KscLon); Is("  annex "+(d/1000).ToString("F1")+" km west of the pad",d>=Cfg.BaseFromKsc-100&&bc[0].lon<Elevators.KscLon); }
   Is("  all near the equator and spread out",bc.TrueForAll(c=>Math.Abs(c.lat)<=1)&&bc.FindAll(c=>c.name!=Elevators.Annex).TrueForAll(c=>bc.FindAll(x=>x!=c&&x.name!=Elevators.Annex).TrueForAll(x=>Math.Abs(MegaMath.WrapDegrees(x.lon-c.lon))>=30)));
   var cw=Ship(K,0,-60,30,Phys.CounterPart); cw.Landed=false; cw.O=new Orbit(.5,.001,sync,0,0,0,0,K);
   FlightGlobals.A=cw; Is("counterweight counts as stationary",Phys.IsStationary(cw)); MegaScenario.Count("heavyThrowsAway"); tick(); Is("not done until a base is chosen",done()==3);
   var eb=bc[0]; ucall("ChooseBase",new object[]{eb}); Is("base chosen, other candidates cleared",m.bases.Count==1&&m.bases[0]==eb&&m.baseCandidates.Count==0);
   { var ksc=Ship(K,-.1,-74.6,10,null); FlightGlobals.A=ksc; var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); ucall("BaseSurveyPanel",new object[]{ksc,K}); Console.SetOut(old); GUILayout.Show=false;
     Is("no base on the runway",!cap.ToString().Contains("Put the base where this ship is")&&cap.ToString().Contains("Too close to the Space Center")); int nb=m.bases.Count; ucall("ChooseBase",new object[]{new ElevatorBase{name="Runway",body="Kerbin",lat=-.1,lon=-74.6}}); Is("  and choosing one there is refused",m.bases.Count==nb);
-    ksc.longitude=-74.6-20; cap=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(cap); ucall("BaseSurveyPanel",new object[]{ksc,K}); Console.SetOut(old); GUILayout.Show=false; Is("  200 km west is fine",cap.ToString().Contains("Put the base where this ship is")); FlightGlobals.V.Remove(ksc); }
+    ksc.longitude=-74.6-8; cap=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(cap); ucall("BaseSurveyPanel",new object[]{ksc,K}); Console.SetOut(old); GUILayout.Show=false; Is("  80 km west is fine",cap.ToString().Contains("Put the base where this ship is")); FlightGlobals.V.Remove(ksc); }
   { var close=new ElevatorBase{name="Near",body="Kerbin",lat=0,lon=eb.lon+2}; ucall("ChooseBase",new object[]{close}); Is("  refuses a second base 2° away",m.bases.Count==1); }
   tick(); Is("feasibility done, counterweight unlocked",done()==4&&ResearchAndDevelopment.Exp.Contains(Phys.CounterPart));
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("base waypoint placed",FinePrint.WaypointManager.On.Exists(x=>x==eb.name+" elevator base"));

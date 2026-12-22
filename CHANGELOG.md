@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.16 - 2026-12-22
+- **The western annex is chosen by following the land.** The search walks west from the Space Center until it reaches the sea; rivers and lakes don't stop it. It finds the highest ridge on the way (the mountains), then picks the flattest spot just past it, as close behind the ridge as the ground allows, on the Space Center's own land. It no longer ends up hundreds of kilometres away across the water.
+- **Bases on Kerbin now need to be at least 50 km from the Space Center**, down from 150 km, so the annex can sit just over the mountains. This is the elevatorBaseMinKmFromSpaceCenter setting.
+- If you already chose the old annex, remove that base (the shortcut button with testMode on) and press Find base sites again to get the new one.
+
 ## 0.3.15 - 2026-12-22
 - On Kerbin, elevator bases must be at least 150 km from the Space Center. The rule covers the "Put the base where this ship is" button (hidden near the Space Center, with a note saying why), the sites found from orbital maps, and choosing a site. Change the distance with the new elevatorBaseMinKmFromSpaceCenter setting.
 - A base already chosen closer than that is kept.
