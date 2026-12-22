@@ -4,7 +4,9 @@ What Kerbal Megastructures has, and what is still to come. Ideas welcome: open a
 
 ## Done
 - **Mass driver**: site surveys, a rail built from deliveries, and launches from airless worlds (0.2.x).
-- **Space elevator**: an orbital survey, a base, a counterweight placed in its slot, Munar cable, and the climb (0.3.x).
+
+## In progress
+- **Space elevator** (0.3.x): an orbital survey, a base, a counterweight placed in its slot, Munar cable, and the climb. Every step works, but it is rough. It needs a full career playthrough and a lot more polish before it counts as done.
 
 ## Next
 - **Orbital ring**: a ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the stock that the other structures deliver.
