@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.26 - 2026-12-22
+- Site labels give the straight-line distance to the site, so from high overhead they no longer read 0.0 km. Over the landing circle they say just "In range", and add "land here" only below 20 km.
+- The log now records where the mod's DLL was loaded from and when it was built, next to the version, so an old copy left in GameData is easy to spot.
+
 ## 0.3.25 - 2026-12-22
 - **A targetable beacon now marks the counterweight slot.** While an elevator base waits for its cable, a small beacon vessel, "Counterweight slot: <base>", sits in the exact stationary orbit over it.
   - Set it as your target and KSP shows the closest approach, distance and relative speed, which is what you need to phase into the slot.

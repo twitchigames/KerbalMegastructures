@@ -32,7 +32,14 @@ namespace Megastructures
         public SurveyDesk Desk { get { return desk; } }
 
         static bool said;
-        public override void OnAwake() { base.OnAwake(); Instance = this; if (!said) { said = true; Debug.Log("[Megastructures] Kerbal Megastructures " + Ui.Version + " loaded"); } started = Time.realtimeSinceStartup; }
+        public override void OnAwake() { base.OnAwake(); Instance = this; if (!said) { said = true; Debug.Log("[Megastructures] Kerbal Megastructures " + Ui.Version + " loaded from " + Where()); } started = Time.realtimeSinceStartup; }
+
+        /// <summary>Where the running DLL is and when it was written, so a stale copy shows up in the log.</summary>
+        static string Where()
+        {
+            try { string p = typeof(MegaScenario).Assembly.Location; return p + ", built " + System.IO.File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm"); }
+            catch (Exception) { return "an unknown place"; }
+        }
 
         void Start()
         {

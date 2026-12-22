@@ -150,13 +150,27 @@ namespace Megastructures
             Vector3 p = cam.WorldToScreenPoint(b.GetWorldSurfacePosition(label.lat, label.lon, label.rail[0] + 60));
             float x, y;
             Place(p.x, p.y, p.z, Screen.width, Screen.height, out x, out y);
-            string far = away < 10000 ? (away / 1000).ToString("F1") + " km" : Phys.Km(away);
+            string far = Far(v, b.GetWorldSurfacePosition(label.lat, label.lon, label.rail[0]));
             string text = "<b>" + label.name + "</b>\n" + far + ", bearing " + Bearing(v, label).ToString("000") + "°"
-                + (station ? near ? "\nIn range: land here" : "\n" + ((away - Ui.Range) / 1000).ToString("F1") + " km to the circle" : "\nSurvey line starts here");
+                + (station ? near ? "\n" + InRange(v) : "\n" + ((away - Ui.Range) / 1000).ToString("F1") + " km to the circle" : "\nSurvey line starts here");
             GUI.skin = HighLogic.Skin;
             string colour = !station ? "#66ccff" : near ? "#66ff80" : "#ffb840";
             GUI.Label(new Rect(x - 5, y - 11, 20, 24), "<color=" + colour + "><b>+</b></color>");
             GUI.Label(new Rect(x + 14, y - 11, 240, 70), "<color=" + colour + ">" + text + "</color>");
+        }
+
+        /// <summary>Straight-line distance from the ship to a place, so a ship high overhead does not read 0 km.</summary>
+        public static string Far(Vessel v, Vector3d place)
+        {
+            double d = Phys.Sub(Phys.Pos(v), place).magnitude;
+            return d < 10000 ? (d / 1000).ToString("F1") + " km" : Phys.Km(d);
+        }
+
+        /// <summary>Over the landing circle: "land here" only when the ship is low enough for that to make sense.</summary>
+        public static string InRange(Vessel v)
+        {
+            double high = v.altitude - Phys.Terrain(v.mainBody, v.latitude, v.longitude);
+            return high < 20000 ? "In range: land here" : "In range";
         }
 
         /// <summary>Screen point to window point, pinned inside the edges, and to the correct side when the site is behind the camera.</summary>

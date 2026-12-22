@@ -189,7 +189,7 @@ namespace Megastructures
                 if (!labelOn && !(v.LandedOrSplashed && away < Ui.Range))
                 {
                     Camera cam = FlightCam();
-                    if (cam != null) Place(cam.WorldToScreenPoint(foot + up * 60), 1, "<b>" + e.name + "</b>\n" + (away < 10000 ? (away / 1000).ToString("F1") + " km" : Phys.Km(away)) + (away < Ui.Range ? "\nIn range: land here" : ""), c);
+                    if (cam != null) Place(cam.WorldToScreenPoint(foot + up * 60), 1, "<b>" + e.name + "</b>\n" + Beacons.Far(v, foot) + (away < Ui.Range ? "\n" + Beacons.InRange(v) : ""), c);
                 }
             }
         }
