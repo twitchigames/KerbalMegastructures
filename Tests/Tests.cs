@@ -58,6 +58,7 @@ static class T {
     cs.Contracts[0].st=Contract.State.Offered; double fine=orbitMap(20,40000), warp=orbitMap(2000,40000); cs.Contracts[0].st=Contract.State.Active; Is("  no search while the contract is not accepted",!desk.Searching); Near("  time warp leaves no gaps: coverage at 100x vs 1x steps",warp,fine,.02); Console.WriteLine("     status: "+sc.status);
     double hrs=0; m.maps.Clear(); { Planetarium.UT=0; for(double ut=0;ut<4e5;ut+=500){ Planetarium.UT=ut; var q=mv.O.getRelativePositionAtUT(ut); double rr=q.magnitude; mv.latitude=Math.Asin(q.z/rr)*180/Math.PI; mv.longitude=MegaMath.WrapDegrees(Math.Atan2(q.y,q.x)*180/Math.PI-360/Mun.rotationPeriod*ut+17); mv.altitude=rr-Mun.Radius; t+=.6f; UnityEngine.Time.Now=t; tick(); Call(desk,"Update"); if(desk.Searching){hrs=ut/3600;break;} } }
     Is("half the crater belt mapped from a 50 km orbit in "+hrs.ToString("F1")+" game hours, then the search starts by itself",desk.Searching&&hrs>2&&hrs<30&&Mapping.Coverage(Mun,-45,45)>=.5);
+    { var pr=mv.parts[0].Resources.ec; pr.amount=100; Call(sc,"FixedUpdate"); Near("  steady power draw: one physics step",100-pr.amount,Cfg.ScanPower*.02,1e-6); TimeWarp.CurrentRate=100; pr.amount=100; Call(sc,"FixedUpdate"); Near("  and scaled by time warp",100-pr.amount,Cfg.ScanPower*2,1e-4); TimeWarp.CurrentRate=1; pr.amount=1e9; }
     tick(); Is("  map goal met",cs.Contracts[0].ps[0].State==ParameterState.Complete);
     var saveMap=new ConfigNode(); m.OnSave(saveMap); var msv=new MegaScenario(); msv.OnLoad(saveMap); Is("  map saved",msv.maps.ContainsKey("Mun")&&Math.Abs(msv.maps["Mun"].Coverage(-45,45)-Mapping.Coverage(Mun,-45,45))<1e-9); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
     // the rest of the tests want the same sites as before: map everything
@@ -84,8 +85,8 @@ static class T {
   fly(c0,9000,0,1.1); Is("switched off does nothing",c0.Swept==0); sc1.ToggleScan();
   fly(c0,20000,0,1.1); Is("too high for a close look, so it maps instead: "+sc1.status,c0.Swept==0&&sc1.status.StartsWith("Mapping"));
   fly(c0,9000,9000,1.1); Is("9 km off to the side misses",c0.Swept==0);
-  sv.srf_velocity=new Vector3d(10,0,500); sv.srfSpeed=500; fly(c0,9000,3000,.2); Is("part way: "+c0.Swept+" of 24 strips",c0.Swept>4&&c0.Swept<24&&!c0.scanned); GUILayout.Show=false; Call(ui,"DrawTest"); Call(sc1,"LateUpdate");
-  double pw=sv.parts[0].Resources.ec.amount; Is("uses power",pw<400); sv.parts[0].Resources.ec.amount=0; int w0=c0.Swept; fly(c0,9000,0,1.1); Is("no power, no survey",c0.Swept==w0&&sc1.status=="No power"); sv.parts[0].Resources.ec.amount=2000;
+  sv.srf_velocity=new Vector3d(10,0,500); sv.srfSpeed=500; fly(c0,9000,7400,.12); Is("part way: "+c0.Swept+" of 24 strips, "+RailSite.Needed+" needed",c0.Swept>4&&c0.Swept<RailSite.Needed&&!c0.scanned); GUILayout.Show=false; Call(ui,"DrawTest"); Call(sc1,"LateUpdate");
+  sc1.status="Scanning"; for(int k=0;k<50;k++) Call(sc1,"FixedUpdate"); double pw=sv.parts[0].Resources.ec.amount; Is("uses power steadily: "+pw.ToString("F1"),pw<400); sv.parts[0].Resources.ec.amount=0; int w0=c0.Swept; fly(c0,9000,0,1.1); Is("no power, no survey",c0.Swept==w0&&sc1.status=="No power"); sv.parts[0].Resources.ec.amount=2000;
   { var sn0=new ConfigNode(); c0.Save(sn0); Is("half a survey survives saving",RailSite.Load(sn0).Swept==w0); }
   fly(c0,9000,0,1.1); Is("second pass finishes it",c0.scanned);
   foreach(var c in m.candidates.ToArray()) fly(c,9000,-4000,1.1); Is("all three mapped",m.candidates.TrueForAll(c=>c.scanned)); Call(ui,"DrawTest");

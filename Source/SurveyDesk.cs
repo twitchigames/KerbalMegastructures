@@ -86,7 +86,7 @@ namespace Megastructures
             }
         }
 
-        float lastSweep; double lastMap = double.NaN; Vessel mapper; int mapNoted = -1;
+        double lastMap = double.NaN; Vessel mapper; int mapNoted = -1;
 
         /// <summary>Every frame while mapping from orbit: marks the ground passed over since last time.</summary>
         void Map()
@@ -108,7 +108,7 @@ namespace Megastructures
         {
             if (!HighLogic.LoadedSceneIsFlight) return;
             Vessel v = FlightGlobals.ActiveVessel;
-            float now = Time.realtimeSinceStartup, dt = Math.Min(1, now - lastSweep); lastSweep = now;
+            float now = Time.realtimeSinceStartup;
             if (v == null || !v.loaded || v.isEVA) return;
             MegaSurveyScanner s = MegaSurveyScanner.On(v);
             if (s == null || !s.on) return;
@@ -124,8 +124,7 @@ namespace Megastructures
                     : "Map from orbit, " + Phys.Km(low) + " to " + Phys.Km(top) + " up";
                 return;
             }
-            if (Phys.Charge(v) < Cfg.ScanPower) { s.status = "No power"; return; }
-            Phys.Drain(v, Cfg.ScanPower * dt);
+            if (Phys.Charge(v) < Cfg.ScanPower * 0.5) { s.status = "No power"; return; }      // the scanner takes its power itself, every physics step
             if (orbit)
             {
                 double south, north; Belt(b, out south, out north);

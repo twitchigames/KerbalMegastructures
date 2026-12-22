@@ -73,6 +73,18 @@ namespace Megastructures
             if (cone != null) Destroy(cone.gameObject);
         }
 
+        /// <summary>A steady draw of electric charge while it is working, scaled by time warp like any other part.</summary>
+        void FixedUpdate()
+        {
+            if (broken || !on || !HighLogic.LoadedSceneIsFlight || !(status.StartsWith("Mapping") || status.StartsWith("Scanning"))) return;
+            try
+            {
+                double dt = Convert.ToDouble(Late.GetStatic(typeof(TimeWarp), "fixedDeltaTime")), want = Cfg.ScanPower * dt;
+                if (want > 0 && part.RequestResource("ElectricCharge", want) < want * 0.9) status = "No power";
+            }
+            catch (Exception e) { broken = true; Debug.LogException(e); }
+        }
+
         void LateUpdate()
         {
             if (broken || !HighLogic.LoadedSceneIsFlight) return;

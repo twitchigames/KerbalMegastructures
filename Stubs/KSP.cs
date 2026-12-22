@@ -21,7 +21,7 @@ public class ProtoCrewMember{ public enum KerbalType{Crew} public string name{ge
 public class AvailablePart{ public string name,title; }
 public class PartResource{ public double amount,maxAmount; }
 public class PartResourceList{ public PartResource this[string s]{get{return null;}} }
-public class Part:MonoBehaviour{ public List<ProtoCrewMember> protoModuleCrew; public void RemoveCrewmember(ProtoCrewMember c){} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
+public class Part:MonoBehaviour{ public double RequestResource(string n,double d){return 0;} public List<ProtoCrewMember> protoModuleCrew; public void RemoveCrewmember(ProtoCrewMember c){} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
 public class Vessel:MonoBehaviour{ public System.Guid id; public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;

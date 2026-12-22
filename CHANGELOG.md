@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3 - 2026-12-22
+- The survey scanner now draws its power steadily, every physics step, the way stock parts do, instead of taking it in a lump every half second. The rate (4 EC a second) is the same, and it scales properly with time warp.
+
 ## 0.3.2 - 2026-12-22
 - Mapping from orbit no longer draws scanner lines in the flight view. On the map view it shows one filled, see-through cone from the ship down to the strip being mapped. Close passes look the same as before, and only in the flight view.
 
