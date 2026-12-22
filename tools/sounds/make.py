@@ -27,18 +27,18 @@ def save(name,x,peak=.9):
     print('%-10s %.2f s'%(name,len(x)/R))
     return x
 
-# ---- klaxon: an airlock alarm. One harsh blast a second, two voices a little apart so they growl,
-#      through a horn-shaped filter, with a sag in pitch as each blast dies and the ring of a steel room. Seamless loop ----
+# ---- klaxon: an 80s sci-fi airlock buzzer, not a horn. One electronic voice, chopped at 32 Hz so it rasps,
+#      ring-modulated for a metallic synth edge, short clean blasts, steel-room echo. Seamless loop ----
 def klaxon():
-    cyc=1.0; T=t(cyc); n=len(T); on=0.58
-    bend=np.where(T<on-.08,1.0,1-.06*np.clip((T-(on-.08))/.08,0,1))          # pitch sags as the blast cuts off
-    x=np.zeros(n)
-    for f0,g in((174,1.0),(181,.8),(348,.35)):
-        ph=phase(f0*bend); x+=g*(.55*square(ph,.5)+.45*saw(ph))
-    x=band(x,380,2600,2)+.6*band(x,700,1100,2)                                # the horn's nasal honk
-    x=np.tanh(3.5*x)                                                          # driven hard, like a cheap speaker
-    gate=np.clip(np.minimum(T/.012,(on-T)/.03),0,1); x*=gate
-    x=echo(x,((0.045,.4),(0.11,.3),(0.19,.22),(0.29,.15),(0.41,.09)),loop=True)  # long steel echo, wrapped so it loops
+    cyc=1.0; T=t(cyc); n=len(T); on=0.45
+    f0=311.0
+    ph=phase(np.full(n,f0)); x=.7*square(ph,.5)+.3*square(phase(np.full(n,f0*2.01)),.5)
+    x*=np.sin(2*np.pi*523*T)*.5+.6                                            # ring mod: metallic, inhuman
+    chop=(np.sin(2*np.pi*32*T)>-.2).astype(float); chop=low(chop,900,1)   # the electronic rasp
+    x*=.35+.65*chop
+    x=band(x,250,4500,2); x=np.tanh(2.2*x)
+    gate=np.clip(np.minimum(T/.004,(on-T)/.006),0,1); x*=gate                 # hard electronic on/off, no horn swell
+    x=echo(x,((0.05,.35),(0.12,.25),(0.21,.17),(0.33,.1)),loop=True)
     return x
 # ---- doors: hydraulic hiss, a motor grinding under it, a clunk at each end ----
 def doors():

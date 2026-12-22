@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.25 - 2026-12-22
+- Klaxon reworked again: an electronic 80s sci-fi buzzer (single rasping voice, ring-modulated, short hard blasts) instead of a horn.
+
 ## 0.2.24 - 2026-12-22
 - New klaxon: one harsh, growling blast a second with a steel-room echo, instead of a two-tone siren. Door hydraulics turned down so it cuts through.
 
