@@ -22,11 +22,16 @@ namespace Megastructures
         DriverList drivers = new DriverList();
         static MegaScenario M { get { return MegaScenario.Instance; } }
 
+        static bool openForMap;
+        /// <summary>Opens the window, for the map, when mapping from orbit starts.</summary>
+        public static void OpenForMap() { openForMap = true; }
+
         public static void Say(string s) { ScreenMessages.PostScreenMessage("[Megastructures] " + s, 6f, ScreenMessageStyle.UPPER_CENTER); }
 
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.M) && Input.GetKey(KeyCode.LeftAlt)) open = !open;
+            if (openForMap) { openForMap = false; open = true; }
             if (!open) ShowTrack = false;
             RideCamera.Tick();
             if (pending != null)
@@ -80,7 +85,7 @@ namespace Megastructures
         {
             try
             {
-                inSection = false;
+                inSection = false; drewMap = false;
                 if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null && !FlightGlobals.ActiveVessel.isEVA) Flight(FlightGlobals.ActiveVessel);
                 if (InEditor) PlanPanel();
                 Status();
@@ -175,6 +180,7 @@ namespace Megastructures
             if (v.GetComponent<RailRide>() != null) return;
             DriverPanel(v, b);
             ElevatorFlight(v, b);
+            MappingPanel(v, b);
             if (Phys.HasPart(v, Phys.RingPart)) BuildRing(v, b, ring);
             if (ring != null && ring.Complete) RideRing(v, b, ring);
         }

@@ -86,7 +86,7 @@ namespace Megastructures
             }
         }
 
-        double lastMap = double.NaN; Vessel mapper; int mapNoted = -1;
+        double lastMap = double.NaN; Vessel mapper; int mapNoted = -1; bool mapShown;
 
         /// <summary>Every frame while mapping from orbit: marks the ground passed over since last time.</summary>
         void Map()
@@ -129,6 +129,7 @@ namespace Megastructures
             {
                 double south, north; Belt(b, out south, out north);
                 int pc = (int)(Mapping.Coverage(b, south, north) * 100);
+                if (!s.status.StartsWith("Mapping") && !mapShown) { mapShown = true; Ui.OpenForMap(); }      // the first time in each flight, show the map
                 s.status = "Mapping from orbit: " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator");
                 s.strip = Mapping.Swath(b, v.altitude) * Math.PI / 180 * b.Radius;
                 if (pc / 10 != mapNoted / 10 && mapNoted >= 0) Ui.Say(b.bodyName + ": " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator") + " mapped");

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9 - 2026-12-22
+- While the scanner is mapping from orbit, the window has a "Mapping from orbit" section with the map, how much is done, and how wide your strip is. It appears on any world, whether or not a survey is under way. If the survey panel is already showing the map, it is not shown twice.
+- The window opens by itself the first time mapping starts in each flight. Close it and it stays closed until the next flight.
+
 ## 0.3.8 - 2026-12-22
 - The survey scanner can go in action groups: toggle, switch on and switch off.
 - Station parts canisters have an "Unload station parts" action too. It only does anything when you are landed at a station or elevator base that needs parts.

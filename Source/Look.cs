@@ -95,11 +95,24 @@ namespace Megastructures
         static bool FireButton(string s) { Styles(); return GUILayout.Button(s, fire, GUILayout.Height(34)); }
 
         // ---- the orbital map: a small picture of the world, mapped ground lit, the belt that matters marked ----
-        Texture2D mapPicture; CelestialBody mapOf; float mapNext;
+        Texture2D mapPicture; CelestialBody mapOf; float mapNext; bool drewMap;
+
+        /// <summary>While the scanner is mapping from orbit: its map, unless a survey panel is already showing one.</summary>
+        void MappingPanel(Vessel v, CelestialBody b)
+        {
+            MegaSurveyScanner s = MegaSurveyScanner.On(v);
+            if (s == null || !s.on || !s.status.StartsWith("Mapping") || drewMap) return;
+            if (!Survey.CanHost(b) && BaseSurveyOpen(HomeOrHere(b)) && HomeOrHere(b) == b) return;      // the elevator survey below has it
+            double south, north; SurveyDesk.Belt(b, out south, out north);
+            Head("Mapping " + b.bodyName + " from orbit", Sky);
+            MapPanel(b, south, north, M.candidates.FindAll(c => c.Body == b));
+            Note("A " + Phys.Km(s.strip) + " strip each side of your path. " + (north > 10 ? "Inclined orbits reach more of the crater belt." : "An equatorial orbit covers the equator in one go.") + " Time warp is fine.");
+        }
 
         void MapPanel(CelestialBody b, double south, double north, List<RailSite> marks)
         {
             const int W = WorldMap.W, H = WorldMap.H;
+            drewMap = true;
             double cov = Mapping.Coverage(b, south, north);
             Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
             if (mapPicture == null || mapPicture.Equals(null)) { mapPicture = new Texture2D(W, H); mapPicture.hideFlags = HideFlags.DontUnloadUnusedAsset; mapPicture.filterMode = FilterMode.Point; mapOf = null; }
