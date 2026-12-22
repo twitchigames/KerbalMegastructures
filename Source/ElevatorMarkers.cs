@@ -98,7 +98,8 @@ namespace Megastructures
         {
             CelestialBody b = e.Body;
             if (box == null) { box = Make("MegaSlotBox", ScaledLayer, BoxPoints * 2 + 3); stalk = Make("MegaSlotStalk", ScaledLayer, 2); }
-            double sync = Phys.Sync(b), lo = sync - c.altTol, hi = sync + c.altTol, span = Math.Max(Cfg.SlotLon, 0.2);
+            // c is null when not flying a counterweight
+            double sync = Phys.Sync(b), tol = c != null ? c.altTol : sync * Cfg.SlotAlt, lo = sync - tol, hi = sync + tol, span = Math.Max(Cfg.SlotLon, 0.2);
             Vector3d centre = Phys.Centre(b);
             float unit = Vector3.Distance(Scaled(centre + new Vector3d(1000000, 0, 0)), Scaled(centre)) / 1000000f;
             Camera cam = MapCam();

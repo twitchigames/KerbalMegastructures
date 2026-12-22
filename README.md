@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.28
+For Kerbal Space Program 1.12. Current version: 0.3.29
 
 ![The Mun launch station and its rail](docs/hall.png)
 

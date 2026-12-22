@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.29 - 2026-12-22
+- Fixed: on the map view in any ship other than a counterweight, the counterweight slot box crashed. After a few tries the mod switched its elevator markers off for the rest of the session, taking the base beacons with them. The box now sizes itself from the settings when you are not flying a counterweight. A new test draws it in an ordinary ship.
+
 ## 0.3.28 - 2026-12-22
 - **Fixed a lock-up.** Since 0.3.23, saving the game crashed inside the mod, because the map code used a call that exists in newer .NET but not in the version KSP runs. KSP saves before switching ships and before changing scene, so those stopped working: Tracking Station, Space Center and Quit to Menu did nothing.
 - **The mod is now built against the .NET Framework 4.7.2 reference libraries** (in tools/netref, MIT licensed, from mono/reference-assemblies), which match KSP. A call KSP doesn't have now fails the build instead of the game.

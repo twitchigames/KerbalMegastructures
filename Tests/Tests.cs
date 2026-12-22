@@ -258,6 +258,9 @@ static class T {
   { var kv=Ship(K,0,-100,5,Phys.ScannerPart,1e9); kv.Landed=false; kv.altitude=150000; var ksc2=kv.parts[0].gameObject.AddComponent<MegaSurveyScanner>(); ksc2.part=kv.parts[0]; ksc2.on=true; ksc2.status="Mapping from orbit: 5% of the equator"; FlightGlobals.A=kv; var keepSites=new List<RailSite>(m.sites); m.sites.Clear(); typeof(Ui).GetField("drewMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(ui,false);
     var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; m.sites.AddRange(keepSites);
     Is("mapping Kerbin with the Mun survey open: Kerbin's map shows, not the Mun's",cap.ToString().Contains("Mapping Kerbin from orbit")&&System.Text.RegularExpressions.Regex.Matches(cap.ToString(),"Mapped from orbit").Count==2&&cap.ToString().Contains("of the equator")); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,kv)); FlightGlobals.A=tr; }
+  { var mkr=m.gameObject.GetComponent<ElevatorMarkers>(); FlightGlobals.A=tr; MapView.MapIsEnabled=true; bool wf=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true;
+    for(int i=0;i<5;i++) Call(mkr,"LateUpdate"); var ef=typeof(ElevatorMarkers).GetField("errors",BindingFlags.NonPublic|BindingFlags.Instance); var bx=(LineRenderer)typeof(ElevatorMarkers).GetField("box",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(mkr);
+    Is("map view in an ordinary ship: the slot box draws without errors",(int)ef.GetValue(mkr)==0&&bx!=null); MapView.MapIsEnabled=false; HighLogic.LoadedSceneIsFlight=wf; }
   // ---- the counterweight ----
   wait(); accept(); Is("cable contract offered",cs.Contracts[5].Title.Contains("Hang the cable"));
   { bool wf=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true; Action beat2=()=>{ t+=3; UnityEngine.Time.Now=t; Call(m,"Update"); };
