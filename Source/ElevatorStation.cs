@@ -6,19 +6,21 @@ namespace Megastructures
 {
     /// <summary>
     /// Draws an elevator base as parts arrive: the anchor pad, the climber garage with its sliding roof, the power
-    /// plant, crew quarters, the climber, and the two cable ribbons rising out of the roof.
+    /// plant, crew quarters, the climber, the two cable ribbons rising out of the roof, the terminal at the top in
+    /// stationary orbit and the weight at the far end of the cable.
     /// </summary>
     public class ElevatorStation : MonoBehaviour
     {
-        public const double DeckHeight = 2, RibbonGap = 8, ShowWithin = 150000, NearCable = 60000;
+        public const double DeckHeight = 2, RibbonGap = 8, ShowWithin = 150000, NearCable = 60000, TopGap = 40;
         const int RibbonPoints = 41;
         const float RoofSlide = 7.2f;
         const string Models = "Megastructures/Station/";
         public ElevatorBase Site;
-        GameObject root, climber, roofA, roofB;
+        GameObject root, climber, roofA, roofB, top, tail;
         Light beacon;
         readonly Dictionary<string, GameObject> pieces = new Dictionary<string, GameObject>();
-        readonly LineRenderer[] ribbons = new LineRenderer[2];
+        readonly GameObject[] ribbons = new GameObject[2];
+        readonly Mesh[] ribbonMesh = new Mesh[2];
         readonly ClimberSounds sounds = new ClimberSounds();
         ElevatorBase built; int errors;
         static Material mat;
@@ -44,10 +46,12 @@ namespace Megastructures
         {
             if (root != null) Destroy(root);
             if (climber != null) Destroy(climber);
-            foreach (LineRenderer l in ribbons) if (l != null) Destroy(l.gameObject);
-            ribbons[0] = ribbons[1] = null;
+            if (top != null) Destroy(top);
+            if (tail != null) Destroy(tail);
+            foreach (GameObject l in ribbons) if (l != null) Destroy(l);
+            ribbons[0] = ribbons[1] = null; ribbonMesh[0] = ribbonMesh[1] = null;
             sounds.Stop();
-            root = climber = roofA = roofB = null; beacon = null; built = null; pieces.Clear();
+            root = climber = roofA = roofB = top = tail = null; beacon = null; built = null; pieces.Clear();
         }
 
         void OnDestroy() { Clear(); }
@@ -82,7 +86,10 @@ namespace Megastructures
             Vector3d o, n, u; Frame(out o, out n, out u);
             ElevatorRide ride = Ride;
             double away = Phys.Sub(Phys.Pos(v), o).magnitude;
-            if (away > ShowWithin && ride == null) { if (root != null) Clear(); return; }
+            // Shown near the base, and anywhere along the cable once it is up: at the top terminal as much as at the bottom.
+            double height = s.tail - s.Body.Radius - s.Floor, along = Math.Max(0, Math.Min(height, Vector3d.Dot(Phys.Sub(Phys.Pos(v), o), u)));
+            bool byCable = (s.deployed || s.Deploying) && Phys.Sub(Phys.Pos(v), o + u * along).magnitude < ShowWithin;
+            if (away > ShowWithin && ride == null && !byCable) { if (root != null) Clear(); return; }
 
             if (root == null || built != s) { Clear(); built = s; root = new GameObject("MegaElevatorBase"); }
             root.transform.position = o;
@@ -118,6 +125,7 @@ namespace Megastructures
                 climber.transform.position = at;
                 climber.transform.rotation = root.transform.rotation;
             }
+            Ends(s, u, v);
             Ribbons(s, o, u, n, v);
             Vector3d ship = ride == null ? o : (Vector3d)ride.transform.position;
             if (roofA != null) sounds.Tick(roofA.transform, ride, ship);
@@ -185,42 +193,94 @@ namespace Megastructures
             Lamp(pieces["garage"], 0, 14, 0, 40, 1.4f, new Color(1f, 0.93f, 0.8f, 1f));
         }
 
-        /// <summary>Two cable ribbons from the anchor blocks up into the sky, or down from the sky while the cable is being lowered.</summary>
+        /// <summary>
+        /// The terminal in stationary orbit, just above where the climber stops, and the weight at the far end of the
+        /// cable. Both placed in the world each frame, like the climber: far from the base, so not its children.
+        /// </summary>
+        void Ends(ElevatorBase s, Vector3d u, Vessel v)
+        {
+            bool up = s.deployed || s.Deploying;
+            Vector3d centre = Phys.Centre(s.Body), me = Phys.Pos(v);
+            Vector3d topAt = centre + u * (s.radius + TopGap), tailAt = centre + u * s.tail;
+            bool showTop = up && s.radius > 0 && Phys.Sub(me, topAt).magnitude < ShowWithin;
+            bool showTail = up && s.tail > 0 && Phys.Sub(me, tailAt).magnitude < ShowWithin;
+            if (showTop && top == null) top = Model("elev_top");
+            if (showTail && tail == null) tail = Model("elev_tail");
+            if (top != null) { top.SetActive(showTop); if (showTop) { top.transform.position = topAt; top.transform.rotation = root.transform.rotation; } }
+            if (tail != null) { tail.SetActive(showTail); if (showTail) { tail.transform.position = tailAt; tail.transform.rotation = root.transform.rotation; } }
+        }
+
+        /// <summary>
+        /// Two cable ribbons from the anchor blocks up into the sky, or down from the sky while the cable is being lowered.
+        /// Each is a fixed cross of two thin strips, not a line turned to face the camera: looked at along its length a
+        /// line twists into wedges and triangles, and a cross just shrinks away. Where it is cut off, a long way above
+        /// or below the camera, it fades out instead of ending.
+        /// </summary>
         void Ribbons(ElevatorBase s, Vector3d o, Vector3d u, Vector3d n, Vessel v)
         {
             double top = s.tail - s.Body.Radius - s.Floor;
             double tip = s.radius <= 0 ? double.MaxValue : s.radius - s.Lowered(Planetarium.GetUniversalTime()) * (s.radius - s.Body.Radius - s.Floor) - s.Body.Radius - s.Floor;
             // Only the stretch near the camera: from a little below the viewer's height to a little above.
-            double eye = Math.Max(0, Vector3d.Dot(Phys.Sub(Phys.Pos(v), o), u)), from = Math.Max(Math.Max(0, tip), eye - NearCable), to = Math.Min(top, eye + NearCable);
-            bool show = (s.deployed || s.Deploying) && to > from && Phys.Sub(Phys.Pos(v), o + u * eye).magnitude < NearCable && !(bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
+            Vector3d me = Phys.Pos(v);
+            double eye = Math.Max(0, Vector3d.Dot(Phys.Sub(me, o), u)), from = Math.Max(Math.Max(0, tip), eye - NearCable), to = Math.Min(top, eye + NearCable);
+            bool show = (s.deployed || s.Deploying) && to > from && Phys.Sub(me, o + u * Math.Min(eye, top)).magnitude < NearCable && !(bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
             Vector3d east = Phys.Cross(u, n);
+            bool cutLow = from > Math.Max(0, tip) + 1, cutHigh = to < top - 1;
             for (int i = 0; i < 2; i++)
             {
                 if (ribbons[i] == null)
                 {
                     if (!show) continue;
                     if (mat == null) mat = new Material(Visuals.LineShader());
-                    ribbons[i] = new GameObject("MegaRibbon").AddComponent<LineRenderer>();
-                    ribbons[i].material = mat; ribbons[i].useWorldSpace = true; ribbons[i].positionCount = RibbonPoints;
-                    ribbons[i].startColor = new Color(0.75f, 0.85f, 0.95f, 1f); ribbons[i].endColor = new Color(0.55f, 0.85f, 1f, 0.25f);
+                    ribbons[i] = new GameObject("MegaRibbon"); ribbons[i].layer = 15;
+                    ribbonMesh[i] = new Mesh();
+                    ribbons[i].AddComponent<MeshFilter>().sharedMesh = ribbonMesh[i];
+                    ribbons[i].AddComponent<MeshRenderer>().material = mat;
                 }
-                ribbons[i].gameObject.SetActive(show);
+                ribbons[i].SetActive(show);
                 if (!show) continue;
                 Vector3d foot = o + east * (i == 0 ? -RibbonGap : RibbonGap) + u * 3;
-                double seen = Phys.Sub(Phys.Sub(Phys.Pos(v), foot), u * eye).magnitude + 30;      // across from the cable, not along it
-                ribbons[i].widthMultiplier = (float)Math.Max(0.6, seen * 0.0012);
-                // Many short pieces, close together near the camera and spreading out with distance. One long piece would
-                // be turned to face the camera from its far-off ends only, and twists into a wedge where it passes close by.
+                // Points close together near the camera, spreading out with distance.
                 double c = Math.Max(from, Math.Min(to, eye)), last = double.NaN;
                 List<double> at = new List<double>();
                 for (int k = 0; k < RibbonPoints; k++)
                 {
-                    double f = (k - (RibbonPoints - 1) / 2.0) / ((RibbonPoints - 1) / 2.0), along = Math.Max(from, Math.Min(to, c + f * f * f * NearCable));
-                    if (!(Math.Abs(along - last) < 0.5)) at.Add(along);        // no zero-length pieces where it is cut off at the ends
-                    last = along;
+                    double f = (k - (RibbonPoints - 1) / 2.0) / ((RibbonPoints - 1) / 2.0), al = Math.Max(from, Math.Min(to, c + f * f * f * NearCable));
+                    if (!(Math.Abs(al - last) < 0.5)) at.Add(al);        // no zero-length pieces where it is cut off at the ends
+                    last = al;
                 }
-                ribbons[i].positionCount = at.Count;
-                for (int k = 0; k < at.Count; k++) ribbons[i].SetPosition(k, foot + u * at[k]);
+                // Built around the point level with the camera, so the numbers stay small where precision shows.
+                Vector3d mid = foot + u * c;
+                ribbons[i].transform.position = mid; ribbons[i].transform.rotation = Quaternion.identity;
+                int m = at.Count;
+                Vector3[] verts = new Vector3[m * 4]; Color[] cols = new Color[m * 4];
+                double fade = NearCable * 0.35;
+                for (int k = 0; k < m; k++)
+                {
+                    Vector3d p = foot + u * at[k];
+                    double w = Math.Max(0.6, (Phys.Sub(p, me).magnitude + 30) * 0.0012) * 0.5;      // about the same size on screen near and far
+                    double a = 1;
+                    if (cutLow) a = Math.Min(a, (at[k] - from) / fade);
+                    if (cutHigh) a = Math.Min(a, (to - at[k]) / fade);
+                    a = Math.Max(0, Math.Min(1, a));
+                    Vector3d l = u * (at[k] - c);
+                    verts[k * 4] = (Vector3)(l + east * -w); verts[k * 4 + 1] = (Vector3)(l + east * w);
+                    verts[k * 4 + 2] = (Vector3)(l + n * -w); verts[k * 4 + 3] = (Vector3)(l + n * w);
+                    float shade = (float)Math.Min(1, at[k] / 200000);
+                    Color col = new Color(0.75f - 0.2f * shade, 0.85f, 0.95f + 0.05f * shade, (float)(a * (1 - 0.6 * shade)));
+                    for (int j = 0; j < 4; j++) cols[k * 4 + j] = col;
+                }
+                List<int> tris = new List<int>();
+                for (int k = 0; k + 1 < m; k++)
+                    for (int j = 0; j < 4; j += 2)
+                    {
+                        int a0 = k * 4 + j, a1 = a0 + 1, b0 = a0 + 4, b1 = b0 + 1;
+                        tris.AddRange(new[] { a0, a1, b1, a0, b1, b0, a0, b1, a1, a0, b0, b1 });     // both sides
+                    }
+                Mesh mesh = ribbonMesh[i];
+                mesh.Clear();
+                mesh.vertices = verts; mesh.colors = cols; mesh.triangles = tris.ToArray();
+                mesh.RecalculateBounds();
             }
         }
 

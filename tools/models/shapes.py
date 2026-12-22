@@ -178,6 +178,31 @@ def climber():   # deck top at z = 0; the towers at x = +-8 grip the two ribbons
         for x in(-6.4,-2,2,6.4): b.tube((x,y,0),(x,y,1.1),.05,'metal',6)
     for s in(-1,1): b.tube((-6,s*4,-.9),(6,-s*4,-.9),.12,'grey',8)
     return b
+def elev_top():   # the top terminal in stationary orbit. Underside at z = 0; the ribbons run up through sleeves at x = +-8
+    b=B(); b.box((0,0,1),(40,24,2),'white',top='grey')
+    for y in(-11.9,11.9): b.box((0,y,1),(40,.25,1.6),'hazard')
+    for s in(-1,1):
+        x=s*8; b.box((x,0,22),(3.4,3.4,40),'orange'); b.box((x-s*1.72,0,22),(.06,1.6,36),'glow'); b.box((x,0,42.3),(4,4,.6),'white',top='grey')
+        b.drum(.3,.3,42.6,43.4,'metal','lamp',n=10,c=(x,0),caps=1)
+        for yy in(-1.4,1.4): b.tube((x,yy,0),(x,yy,-16),.18,'metal',8)       # guide rails the climber's towers slide up into
+        b.at((x,0,-16)); b.torus(2.2,.25,0,'orange',24,8); b.at()
+        b.at((x,0,-6)); b.torus(1.9,.18,0,'dark',24,8); b.at()
+    b.drum(7,7,2,22,'white','grey',n=32); b.side(7.05,7.05,11,13,'dark',32); b.torus(7.15,.12,12,'glow',48,6); b.drum(5,3,22,26,'white','dark',n=24,caps=1)
+    b.torus(22,.6,12,'grey',64,8)
+    for a in ring(8,math.pi/8): b.tube((7*math.cos(a),7*math.sin(a),12),(21.5*math.cos(a),21.5*math.sin(a),12),.3,'metal',8)
+    for x,y in((-16,-10),(16,-10),(-16,10),(16,10)):
+        b.drum(3,3,3,15,'white','grey',n=20,c=(x,y)); b.side(3.03,3.03,8.5,9.5,'orange',20,c=(x,y)); b.tube((x*.45,y*.6,9),(x,y,9),.5,'grey',8)
+    for s in(-1,1):
+        b.tube((s*7,0,30),(s*26,0,30),.25,'metal',8)
+        for k in range(4): b.box((s*(30+14*k),0,30),(13,10,.2),'foil',top='dark')
+    return b
+def elev_tail():   # the weight at the very top of the cable, far above stationary orbit. The ribbons end in its underside, x = +-8
+    b=B(); b.drum(14,14,0,22,'grey','dark',n=40); b.drum(14,10,22,26,'grey','dark',n=40,caps=1); b.drum(10,14,-4,0,'grey','dark',n=40,caps=2)
+    for z in(4,11,18): b.side(14.05,14.05,z-.8,z+.8,'orange',40)
+    for a in ring(12): b.box((14.1*math.cos(a),14.1*math.sin(a),11),(.3,1.2,20),'metal',a)
+    for s in(-1,1): b.box((s*8,0,-8),(3.4,3.4,8),'orange'); b.drum(.3,.3,26,27,'metal','lamp',n=10,c=(s*6,0),caps=1)
+    b.torus(10.2,.2,26,'glow',48,6)
+    return b
 def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top
     r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'white',28)
     for z in(-.62,.02,.66): b.side(r*1.006,r*1.006,z-.2,z+.2,'cable',28); b.side(r*1.012,r*1.012,z-.24,z-.2,'grey',28); b.side(r*1.012,r*1.012,z+.2,z+.24,'grey',28)

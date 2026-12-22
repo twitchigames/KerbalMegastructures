@@ -306,6 +306,11 @@ static class T {
   Near("  arrives 300 m from the counterweight",Phys.Sub(r.O.getPositionAtUT(0),cw.O.getPositionAtUT(0)).magnitude,300,1); Is("  counted",m.Stat("elevatorRidesUp")>=1&&m.Stat("elevatorUp")>=20);
   Is("  klaxon, roof, hum, clank",string.Join(",",AudioSource.Log.ToArray()).StartsWith("play klaxon,play doors,play climber")&&AudioSource.Log.Contains("stop klaxon")&&AudioSource.Log[AudioSource.Log.Count-1]=="play release");
   r.transform.position=K.GetWorldSurfacePosition(eb.lat,eb.lon,sync-K.Radius-300); r.O=new Orbit(.1,0,sync,0,0,0,0,K); Is("at the top",Phys.AtElevatorTop(r,eb));
+  { Call(es,"LateUpdate"); var fl=BindingFlags.NonPublic|BindingFlags.Instance; var tp=(GameObject)typeof(ElevatorStation).GetField("top",fl).GetValue(es); var rbn=(GameObject[])typeof(ElevatorStation).GetField("ribbons",fl).GetValue(es); var rm=(Mesh[])typeof(ElevatorStation).GetField("ribbonMesh",fl).GetValue(es);
+    Is("  the top terminal is drawn at the top, just above the climber's stop",tp!=null&&tp.activeSelf&&Math.Abs(Phys.Sub(tp.transform.position,K.C).magnitude-(eb.radius+ElevatorStation.TopGap))<1);
+    Is("  and so are the ribbons, 36,000 km from the base",rbn[0]!=null&&rbn[0].activeSelf&&rm[0].vertices.Length>8);
+    var cc=rm[0].colors; float alo=1,ahi=0; foreach(var q in cc){ alo=Math.Min(alo,q.a); ahi=Math.Max(ahi,q.a); } Is("  fading to nothing where they are cut off, not ending in a hard edge: "+alo+" to "+ahi,alo<0.01&&ahi>0.3);
+    int bad=0; var vs=rm[0].vertices; foreach(var q in vs) if(float.IsNaN(q.x)||Math.Sqrt(q.x*q.x+q.y*q.y+q.z*q.z)>80000) bad++; Is("  built around the camera, small numbers",bad==0); }
   press("Board the climber"); eride=r.GetComponent<ElevatorRide>(); Is("boarded for the eride down",eride!=null&&eride.down&&eride.phase==ElevatorRide.Phase.Parked); press("GO DOWN");
   guard=0; double airDown=0,edge=0; while(eride.phase!=ElevatorRide.Phase.Arrived&&guard++<100000){ Planetarium.UT+=7; Call(eride,"FixedUpdate"); if(eride.r<K.Radius+K.atmosphereDepth){ airDown=Math.Max(airDown,-eride.speed); if(edge==0) edge=-eride.speed; } }
   Is("  coming down, it reaches the air at "+edge.ToString("F0")+" m/s and stays below "+Cfg.AirSpeed+" m/s in it",airDown<=Cfg.AirSpeed+6);

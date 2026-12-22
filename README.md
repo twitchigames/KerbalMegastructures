@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.30
+For Kerbal Space Program 1.12. Current version: 0.3.31
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -69,6 +69,10 @@ A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
    - at the top, you arrive 300 m from the counterweight, in stationary orbit
    - lower down, you drop into an elliptical orbit. At Kerbin about 1,980 km is the lowest that misses the air
    - above the top, up to the end of the cable, you are flung away
+   - at the top, the climber docks under the top terminal, where the cable passes through stationary orbit. A weight hangs at the far end of the cable, beyond it.
+
+![The top terminal in stationary orbit, with the climber docking underneath](docs/elevator_top.png)
+
 7. **Ride down.** Park near the counterweight, press **Board the climber**, then **GO DOWN**. It brakes all the way into the garage. Press **Unload** to be set down outside.
 
 If you leave the flight during a ride, it carries on from where it would have got to when you come back.

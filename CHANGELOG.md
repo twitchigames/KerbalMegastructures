@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.31 - 2026-12-22
+- **The elevator has a top.** A terminal now sits where the cable passes through stationary orbit, just above where the climber stops, with guide rails the climber docks into. A counterweight hangs at the far end of the cable. Both show once the cable is up.
+- **The cable shows along its whole length.** Before, it was only drawn within 150 km of the base, so at the top there was nothing to see. It now shows wherever you are near it.
+- **No more triangles on the cable.** The ribbons used to be lines turned to face the camera, which twist into wedges when seen along their length. Each ribbon is now a fixed cross of two thin strips, and fades out where it is cut off above and below you instead of ending in a hard edge.
+
 ## 0.3.30 - 2026-12-22
 - **The old survey lines are gone.** The scanner draws nothing in the flight view any more. On the map, the same see-through triangle shows what it is seeing: north and south of the ship when mapping from orbit, and either side of its track on a close survey pass.
 - **The close survey limit is measured from the ground**, not sea level. Under 15 km above the ground it surveys the marked lines; higher up it maps. A message says when it switches between the two.
