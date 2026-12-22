@@ -111,8 +111,8 @@ namespace Megastructures
             Need(l.scanners > 0, "Survey scanner, Utility tab", "");
             double min = Cfg.ScanPower <= 0 ? 999 : l.charge / Cfg.ScanPower / 60;
             Need(min >= 5, "Power: the scanner uses " + Cfg.ScanPower + " EC a second", "batteries last " + min.ToString("F0") + " min, longer with solar");
-            Line("Fly along each line below " + Phys.Km(Cfg.ScanCeiling) + ". No landing needed.");
-            Line("From Kerbin to low Mun orbit takes about 4,600 m/s, and about 300 m/s to come home.");
+            Note("Fly along each line below " + Phys.Km(Cfg.ScanCeiling) + ". No landing needed.");
+            Note("From Kerbin to low Mun orbit takes about 4,600 m/s, and about 300 m/s to come home.");
         }
 
         void PlanDelivery(Load l)
@@ -131,7 +131,7 @@ namespace Megastructures
                 Divider(); Row("A new station", M.sites.Count == 0 ? "choose a site first" : "yours are all built", Amber);
                 Share(l, Cfg.CoreTonnes, Cfg.PowerTonnes, Cfg.RailTonnes);
             }
-            Line("Land within 2.5 km of the site. From Kerbin to the Mun's surface takes about 5,200 m/s.");
+            Note("Land within 2.5 km of the site. From Kerbin to the Mun's surface takes about 5,200 m/s.");
         }
 
         /// <summary>What a station still needs, and how far this cargo goes towards it. Parts fill the core first.</summary>
@@ -155,29 +155,30 @@ namespace Megastructures
             if (!MegaScenario.Career)
             {
                 Need(l.seats >= Cfg.Crew, "Seats for " + Cfg.Crew + " Kerbals", l.seats + " seat" + (l.seats == 1 ? "" : "s"));
-                Line("Land within 2.5 km of a station that has all its parts, then press Commission.");
+                Note("Land within 2.5 km of a station that has all its parts, then press Commission.");
                 return;
             }
             Need(l.seats >= Cfg.Crew + 1, "Seats for " + Cfg.Crew + " station workers, plus a pilot or probe core", l.seats + " seat" + (l.seats == 1 ? "" : "s"));
             Workers.Tidy();
-            Line("Workers waiting at the Space Center: " + (M.workers.Count == 0 ? "none" : string.Join(", ", M.workers.ToArray())) + ".");
-            Line("Add them to the ship in the crew list, like tourists. They cannot fly it.");
-            Line("At the station they move in for good. The rest of the crew can fly home.");
+            Row("Workers waiting", M.workers.Count == 0 ? "none" : M.workers.Count.ToString(), M.workers.Count >= Cfg.Crew ? Leaf : Rust);
+            if (M.workers.Count > 0) Note(string.Join(", ", M.workers.ToArray()));
+            Note("Add them to the ship in the crew list, like tourists. They cannot fly it.");
+            Note("At the station they move in for good. The rest of the crew can fly home.");
         }
 
         void PlanShot(Load l)
         {
             Need(l.mass <= Cfg.MaxTonnes, "Up to " + Cfg.MaxTonnes + " t when it is loaded", l.mass.ToString("F1") + " t as built, less once fuel is burned");
-            Line("It has to land within 2.5 km of an open station, so it needs legs or wheels.");
-            Line("It rides nose first with its belly down. Pull the legs in before loading.");
-            Line("The launch hall is about 16 m wide inside. Keep some fuel for a correction burn afterwards.");
+            Note("It has to land within 2.5 km of an open station, so it needs legs or wheels.");
+            Note("It rides nose first with its belly down. Pull the legs in before loading.");
+            Note("The launch hall is about 16 m wide inside. Keep some fuel for a correction burn afterwards.");
         }
 
         void PlanElevator(Load l)
         {
             Need(l.counters > 0, "Counterweight, 30 t, parked in stationary orbit", l.counters + " aboard");
             Need(l.anchors > 0, "Tether anchor, 10 t, landed within " + Phys.ElevatorMaxLat + "° of the equator", l.anchors + " aboard");
-            Line("They can go up on separate ships. Worlds where it works, and how high stationary orbit is:");
+            Note("They can go up on separate ships. Worlds where it works, and how high stationary orbit is:");
             string list = "";
             foreach (CelestialBody b in FlightGlobals.Bodies)
             {
@@ -185,7 +186,7 @@ namespace Megastructures
                 double s = Phys.Sync(b);
                 if (s < b.sphereOfInfluence * 0.95) list += (list == "" ? "" : ", ") + b.bodyName + " " + Phys.Km(s - b.Radius) + (M.Find(Structure.Elevator, b) != null ? " (built)" : "");
             }
-            Line(list);
+            Note(list);
         }
 
         void PlanRing(Load l)
@@ -193,9 +194,9 @@ namespace Megastructures
             Need(l.rings > 0, Structure.SegmentsNeeded + " ring segments, 20 t each", l.rings + " aboard");
             foreach (Structure s in M.structures)
                 if (s.kind == Structure.Ring && !s.Complete && s.Body != null)
-                    Line(s.Body.bodyName + ": " + s.segments.Count + " of " + Structure.SegmentsNeeded + " welded. Match " + Phys.Km(s.radius - s.Body.Radius) + ", within 5 km.");
+                    Note(s.Body.bodyName + ": " + s.segments.Count + " of " + Structure.SegmentsNeeded + " welded. Match " + Phys.Km(s.radius - s.Body.Radius) + ", within 5 km.");
             foreach (CelestialBody b in FlightGlobals.Bodies)
-                if (b.isHomeWorld) Line("At " + b.bodyName + ": a circular equatorial orbit between " + Phys.Km(Phys.LowestSafe(b) - b.Radius) + " and " + Phys.Km(b.Radius * 0.5) + ". The first segment sets the height.");
+                if (b.isHomeWorld) Note("At " + b.bodyName + ": a circular equatorial orbit between " + Phys.Km(Phys.LowestSafe(b) - b.Radius) + " and " + Phys.Km(b.Radius * 0.5) + ". The first segment sets the height.");
         }
     }
 }

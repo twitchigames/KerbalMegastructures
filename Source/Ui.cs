@@ -114,7 +114,8 @@ namespace Megastructures
             Head("Programme", Sky);
             if (MegaScenario.Career)
             {
-                if (M.stage >= Stage.All.Length) Line("All contracts complete.");
+                if (InEditor) { }      // the contract has its own box above
+                else if (M.stage >= Stage.All.Length) Line("All contracts complete.");
                 else { Row("Contract", (M.stage + 1) + " of " + Stage.All.Length); Note(Stage.All[M.stage].title); }
             }
             if (M.sites.Count > 0)

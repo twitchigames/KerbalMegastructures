@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.22 - 2026-12-22
+- Fixed: section markers, dividers and progress bars vanished after the first scene change. KSP was unloading their textures.
+- In the VAB the contract is shown once, and the ship check's explanations are quieter grey notes so the OK and Need rows stand out.
+
 ## 0.2.21 - 2026-12-22
 - The window is split into boxed sections, each with a coloured marker: blue for the programme, amber for stations and contracts, green for the ship check, orange for test tools.
 - Label and value rows instead of sentences, progress bars for station deliveries and the ride, dividers, smaller grey notes, a big speed readout and a bigger FIRE button.

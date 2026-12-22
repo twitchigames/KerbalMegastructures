@@ -16,7 +16,7 @@ namespace Megastructures
         static GUIStyle markAmber, markSky, markLeaf, markRust;
         static bool inSection;
 
-        static Texture2D Solid(Color c) { Texture2D t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
+        static Texture2D Solid(Color c) { Texture2D t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); t.hideFlags = HideFlags.DontUnloadUnusedAsset; return t; }
         static GUIStyle Block(Color c) { GUIStyle s = new GUIStyle(GUI.skin.label); s.normal.background = Solid(c); s.padding = new RectOffset(0, 0, 0, 0); return s; }
         static GUIStyle Font(int size, FontStyle f, Color c, TextAnchor a)
         {
@@ -28,7 +28,8 @@ namespace Megastructures
         /// <summary>Built once, after KSP's skin is in place.</summary>
         static void Styles()
         {
-            if (box != null) return;
+            // KSP unloads unused textures when the scene changes, which takes ours with them. Build again if so.
+            if (box != null && fill.normal.background != null && markSky.normal.background != null) return;
             box = new GUIStyle(GUI.skin.box); box.padding = new RectOffset(8, 8, 5, 7);
             title = Font(13, FontStyle.Bold, Amber, TextAnchor.MiddleLeft); title.wordWrap = false;
             body = Font(12, FontStyle.Normal, Text, TextAnchor.UpperLeft);
