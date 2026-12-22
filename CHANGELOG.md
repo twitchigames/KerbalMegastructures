@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.32 - 2026-12-22
+- Fixed: on the Mun, the elevator base survey drew Kerbin's equator map. The map panel itself now checks where you are: in flight it only draws the map of the world your ship is at. For any other world it shows the percentage mapped and says the map will show when you get there. This covers every panel that draws a map, not just the two that have gone wrong so far.
+
 ## 0.3.31 - 2026-12-22
 - **The elevator has a top.** A terminal now sits where the cable passes through stationary orbit, just above where the climber stops, with guide rails the climber docks into. A counterweight hangs at the far end of the cable. Both show once the cable is up.
 - **The cable shows along its whole length.** Before, it was only drawn within 150 km of the base, so at the top there was nothing to see. It now shows wherever you are near it.

@@ -332,6 +332,11 @@ static class T {
     Is("0.2 elevator becomes a finished base, progress moves to riding",m5.bases.Count==1&&m5.bases[0].Open&&m5.stage==Stage.ElevRide); o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",5); m5=new MegaScenario(); m5.OnLoad(o5); Is("0.2 save at the ring survey",m5.stage==Stage.RingStudy);
     typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
 
+  { var mun=Ship(Mun,0,0,5,null); mun.Landed=true; var wasA=FlightGlobals.A; FlightGlobals.A=mun; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
+    typeof(Ui).GetField("drewMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(ui,false);
+    var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); typeof(Ui).GetMethod("MapPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,new object[]{K,-Phys.ElevatorMaxLat,Phys.ElevatorMaxLat,null}); Console.SetOut(old); GUILayout.Show=false;
+    Is("on the Mun, a Kerbin map is not drawn, just where it will show",cap.ToString().Contains("The map of Kerbin shows when you are there")&&!(bool)typeof(Ui).GetField("drewMap",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(ui));
+    FlightGlobals.V.Remove(mun); FlightGlobals.A=wasA; }
   // ring
   var g=Ship(K,0,10,35,null); g.Landed=false; g.O=new Orbit(.3,.002,700000,0,0,0,0,K); FlightGlobals.A=g; wait(); accept(); m.AddStat("elevatorUp",100); tick(); Is("ring part unlocked",done()==8&&ResearchAndDevelopment.Exp.Contains("megaRingSegment"));
   Is("ring orbit rejects inclined",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(6,0,700000,0,0,0,0,K)},null)!=null); Is("rejects in atmosphere",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,660000,0,0,0,0,K)},null)!=null);

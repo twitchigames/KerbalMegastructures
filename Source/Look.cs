@@ -112,9 +112,12 @@ namespace Megastructures
         void MapPanel(CelestialBody b, double south, double north, List<RailSite> marks)
         {
             const int W = WorldMap.W, H = WorldMap.H;
-            drewMap = true;
             double cov = Mapping.Coverage(b, south, north);
             Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
+            // In flight, only the map of the world you are at: any other world's map, empty or not, just confuses.
+            Vessel here = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
+            if (here != null && here.mainBody != b) { Note("The map of " + b.bodyName + " shows when you are there."); return; }
+            drewMap = true;
             if (mapPicture == null || mapPicture.Equals(null)) { mapPicture = new Texture2D(W, H); mapPicture.hideFlags = HideFlags.DontUnloadUnusedAsset; mapPicture.filterMode = FilterMode.Point; mapOf = null; }
             if (mapOf != b || Time.realtimeSinceStartup > mapNext)
             {
