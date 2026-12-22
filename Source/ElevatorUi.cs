@@ -67,7 +67,7 @@ namespace Megastructures
             if (M.Desk != null && M.Desk.SearchingBases) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
             else
             {
-                Note("Bases need flat, dry ground within " + Phys.ElevatorMaxLat + "° of the equator. " + (b.isHomeWorld ? "The Space Center annex is known already. For more sites, map" : "Map") + " the equator from orbit with the survey scanner: an equatorial orbit between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up covers it in one go.");
+                Note("Bases need flat, dry ground within " + Phys.ElevatorMaxLat + "° of the equator. " + (b.isHomeWorld ? "The western annex, a few hundred kilometres west of the Space Center, is known already. For more sites, map" : "Map") + " the equator from orbit with the survey scanner: an equatorial orbit between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up covers it in one go.");
                 if ((cov > 0 || b.isHomeWorld) && GUILayout.Button(list.Count == 0 ? "Find base sites on " + b.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% of the equator mapped")) Do("Search", () => M.Desk.BeginBases(b));
             }
             if (MegaScenario.Shortcuts && cov < 1 && GUILayout.Button("Shortcut: map the equator now")) Do("Mapping", () => { WorldMap w = Mapping.For(b, true); for (double ln = -179; ln < 180; ln += 2) w.Mark(0, ln, 3); });
@@ -77,7 +77,7 @@ namespace Megastructures
                 if (GUILayout.Button(c.name + d)) lookingBase = lookingBase == c ? null : c;
                 if (lookingBase != c) continue;
                 Line(c.lat.ToString("F2") + "°, " + c.lon.ToString("F2") + "°. Ground " + Phys.Terrain(b, c.lat, c.lon).ToString("N0") + " m up, " + Survey.Spread(b, c.lat, c.lon, 150).ToString("F0") + " m from highest to lowest across 300 m.");
-                if (c.name == "Space Center annex") Note("Close to home: short trips for every delivery.");
+                if (c.name == Elevators.Annex) Note(Phys.Km(Phys.GroundDistance(b, c.lat, c.lon, Elevators.KscLat, Elevators.KscLon)) + " west of the Space Center, out towards the mountains. Known without mapping; the parts will need flying there.");
                 if (GUILayout.Button("Build the elevator base here")) Do("Choosing", () => ChooseBase(c));
             }
             if (v != null && v.mainBody == b && v.LandedOrSplashed && Math.Abs(v.latitude) <= Phys.ElevatorMaxLat && GUILayout.Button("Put the base where this ship is"))

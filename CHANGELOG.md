@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.12 - 2026-12-22
+- The Space Center annex is now the **western annex**: the flattest dry ground 150 to 330 km west of the Space Center, out towards the mountains, picked near 220 km where possible. It is still known without mapping, but the station parts now have to be flown there instead of driven across the grass.
+- If you already chose the old annex, its base stays where it is. To use the new one, remove that base (the shortcut button in sandbox, or with testMode on) and search again.
+
 ## 0.3.11 - 2026-12-22
 - **Munar cable now goes on the counterweight, not the base**, since that is where the cable comes down from. Catch the casks with the counterweight, or dock a ship carrying them to it, then press "Wind cable onto the counterweight". It needs 10 t wound on before LOWER THE CABLE.
 - The cable is kept track of per counterweight, so counterweights launched before this version can take it too.

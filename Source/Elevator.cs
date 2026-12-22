@@ -220,7 +220,8 @@ namespace Megastructures
 
         /// <summary>
         /// Flat, dry places near the equator, well spread round the world. The home world also gets the flattest
-        /// spot a few kilometres from the Space Center. Yields progress from 0 to 1.
+        /// spot 150 to 330 km west of the Space Center, out towards the mountains: known without mapping, but far
+        /// enough that the parts have to be flown there. Yields progress from 0 to 1.
         /// </summary>
         public static IEnumerable FindBases(CelestialBody b, List<ElevatorBase> found)
         {
@@ -229,7 +230,7 @@ namespace Megastructures
             {
                 for (double la = -0.8; la <= 0.81; la += 0.4)
                 {
-                    if (!Mapping.Mapped(b, la, lo)) continue;           // only ground mapped from orbit; the Space Center annex is known already
+                    if (!Mapping.Mapped(b, la, lo)) continue;           // only ground mapped from orbit; the western annex is known already
                     double r = Rough(b, la, lo);
                     if (r >= 0) spots.Add(new[] { la, (double)lo, r });
                 }
@@ -240,18 +241,19 @@ namespace Megastructures
             if (b.isHomeWorld)
             {
                 double[] best = null;
-                for (double la = -1; la <= 1.001; la += 0.1)
+                double degree = b.Radius * Math.PI / 180;
+                for (double la = -1.5; la <= 1.501; la += 0.1)
                 {
-                    for (double lo = -75.6; lo <= -73.5; lo += 0.05)
+                    for (double lo = KscLon - AnnexFar / degree; lo <= KscLon - AnnexNear / degree; lo += 0.1)
                     {
                         double away = Phys.GroundDistance(b, la, lo, KscLat, KscLon);
-                        if (away < 4000 || away > 40000) continue;
-                        double r = Rough(b, la, lo);
-                        if (r >= 0 && (best == null || r + away / 20000 < best[2])) best = new[] { la, lo, r + away / 20000 };
+                        if (away < AnnexNear || away > AnnexFar) continue;
+                        double r = Rough(b, la, lo), score = r + Math.Abs(away - 220000) / 25000;     // flattest, and near 220 km if it can be
+                        if (r >= 0 && (best == null || score < best[2])) best = new[] { la, lo, score };
                     }
-                    yield return 0.8 + 0.2 * (la + 1) / 2;
+                    yield return 0.8 + 0.2 * (la + 1.5) / 3;
                 }
-                if (best != null) picked.Add(Make(b, "Space Center annex", best[0], best[1]));
+                if (best != null) picked.Add(Make(b, Annex, best[0], best[1]));
             }
             foreach (double[] s in spots)
             {
@@ -263,7 +265,8 @@ namespace Megastructures
             yield return 1.0;
         }
 
-        public const double KscLat = -0.0972, KscLon = -74.5577;
+        public const double KscLat = -0.0972, KscLon = -74.5577, AnnexNear = 150000, AnnexFar = 330000;
+        public const string Annex = "Western annex";
 
         static ElevatorBase Make(CelestialBody b, string name, double lat, double lon) { return new ElevatorBase { name = name, body = b.bodyName, lat = lat, lon = lon }; }
 
