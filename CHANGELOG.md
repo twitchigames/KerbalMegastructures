@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.33 - 2026-12-22
+- **Picked base sites stand out.** Pick a site from the elevator base survey and its button, its details and the build button now sit together inside one outline. **Build the elevator base here** is now a solid green button with dark bold lettering, so it no longer looks like another site in the list.
+
 ## 0.3.32 - 2026-12-22
 - Fixed: on the Mun, the elevator base survey drew Kerbin's equator map. The map panel itself now checks where you are: in flight it only draws the map of the world your ship is at. For any other world it shows the percentage mapped and says the map will show when you get there. This covers every panel that draws a map, not just the two that have gone wrong so far.
 

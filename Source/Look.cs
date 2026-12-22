@@ -13,11 +13,18 @@ namespace Megastructures
         public static readonly Color Amber = new Color(1f, 0.78f, 0.29f, 1f), Sky = new Color(0.45f, 0.78f, 1f, 1f), Leaf = new Color(0.55f, 0.88f, 0.55f, 1f),
             Rust = new Color(1f, 0.6f, 0.35f, 1f), Grey = new Color(0.66f, 0.68f, 0.72f, 1f), Text = new Color(0.9f, 0.92f, 0.95f, 1f);
 
-        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule;
+        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule, card, go;
         static GUIStyle markAmber, markSky, markLeaf, markRust;
         static bool inSection;
 
         static Texture2D Solid(Color c) { Texture2D t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); t.hideFlags = HideFlags.DontUnloadUnusedAsset; return t; }
+        /// <summary>An 8 by 8 picture with a 2 pixel edge, stretched by its middle so the edge stays sharp at any size.</summary>
+        static Texture2D Framed(Color fill, Color edge)
+        {
+            Texture2D t = new Texture2D(8, 8);
+            for (int x = 0; x < 8; x++) for (int y = 0; y < 8; y++) t.SetPixel(x, y, x < 2 || y < 2 || x > 5 || y > 5 ? edge : fill);
+            t.Apply(); t.hideFlags = HideFlags.DontUnloadUnusedAsset; return t;
+        }
         static GUIStyle Block(Color c) { GUIStyle s = new GUIStyle(GUI.skin.label); s.normal.background = Solid(c); s.padding = new RectOffset(0, 0, 0, 0); return s; }
         static GUIStyle Font(int size, FontStyle f, Color c, TextAnchor a)
         {
@@ -30,7 +37,7 @@ namespace Megastructures
         static void Styles()
         {
             // KSP unloads unused textures when the scene changes, which takes ours with them. Build again if so.
-            if (box != null && fill.normal.background != null && markSky.normal.background != null) return;
+            if (box != null && fill.normal.background != null && markSky.normal.background != null && card.normal.background != null && go.normal.background != null) return;
             box = new GUIStyle(GUI.skin.box); box.padding = new RectOffset(8, 8, 5, 7);
             title = Font(13, FontStyle.Bold, Amber, TextAnchor.MiddleLeft); title.wordWrap = false;
             body = Font(12, FontStyle.Normal, Text, TextAnchor.UpperLeft);
@@ -40,7 +47,21 @@ namespace Megastructures
             fire = new GUIStyle(GUI.skin.button); fire.fontSize = 16; fire.fontStyle = FontStyle.Bold; fire.richText = true;
             fill = Block(Sky); done = Block(Leaf); back = Block(new Color(1, 1, 1, 0.08f)); rule = Block(new Color(1, 1, 1, 0.14f));
             markAmber = Block(Amber); markSky = Block(Sky); markLeaf = Block(Leaf); markRust = Block(Rust);
+            // A picked option: everything about it inside one sky-blue outline.
+            card = new GUIStyle(GUI.skin.box); card.normal.background = Framed(new Color(0.45f, 0.78f, 1f, 0.07f), Sky);
+            card.border = new RectOffset(3, 3, 3, 3); card.padding = new RectOffset(6, 6, 6, 7); card.margin = new RectOffset(0, 0, 2, 4);
+            // The button that commits to it: solid green, dark bold lettering, unlike any list button.
+            go = new GUIStyle(GUI.skin.button); go.fontSize = 15; go.fontStyle = FontStyle.Bold; go.alignment = TextAnchor.MiddleCenter;
+            go.border = new RectOffset(3, 3, 3, 3);
+            Color ink = new Color(0.06f, 0.14f, 0.07f, 1f);
+            go.normal.background = Framed(new Color(0.42f, 0.78f, 0.42f, 1f), new Color(0.75f, 0.98f, 0.72f, 1f)); go.normal.textColor = ink;
+            go.hover.background = Framed(new Color(0.52f, 0.88f, 0.5f, 1f), new Color(0.88f, 1f, 0.85f, 1f)); go.hover.textColor = ink;
+            go.active.background = Framed(new Color(0.3f, 0.62f, 0.32f, 1f), new Color(0.6f, 0.85f, 0.58f, 1f)); go.active.textColor = ink;
         }
+
+        static void BeginCard() { Styles(); GUILayout.BeginVertical(card); }
+        static void EndCard() { GUILayout.EndVertical(); }
+        static bool GoButton(string s) { Styles(); return GUILayout.Button(s, go, GUILayout.Height(34)); }
 
         static GUIStyle Mark(Color c) { return c.Equals(Sky) ? markSky : c.Equals(Leaf) ? markLeaf : c.Equals(Rust) ? markRust : markAmber; }
 

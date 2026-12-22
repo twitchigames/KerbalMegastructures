@@ -75,11 +75,14 @@ namespace Megastructures
             foreach (ElevatorBase c in list)
             {
                 string d = v != null && v.mainBody == b ? ", " + Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon)) + " away" : "";
-                if (GUILayout.Button(c.name + d)) lookingBase = lookingBase == c ? null : c;
-                if (lookingBase != c) continue;
+                if (lookingBase != c) { if (GUILayout.Button(c.name + d)) lookingBase = c; continue; }
+                BeginCard();
+                if (GUILayout.Button(c.name + d)) lookingBase = null;
                 Line(c.lat.ToString("F2") + "°, " + c.lon.ToString("F2") + "°. Ground " + Phys.Terrain(b, c.lat, c.lon).ToString("N0") + " m up, " + Survey.Spread(b, c.lat, c.lon, 150).ToString("F0") + " m from highest to lowest across 300 m.");
                 if (c.name == Elevators.Annex) Note(Phys.Km(Phys.GroundDistance(b, c.lat, c.lon, Elevators.KscLat, Elevators.KscLon)) + " west of the Space Center, just past the mountains on the same land. Known without mapping; the parts will need flying or a long drive over the top.");
-                if (GUILayout.Button("Build the elevator base here")) Do("Choosing", () => ChooseBase(c));
+                GUILayout.Space(3);
+                if (GoButton("Build the elevator base here")) Do("Choosing", () => ChooseBase(c));
+                EndCard();
             }
             string here = v != null && v.mainBody == b && v.LandedOrSplashed ? Elevators.SpotProblem(b, v.latitude, v.longitude) : "";
             if (here != null && here != "") Note("A base can't go where this ship is. " + here);
