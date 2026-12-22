@@ -86,7 +86,7 @@ namespace Megastructures
             }
         }
 
-        double lastMap = double.NaN; Vessel mapper; int mapNoted = -1; bool mapShown;
+        double lastMap = double.NaN; Vessel mapper; int mapNoted = -1; bool mapShown; string lastMode;
 
         /// <summary>Every frame while mapping from orbit: marks the ground passed over since last time.</summary>
         void Map()
@@ -116,8 +116,14 @@ namespace Megastructures
             if (b.pqsController == null) { s.status = "Nothing to map at " + b.bodyName; return; }
             double high = v.altitude - Phys.Terrain(b, v.latitude, v.longitude), low, top;
             Mapping.Band(b, out low, out top);
-            bool orbit = !v.LandedOrSplashed && v.altitude >= low && v.altitude <= top;
-            if (!orbit && (high > Cfg.ScanCeiling || !Survey.CanHost(b)))
+            // Close to the ground (measured from the ground, not sea level) it surveys lines up close; higher up it maps.
+            bool close = Survey.CanHost(b) && high <= Cfg.ScanCeiling;
+            bool orbit = !close && !v.LandedOrSplashed && v.altitude >= low && v.altitude <= top;
+            string mode = close ? "close" : orbit ? "map" : "";
+            if (mode != lastMode && mode != "" && lastMode != null)
+                Ui.Say(close ? "Survey scanner: close survey, under " + Phys.Km(Cfg.ScanCeiling) + " above the ground. Fly along a marked line." : "Survey scanner: mapping from orbit.");
+            lastMode = mode;
+            if (!orbit && !close)
             {
                 s.status = v.altitude > top ? "Too high to map: under " + Phys.Km(top) + " please"
                     : Survey.CanHost(b) ? "Between jobs: map from " + Phys.Km(low) + " to " + Phys.Km(top) + ", or survey lines below " + Phys.Km(Cfg.ScanCeiling)
@@ -138,7 +144,7 @@ namespace Megastructures
             }
             s.strip = Cfg.ScanSwath;
             if (!M.Working(0)) { s.status = "Waiting for the survey contract"; return; }
-            s.status = "Scanning";
+            s.status = "Scanning: close survey, fly along a marked line";
             foreach (RailSite c in M.candidates)
             {
                 if (c.scanned || c.Body != v.mainBody || c.Sweep(v.latitude, v.longitude, Cfg.ScanSwath) == 0) continue;

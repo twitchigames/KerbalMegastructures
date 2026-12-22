@@ -15,7 +15,7 @@ namespace Megastructures
         public float busyUntil;              // lit up while finding something new
         public double strip = 8000;          // metres either side of the track it is seeing
         Transform dish; Quaternion rest; float turn;
-        LineRenderer sweep, fan; Material mat;
+        Material mat;
         bool broken;
 
         public static MegaSurveyScanner On(Vessel v)
@@ -76,8 +76,6 @@ namespace Megastructures
 
         void OnDestroy()
         {
-            if (sweep != null) Destroy(sweep.gameObject);
-            if (fan != null) Destroy(fan.gameObject);
             if (beam != null) Destroy(beam);
         }
 
@@ -125,50 +123,34 @@ namespace Megastructures
                 beamMesh.colors = new[] { top, foot, foot };
                 beamMesh.triangles = new[] { 0, 1, 2, 0, 2, 1 };       // both sides
             }
-            double edge = strip / b.Radius * 180 / Math.PI;
+            // Mapping from orbit sees north and south of the ship; a close pass sees either side of its track.
+            double across = 0;
+            if (status.StartsWith("Scanning") && v.srfSpeed > 1)
+            {
+                Vector3d north = Phys.Aim(b, v.latitude, v.longitude, 0, 0), east = Phys.Aim(b, v.latitude, v.longitude, 90, 0);
+                across = Math.Atan2(Vector3d.Dot(v.srf_velocity, east), Vector3d.Dot(v.srf_velocity, north)) * 180 / Math.PI + 90;
+            }
             Transform t = b.scaledBody.transform;
-            Func<double, Vector3> ground = dl => { double la = Math.Max(-89.9, Math.Min(89.9, v.latitude + dl)); return t.InverseTransformPoint(Visuals.Scaled(b.GetWorldSurfacePosition(la, v.longitude, Phys.Terrain(b, la, v.longitude)))); };
-            beamMesh.vertices = new[] { t.InverseTransformPoint(Visuals.Scaled(Phys.Pos(v))), ground(edge), ground(-edge) };
+            Func<double, Vector3> ground = side => { double la, lo; ShotMath.Walk(v.latitude, v.longitude, across + side, strip / b.Radius, out la, out lo); return t.InverseTransformPoint(Visuals.Scaled(b.GetWorldSurfacePosition(la, lo, Phys.Terrain(b, la, lo)))); };
+            beamMesh.vertices = new[] { t.InverseTransformPoint(Visuals.Scaled(Phys.Pos(v))), ground(0), ground(180) };
             beamMesh.RecalculateBounds();
         }
 
+        /// <summary>
+        /// The scanner shows nothing in the flight view. On the map, one see-through triangle from the ship down to the
+        /// edges of the strip it is seeing: north and south when mapping from orbit, either side of the track on a close pass.
+        /// </summary>
         void Draw()
         {
             Vessel v = part.vessel;
             bool active = on && v != null && v == FlightGlobals.ActiveVessel, map = (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
-            bool mapping = active && status.StartsWith("Mapping");
-            // From orbit: nothing in the flight view, and on the map one see-through cone down to the strip being mapped.
-            if (beam != null) beam.SetActive(mapping && map);
-            if (mapping && map) Cone(v);
-            bool show = active && !map && status.StartsWith("Scanning");
+            bool working = active && (status.StartsWith("Mapping") || status.StartsWith("Scanning"));
+            if (beam != null) beam.SetActive(working && map);
+            if (working && map) Cone(v);
             if (on && dish != null && status != "No power")
             {
                 turn = (turn + 90 * Time.deltaTime) % 360;
                 dish.localRotation = rest * Quaternion.AngleAxis(turn, new Vector3(1, 0, 0));
-            }
-            if (!show)
-            {
-                if (sweep != null) { sweep.gameObject.SetActive(false); fan.gameObject.SetActive(false); }
-                return;
-            }
-            if (sweep == null) { sweep = Make("MegaScanSweep", Points); fan = Make("MegaScanFan", 9); }
-            sweep.gameObject.SetActive(true); fan.gameObject.SetActive(true);
-
-            CelestialBody b = v.mainBody;
-            Vector3d north = Phys.Aim(b, v.latitude, v.longitude, 0, 0), east = Phys.Aim(b, v.latitude, v.longitude, 90, 0), me = part.transform.position;
-            double way = v.srfSpeed < 1 ? 90 : Math.Atan2(Vector3d.Dot(v.srf_velocity, east), Vector3d.Dot(v.srf_velocity, north)) * 180 / Math.PI;
-            double high = Math.Max(20, v.altitude - Phys.Terrain(b, v.latitude, v.longitude));
-            bool found = Time.realtimeSinceStartup < busyUntil;
-            float pulse = 0.65f + 0.35f * (float)Math.Sin(Time.realtimeSinceStartup * 6);
-            Color c = found ? new Color(0.4f, 1f, 0.5f, 0.8f * pulse) : new Color(0.35f, 0.8f, 1f, 0.45f * pulse), dim = new Color(c.r, c.g, c.b, c.a * 0.35f);
-            sweep.startColor = c; sweep.endColor = c; fan.startColor = dim; fan.endColor = dim;
-            sweep.widthMultiplier = (float)Math.Max(1.5, Math.Min(400, high * 0.006)); fan.widthMultiplier = (float)Math.Max(0.3, Math.Min(80, high * 0.0012));
-            for (int i = 0; i < Points; i++)
-            {
-                double la, lo; ShotMath.Walk(v.latitude, v.longitude, way + 90, strip * (i - 8) / 8.0 / b.Radius, out la, out lo);
-                Vector3d p = b.GetWorldSurfacePosition(la, lo, Phys.Terrain(b, la, lo) + 8);
-                sweep.SetPosition(i, p);
-                if (i % 4 == 0) { fan.SetPosition(i / 2, p); if (i > 0) fan.SetPosition(i / 2 - 1, me); }
             }
         }
     }

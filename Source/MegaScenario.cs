@@ -352,7 +352,7 @@ namespace Megastructures
         }
 
         /// <summary>True once a ship has come home from orbit of, or a landing on, the survey target.</summary>
-        static bool BackFromMoon()
+        public static bool BackFromMoon()
         {
             ProgressTracking t = ProgressTracking.Instance; CelestialBody b = Survey.Target;
             if (t == null || b == null || t.celestialBodyNodes == null) return false;

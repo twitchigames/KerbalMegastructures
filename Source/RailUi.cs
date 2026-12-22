@@ -61,11 +61,21 @@ namespace Megastructures
             if (t == null) return;
             List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
-            if (!M.Working(0)) { Line("Accept the survey contract at Mission Control to begin."); return; }
+            if (!M.Working(0))
+            {
+                bool offered = !MegaScenario.Career || M.stage > 0 || Cfg.Test || MegaScenario.BackFromMoon();
+                Line(offered ? "Accept the survey contract at Mission Control to begin." : "The survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
+                return;
+            }
             double cov = Mapping.Coverage(t, -Mapping.CraterBand, Mapping.CraterBand);
-            // Only draw this world's map while there: elsewhere the scanner is mapping the world you are at, and that map shows instead.
-            if (b == t) MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
-            else Row("Mapped from orbit", (cov * 100).ToString("F0") + "% of the crater belt", cov >= Cfg.MapNeed ? Leaf : Text);
+            if (b != t)
+            {
+                // Away from the world being surveyed: just where to go. Its map shows when you get there.
+                Line("Launch sites are found on " + t.bodyName + ": map it from orbit there with the survey scanner, then fly low along the lines it marks. " + (cov * 100).ToString("F0") + "% mapped so far.");
+                foreach (RailSite s in list) Row(s.name, s.scanned ? "score " + s.score.ToString("F0") : s.Percent + "% surveyed");
+                return;
+            }
+            MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
             if (M.Desk != null && M.Desk.Searching) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
             else
             {

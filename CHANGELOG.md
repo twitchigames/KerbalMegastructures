@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.30 - 2026-12-22
+- **The old survey lines are gone.** The scanner draws nothing in the flight view any more. On the map, the same see-through triangle shows what it is seeing: north and south of the ship when mapping from orbit, and either side of its track on a close survey pass.
+- **The close survey limit is measured from the ground**, not sea level. Under 15 km above the ground it surveys the marked lines; higher up it maps. A message says when it switches between the two.
+- **The survey contract hint is honest.** Before you have been to the Mun and back, the window says the contract comes after that trip, instead of telling you to accept a contract that isn't on offer.
+- **No Mun map while you are at Kerbin.** Away from the Mun, the launch site survey just says where sites are found, how much is mapped and how far each site has got. The map itself shows when you get there.
+
 ## 0.3.29 - 2026-12-22
 - Fixed: on the map view in any ship other than a counterweight, the counterweight slot box crashed. After a few tries the mod switched its elevator markers off for the rest of the session, taking the base beacons with them. The box now sizes itself from the settings when you are not flying a counterweight. A new test draws it in an ordinary ship.
 
