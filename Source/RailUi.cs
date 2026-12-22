@@ -36,7 +36,8 @@ namespace Megastructures
         void StationPanel(Vessel v, CelestialBody b, RailSite s, double far)
         {
             Head(s.name + " station");
-            Line(far < Range ? "In range." : (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + " away, bearing " + Beacons.Bearing(v, s).ToString("000") + "°. Land inside the circle to use it.");
+            if (far < Range) Row("Distance", "In range", Leaf);
+            else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + ", bearing " + Beacons.Bearing(v, s).ToString("000") + "°"); Note("Land inside the circle to use it."); }
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();
@@ -186,10 +187,11 @@ namespace Megastructures
 
         void BuildPanel(Vessel v, CelestialBody b, RailSite s, bool here)
         {
-            Line(Part("Station core", s.core, Cfg.CoreTonnes, s.CoreDone));
-            Line(Part("Power plant", s.power, Cfg.PowerTonnes, s.PowerDone));
-            Line(Part("Rail", s.track, Cfg.RailTonnes, s.TrackDone));
-            Line(s.crewed ? "<color=#8fe08f>Done</color>  Crew" : "Crew of " + Cfg.Crew + " needed");
+            Bar("Station core", s.core, Cfg.CoreTonnes, "t");
+            Bar("Power plant", s.power, Cfg.PowerTonnes, "t");
+            Bar("Rail", s.track, Cfg.RailTonnes, "t");
+            Row("Station workers", s.crewed ? "Moved in" : Cfg.Crew + " needed", s.crewed ? Leaf : Text);
+            Divider();
             if (MegaScenario.Shortcuts)
             {
                 if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; MegaScenario.Count("stationsOpened"); Say("Station complete. That was quick."); });
@@ -256,11 +258,11 @@ namespace Megastructures
 
         void FirePanel(Vessel v, CelestialBody b, RailSite s, RailRide ride)
         {
-            if (ride.armed && !ride.fired) { Line("<size=20>Doors opening...</size>"); return; }
+            if (ride.armed && !ride.fired) { Big("Doors opening..."); return; }
             if (ride.fired)
             {
-                Line("<size=20>" + ride.now.ToString("N0") + " m/s</size>");
-                Line((ride.along / s.Path.Length * 100).ToString("F0") + "% along the rail");
+                Big(ride.now.ToString("N0") + " m/s");
+                Bar("Along the rail", ride.along / s.Path.Length * 100, 100, "%");
                 return;
             }
             railSpeed = Slide("Launch speed: " + railSpeed.ToString("N0") + " m/s", railSpeed, 10, Cfg.MaxSpeed, 1);
@@ -271,7 +273,8 @@ namespace Megastructures
             {
                 forecast = Forecast.Make(s, railSpeed); forecastAt = railSpeed; forecastNext = Time.realtimeSinceStartup + 0.15f;
             }
-            Line("Ride: " + forecast.seconds.ToString("F0") + " s, up to " + forecast.peakG.ToString("F1") + " g");
+            Divider();
+            Row("Ride", forecast.seconds.ToString("F0") + " s, up to " + forecast.peakG.ToString("F1") + " g", forecast.peakG > 15 ? Rust : Text);
             CelestialBody h = b.referenceBody;
             if (!forecast.escapes) Line("Rises to " + (double.IsInfinity(forecast.ap) ? "the edge of " + b.bodyName + "'s gravity" : Phys.Km(forecast.ap - b.Radius)) + ". Burn near the top to stay in orbit.");
             else
@@ -292,7 +295,8 @@ namespace Megastructures
                 });
             if (GUILayout.Button("Unload")) Do("Unloading", () => { Destroy(ride); Park(v, s); });
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("<b>FIRE</b>"))
+            GUILayout.Space(4);
+            if (FireButton("FIRE"))
                 Do("Launch", () => { ride.Fire(railSpeed); s.readyAt = Planetarium.GetUniversalTime() + Cfg.RechargeSeconds; Say("Hold on to something"); });
         }
     }

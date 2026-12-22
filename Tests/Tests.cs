@@ -84,10 +84,10 @@ static class T {
   // ---- the planning panel in the VAB ----
   { var sc=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; HighLogic.LoadedSceneIsFlight=false; Action plan=()=>{ t+=1; UnityEngine.Time.Now=t; Call(ui,"PlanPanel"); Call(ui,"Update"); };
     var cap=new System.IO.StringWriter(); var old=Console.Out; Func<string> read=()=>{ cap.GetStringBuilder().Length=0; GUILayout.Show=true; Console.SetOut(cap); plan(); Console.SetOut(old); GUILayout.Show=false; return cap.ToString(); };
-    EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}}; string q=read(); Is("empty VAB: lists needs without judging",q.Contains("No ship yet")&&q.Contains("Station core: 6.0 t")&&!q.Contains(">Need<")&&!q.Contains(">OK<"));
+    EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}}; string q=read(); Is("empty VAB: lists needs without judging",q.Contains("No ship yet")&&q.Contains("Station core: 6.0 t")&&!q.Contains("| Need")&&!q.Contains("| OK"));
     var cn1=new Part{mass=.5f,partInfo=new AvailablePart{name=Phys.BigCanister}}; cn1.Resources.parts=new PartResource{amount=400,maxAmount=400}; var cn2=new Part{mass=.5f,CrewCapacity=3,partInfo=new AvailablePart{name=Phys.BigCanister}}; cn2.Resources.parts=new PartResource{amount=400,maxAmount=400}; EditorLogic.fetch.ship.parts.Add(cn1); EditorLogic.fetch.ship.parts.Add(cn2);
-    q=read(); Is("8 t of cargo: core covered, power short, three trips",q.Contains(">OK</color>  Station core: 6.0 t")&&q.Contains(">Need</color>  Power plant: 5.0 t <color=#b0b0b0>(this trip brings 2.0)")&&q.Contains("3 trips like this")); Console.Write(q.Replace("<color=#b0b0b0>","").Replace("</color>",""));
-    foreach(var j in new[]{"Survey","Crew","Ship to fire","Elevator","Ring"}){ GUILayout.Press=j; plan(); q=read(); Is("  "+j+" panel",q.Length>200); if(j=="Survey")Is("  scanner missing",q.Contains(">Need</color>  Survey scanner")); if(j=="Crew")Is("  seats fine",q.Contains(">OK</color>  Seats")); if(j=="Elevator")Is("  lists Kerbin and not the Mun",q.Contains("Kerbin 2,863 km")&&!q.Contains("Mun ")); }
+    q=read(); Is("8 t of cargo: core covered, power short, three trips",q.Contains("| Station core: 6.0 t\n  | OK")&&q.Contains("| Power plant: 5.0 t\n  | Need\n  | this trip brings 2.0")&&q.Contains("3 trips like this")); Console.Write(q);
+    foreach(var j in new[]{"Survey","Crew","Ship to fire","Elevator","Ring"}){ GUILayout.Press=j; plan(); q=read(); Is("  "+j+" panel",q.Length>200); if(j=="Survey")Is("  scanner missing",q.Contains("| Survey scanner, Utility tab\n  | Need")); if(j=="Crew")Is("  seats fine",System.Text.RegularExpressions.Regex.IsMatch(q,"\\| Seats[^\\n]*\\n  \\| OK")); if(j=="Elevator")Is("  lists Kerbin and not the Mun",q.Contains("Kerbin 2,863 km")&&!q.Contains("Mun ")); }
     EditorLogic.fetch=null; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=true; }
 
   // ---- finding the site from the cockpit ----
@@ -140,7 +140,7 @@ static class T {
   Vector3d C0=Mun.C; Vector3d P=wp; rs.srf_velocity=new Vector3d(0,0,0); double dt=.02; var rb=rs.GetComponent<Rigidbody>(); rb.angularVelocity=new Vector3(.2f,.1f,0);
   double restH=0,maxOff=0,maxTilt=0,peak=0,T0=0; bool shot=false; Vector3d last=rs.srf_velocity; double exitV=0,exitAng=0; int k2=0;
   for(;k2<20000;k2++){
-    if(k2==150){ press("<b>FIRE"); shot=true; T0=0; }
+    if(k2==150){ press("FIRE"); shot=true; T0=0; }
     rs.srf_velocity=rs.srf_velocity+Phys.Up(rs)*(-Phys.Gravity(rs)*dt);           // gravity, as KSP applies it
     Vector3d before=rs.srf_velocity; Call(ride,"FixedUpdate"); if(rs.GetComponent<RailRide>()==null) break;
     P=P+rs.srf_velocity*dt; if(P.magnitude>1500){ Mun.C=Mun.C+P*-1; P=new Vector3d(0,0,0); st0.Frame(out o,out fw,out ru); } rs.transform.position=P; T0+=dt;
@@ -213,6 +213,8 @@ static class T {
   var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==3&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());
+  { var dr=typeof(Ui).GetMethod("Draw",BindingFlags.NonPublic|BindingFlags.Instance); foreach(var sc in new[]{GameScenes.SPACECENTER,GameScenes.EDITOR,GameScenes.FLIGHT}){ HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=sc==GameScenes.FLIGHT; GUILayout.Depth=0; dr.Invoke(ui,new object[]{0}); Is("window boxes balanced in "+sc,GUILayout.Depth==0); }
+    var er=typeof(Ui).GetField("error",BindingFlags.NonPublic|BindingFlags.Instance); Is("  and drew without errors: '"+er.GetValue(ui)+"'",(string)er.GetValue(ui)==""); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

@@ -1,0 +1,1 @@
+namespace UnityEngine{ public enum FontStyle{Normal,Bold,Italic,BoldAndItalic} public enum TextAnchor{UpperLeft,UpperCenter,UpperRight,MiddleLeft,MiddleCenter,MiddleRight,LowerLeft,LowerCenter,LowerRight} }

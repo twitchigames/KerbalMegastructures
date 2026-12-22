@@ -65,6 +65,7 @@ namespace Megastructures
             if (!open || M == null) { if (locked) { locked = false; Unlock(); } return; }
             if (InEditor && !placed) { placed = true; rect.x = 460; }      // clear of the parts list
             GUI.skin = HighLogic.Skin;
+            Styles();
             // Shrink to fit whatever is showing, but never while the mouse is holding a slider or button:
             // resizing in the middle of a drag makes the window collapse.
             if (Event.current.type == EventType.Layout && GUIUtility.hotControl == 0) rect.height = 10;
@@ -79,25 +80,25 @@ namespace Megastructures
         {
             try
             {
+                inSection = false;
                 if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null && !FlightGlobals.ActiveVessel.isEVA) Flight(FlightGlobals.ActiveVessel);
-                if (!HighLogic.LoadedSceneIsFlight) PlanPanel();
+                if (InEditor) PlanPanel();
                 Status();
-                if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>");
+                Close();
+                if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>", body);
             }
-            catch (ArgumentException) { }   // contents changed between Unity's layout and repaint passes; next frame is fine
+            catch (ArgumentException) { inSection = false; }   // contents changed between Unity's layout and repaint passes; next frame is fine
             catch (Exception e)
             {
                 if (error != e.Message) Debug.LogException(e);
-                error = e.Message;
+                error = e.Message; inSection = false;
             }
             GUI.DragWindow();
         }
 
-        static void Head(string s) { GUILayout.Label("<b><color=#ffc84a>" + s + "</color></b>"); }
-        static void Line(string s) { GUILayout.Label(s); }
         static double Slide(string label, double v, double lo, double hi, double step)
         {
-            GUILayout.Label(label);
+            GUILayout.Label(label, body);
             v = GUILayout.HorizontalSlider((float)v, (float)lo, (float)Math.Max(lo, hi));
             return Math.Round(v / step) * step;
         }
@@ -110,35 +111,40 @@ namespace Megastructures
 
         void Status()
         {
-            if (HighLogic.LoadedSceneIsFlight && (M.sites.Count > 0 || M.candidates.Count > 0) && GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
-            Head("Programme");
+            Head("Programme", Sky);
             if (MegaScenario.Career)
-                Line(M.stage >= Stage.All.Length ? "All contracts complete."
-                    : "Step " + (M.stage + 1) + " of " + Stage.All.Length + ": " + Stage.All[M.stage].title);
-            foreach (Structure s in M.structures)
             {
-                CelestialBody b = s.Body;
-                if (b == null) continue;
-                Line(s.kind == Structure.Elevator
-                    ? b.bodyName + " elevator, " + Phys.Km(s.radius - b.Radius) + " tall"
-                    : b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius) + ", " + (s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded + " segments"));
+                if (M.stage >= Stage.All.Length) Line("All contracts complete.");
+                else { Row("Contract", (M.stage + 1) + " of " + Stage.All.Length); Note(Stage.All[M.stage].title); }
             }
             if (M.sites.Count > 0)
             {
                 Dictionary<string, int[]> per = new Dictionary<string, int[]>();
                 foreach (RailSite s in M.sites) { int[] n; if (!per.TryGetValue(s.body, out n)) per[s.body] = n = new int[2]; n[0]++; if (s.Open) n[1]++; }
-                foreach (KeyValuePair<string, int[]> k in per) Line(k.Key + ": " + k.Value[0] + " launch station" + (k.Value[0] == 1 ? "" : "s") + ", " + k.Value[1] + " open");
+                foreach (KeyValuePair<string, int[]> k in per) Row(k.Key + " launch stations", k.Value[1] + " open of " + k.Value[0]);
             }
-            if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
+            foreach (Structure s in M.structures)
+            {
+                CelestialBody b = s.Body;
+                if (b == null) continue;
+                if (s.kind == Structure.Elevator) Row(b.bodyName + " elevator", Phys.Km(s.radius - b.Radius) + " tall");
+                else Row(b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius), s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded);
+            }
+            if (M.structures.Count == 0 && M.sites.Count == 0) Note("Nothing built yet.");
             if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && M.sites.Count > 0)
             {
                 Workers.Tidy();
                 int needed = M.sites.FindAll(x => !x.crewed).Count * Cfg.Crew;
-                Line("Station workers waiting: " + M.workers.Count + (needed > 0 ? ", stations need " + needed : ""));
+                Row("Station workers waiting", M.workers.Count + (needed > 0 ? ", need " + needed : ""), needed > M.workers.Count ? Rust : Text);
                 if (needed > M.workers.Count && GUILayout.Button("Hire " + Cfg.Crew + " station workers (" + (Workers.Wage * Cfg.Crew).ToString("N0") + " funds)"))
                     Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
             }
-            if (M.structures.Count == 0 && M.sites.Count == 0) Line("Nothing built yet.");
+            if (HighLogic.LoadedSceneIsFlight && (M.sites.Count > 0 || M.candidates.Count > 0))
+            {
+                Divider();
+                if (GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
+            }
+            if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
         }
 
         int pickStep = -1;
@@ -147,7 +153,7 @@ namespace Megastructures
         void ResetPanel()
         {
             if (pickStep < 0) pickStep = M.stage;
-            Head("Test mode: contract progress");
+            Head("Test mode: contract progress", Rust);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("<")) pickStep = Math.Max(0, pickStep - 1);
             Line(pickStep >= Stage.All.Length ? "All done" : (pickStep + 1) + ": " + Stage.All[pickStep].title);
@@ -155,7 +161,7 @@ namespace Megastructures
             GUILayout.EndHorizontal();
             if (pickStep != M.stage && GUILayout.Button("Set progress to step " + (pickStep + 1)))
                 Do("Resetting", () => { M.SetStep(pickStep); Say("Contracts set to step " + (pickStep + 1) + ". The new one appears in Mission Control in a few seconds."); });
-            Line("Stations and surveys are kept. Contracts on offer or accepted are withdrawn without penalty.");
+            Note("Stations and surveys are kept. Contracts on offer or accepted are withdrawn without penalty.");
         }
 
         void Flight(Vessel v)

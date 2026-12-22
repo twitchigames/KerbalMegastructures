@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.21 - 2026-12-22
+- The window is split into boxed sections, each with a coloured marker: blue for the programme, amber for stations and contracts, green for the ship check, orange for test tools.
+- Label and value rows instead of sentences, progress bars for station deliveries and the ride, dividers, smaller grey notes, a big speed readout and a bigger FIRE button.
+- The ship check ("what is it for?") only appears in the VAB and SPH.
+
 ## 0.2.20 - 2026-12-22
 - The agency check is event-driven: it runs when a save's contracts load, when each new contract is offered, and once as each scene opens. No polling.
 

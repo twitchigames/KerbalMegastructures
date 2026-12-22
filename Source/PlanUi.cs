@@ -56,12 +56,12 @@ namespace Megastructures
         }
         static void Unlock() { InputLockManager.RemoveControlLock("MegastructuresWindow"); }
 
-        static string Mark(bool ok) { return ok ? "<color=#8fe08f>OK</color>  " : "<color=#ffb060>Need</color>  "; }
         /// <summary>A requirement: ticked against the ship if there is one, otherwise just listed.</summary>
         void Need(bool ok, string what, string got)
         {
-            if (load == null || load.parts == 0) Line("-  " + what);
-            else Line(Mark(ok) + what + (got == "" ? "" : " <color=#b0b0b0>(" + got + ")</color>"));
+            if (load == null || load.parts == 0) { Line("•  " + what); return; }
+            Row(what, ok ? "OK" : "Need", ok ? Leaf : Rust);
+            if (got != "") Note(got);
         }
 
         static int JobFor(int step) { return step <= 0 ? 0 : step == 1 ? 1 : step == 2 ? 2 : step <= 4 ? 4 : 5; }
@@ -76,19 +76,24 @@ namespace Megastructures
             {
                 Stage s = Stage.All[M.stage];
                 Head("Contract " + (M.stage + 1) + ": " + s.title);
-                if (!M.Working(M.stage)) Line("Not accepted yet. Look in Mission Control.");
-                foreach (string g in s.goals) Line("-  " + Goals.Title(g));
+                if (!M.Working(M.stage)) Note("Not accepted yet. Look in Mission Control.");
+                foreach (string g in s.goals) Line("•  " + Goals.Title(g));
             }
 
-            Head("What are you building for?");
+            Head("Ship check: what is it for?", Leaf);
             for (int row = 0; row < 2; row++)
             {
                 GUILayout.BeginHorizontal();
                 for (int i = row * 3; i < row * 3 + 3; i++)
-                    if (GUILayout.Button(i == job ? "<b><color=#ffc84a>" + Jobs[i] + "</color></b>" : Jobs[i])) { int pick = i; Do("Choosing", () => job = pick); }
+                    if (GUILayout.Button(i == job ? "<b><color=#8fe08f>" + Jobs[i] + "</color></b>" : Jobs[i])) { int pick = i; Do("Choosing", () => job = pick); }
                 GUILayout.EndHorizontal();
             }
-            if (load != null) Line(load.parts == 0 ? "No ship yet. Add a part and this will check it as you build." : "This ship: " + load.mass.ToString("F1") + " t, " + load.seats + " seat" + (load.seats == 1 ? "" : "s"));
+            Divider();
+            if (load != null)
+            {
+                if (load.parts == 0) Note("No ship yet. Add a part and this checks it as you build.");
+                else Row("This ship", load.mass.ToString("F1") + " t, " + load.seats + " seat" + (load.seats == 1 ? "" : "s"));
+            }
             Load l = load ?? new Load();
             switch (job)
             {
@@ -118,12 +123,12 @@ namespace Megastructures
             {
                 if (s.TrackDone) continue;
                 any = true;
-                Line("<b>" + s.name + ", " + s.body + "</b>");
+                Divider(); Row(s.name, s.body, Amber);
                 Share(l, Cfg.CoreTonnes - s.core, Cfg.PowerTonnes - s.power, Cfg.RailTonnes - s.track);
             }
             if (!any)
             {
-                Line(M.sites.Count == 0 ? "<b>A new station</b> (choose a site first)" : "<b>A new station</b> (yours have all their parts)");
+                Divider(); Row("A new station", M.sites.Count == 0 ? "choose a site first" : "yours are all built", Amber);
                 Share(l, Cfg.CoreTonnes, Cfg.PowerTonnes, Cfg.RailTonnes);
             }
             Line("Land within 2.5 km of the site. From Kerbin to the Mun's surface takes about 5,200 m/s.");
@@ -137,7 +142,7 @@ namespace Megastructures
             double[] need = { core, power, track };
             for (int i = 0; i < 3; i++)
             {
-                if (need[i] < 0.01) { Line("<color=#8fe08f>Built</color>  " + names[i]); continue; }
+                if (need[i] < 0.01) { Row(names[i], "Built", Leaf); continue; }
                 double give = Math.Min(left, need[i]); left -= give;
                 Need(give >= need[i] - 0.01, names[i] + ": " + need[i].ToString("F1") + " t", "this trip brings " + give.ToString("F1"));
             }

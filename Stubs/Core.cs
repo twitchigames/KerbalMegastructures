@@ -7,6 +7,7 @@ namespace UnityEngine {
  public struct Quaternion { public static Quaternion FromToRotation(Vector3 a,Vector3 b){return default(Quaternion);} public static Quaternion identity{get{return default(Quaternion);}} public static Quaternion LookRotation(Vector3 f,Vector3 u){return default(Quaternion);} public static Quaternion AngleAxis(float a,Vector3 v){return default(Quaternion);} public static Quaternion Inverse(Quaternion q){return q;} public static Quaternion operator*(Quaternion a,Quaternion b){return a;} }
  public struct Color { public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} }
  public struct Vector2{ public float x,y; }
+ public class RectOffset{ public RectOffset(int a,int b,int c,int d){} }
  public struct Rect { public float x{get{return 0;}set{}} public float y{get{return 0;}} public float xMax{get{return 9;}} public Rect(float a,float b,float c,float d){} public float height{get{return 0;}set{}} }
  public struct Bounds { public Vector3 center{get{return default(Vector3);}} public Vector3 extents{get{return default(Vector3);}} }
  public class Object { public string name{get{return null;}set{}} public static void Destroy(Object o){} public static bool operator==(Object a,Object b){return false;} public static bool operator!=(Object a,Object b){return false;} public override bool Equals(object o){return false;} public override int GetHashCode(){return 0;} }
