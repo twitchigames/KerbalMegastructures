@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.5 - 2026-12-22
+- The mapping beam on the map is now a fixed, flat triangle: its top at the ship, and its bottom corners on the ground at the north and south edges of the strip being mapped. It is attached to the planet's map model, so it no longer turns to face the camera or lags behind when you move the view.
+
 ## 0.3.4 - 2026-12-22
 - The orbital map in the window now fills the window's width, with crisp squares and no empty gap above it. For elevator bases it shows a zoomed strip 12° either side of the equator, where the bases can go, instead of the whole world with the equator as a thin line.
 

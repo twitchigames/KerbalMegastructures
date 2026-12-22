@@ -15,7 +15,7 @@ namespace Megastructures
         public float busyUntil;              // lit up while finding something new
         public double strip = 8000;          // metres either side of the track it is seeing
         Transform dish; Quaternion rest; float turn;
-        LineRenderer sweep, fan, cone; Material mat;
+        LineRenderer sweep, fan; Material mat;
         bool broken;
 
         public static MegaSurveyScanner On(Vessel v)
@@ -70,7 +70,7 @@ namespace Megastructures
         {
             if (sweep != null) Destroy(sweep.gameObject);
             if (fan != null) Destroy(fan.gameObject);
-            if (cone != null) Destroy(cone.gameObject);
+            if (beam != null) Destroy(beam);
         }
 
         /// <summary>A steady draw of electric charge while it is working, scaled by time warp like any other part.</summary>
@@ -92,18 +92,36 @@ namespace Megastructures
             catch (Exception e) { broken = true; Debug.LogException(e); OnDestroy(); }
         }
 
+        GameObject beam; Mesh beamMesh; CelestialBody beamOn;
+
+        /// <summary>
+        /// On the map: a flat see-through triangle from the ship down to the north and south edges of the strip being
+        /// mapped. It hangs off the planet's map model, so it does not swing or lag when the camera moves.
+        /// </summary>
         void Cone(Vessel v)
         {
-            if (cone == null)
-            {
-                cone = Make("MegaMapCone", 2); cone.gameObject.layer = 10;       // scaled space, where the map is drawn
-                cone.startColor = new Color(0.35f, 0.8f, 1f, 0.05f); cone.endColor = new Color(0.35f, 0.8f, 1f, 0.3f);
-            }
             CelestialBody b = v.mainBody;
-            float unit = Visuals.Unit(b);
-            Vector3d ground = b.GetWorldSurfacePosition(v.latitude, v.longitude, Phys.Terrain(b, v.latitude, v.longitude));
-            cone.widthMultiplier = 1; cone.startWidth = (float)(strip * 0.04 * unit); cone.endWidth = (float)(strip * 2 * unit);
-            cone.SetPosition(0, Visuals.Scaled(Phys.Pos(v))); cone.SetPosition(1, Visuals.Scaled(ground));
+            if (b.scaledBody == null) return;
+            if (beam == null || beamOn != b)
+            {
+                if (beam != null) Destroy(beam);
+                beam = new GameObject("MegaMapBeam"); beam.layer = 10; beamOn = b;      // scaled space, where the map is drawn
+                beam.transform.SetParent(b.scaledBody.transform);
+                beam.transform.localPosition = new Vector3(0, 0, 0); beam.transform.localRotation = Quaternion.identity; beam.transform.localScale = new Vector3(1, 1, 1);
+                beamMesh = new Mesh();
+                beam.AddComponent<MeshFilter>().sharedMesh = beamMesh;
+                if (mat == null) mat = new Material(Visuals.LineShader());
+                beam.AddComponent<MeshRenderer>().material = mat;
+                Color top = new Color(0.35f, 0.8f, 1f, 0.1f), foot = new Color(0.35f, 0.8f, 1f, 0.32f);
+                beamMesh.vertices = new Vector3[3];
+                beamMesh.colors = new[] { top, foot, foot };
+                beamMesh.triangles = new[] { 0, 1, 2, 0, 2, 1 };       // both sides
+            }
+            double edge = strip / b.Radius * 180 / Math.PI;
+            Transform t = b.scaledBody.transform;
+            Func<double, Vector3> ground = dl => { double la = Math.Max(-89.9, Math.Min(89.9, v.latitude + dl)); return t.InverseTransformPoint(Visuals.Scaled(b.GetWorldSurfacePosition(la, v.longitude, Phys.Terrain(b, la, v.longitude)))); };
+            beamMesh.vertices = new[] { t.InverseTransformPoint(Visuals.Scaled(Phys.Pos(v))), ground(edge), ground(-edge) };
+            beamMesh.RecalculateBounds();
         }
 
         void Draw()
@@ -112,7 +130,7 @@ namespace Megastructures
             bool active = on && v != null && v == FlightGlobals.ActiveVessel, map = (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
             bool mapping = active && status.StartsWith("Mapping");
             // From orbit: nothing in the flight view, and on the map one see-through cone down to the strip being mapped.
-            if (cone != null) cone.gameObject.SetActive(mapping && map);
+            if (beam != null) beam.SetActive(mapping && map);
             if (mapping && map) Cone(v);
             bool show = active && !map && status.StartsWith("Scanning");
             if (on && dish != null && status != "No power")
