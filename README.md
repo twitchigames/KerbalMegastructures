@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.14
+For Kerbal Space Program 1.12. Current version: 0.3.15
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -56,7 +56,7 @@ A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
 ## Space elevator
 ![An elevator base: the anchor pad, the climber garage with its roof open, power plant and crew quarters](docs/elevator.png)
 
-1. **Choose a base.** On Kerbin the western annex, the flattest spot 150 to 330 km west of the Space Center towards the mountains, is known from the start. It's far enough that the parts have to be flown there. For more choice, map the equator from orbit with the survey scanner (an equatorial orbit 75 to 450 km up covers it in one go), then press **Find base sites**. It marks up to three flat, dry spots on the mapped equator. Other worlds need their equator mapped first. Or land where you want it, within 2° of the equator, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
+1. **Choose a base.** On Kerbin the western annex, the flattest spot 150 to 330 km west of the Space Center towards the mountains, is known from the start. It's far enough that the parts have to be flown there. For more choice, map the equator from orbit with the survey scanner (an equatorial orbit 75 to 450 km up covers it in one go), then press **Find base sites**. It marks up to three flat, dry spots on the mapped equator. Other worlds need their equator mapped first. Or land where you want it, within 2° of the equator and at least 150 km from the Space Center, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
 2. **Build.** Bring station parts in canisters and unload them inside the circle, as for a launch station: 8 t for the cable anchor, 6 t for the climber garage, 6 t for the power plant.
 3. **Munar cable.** The counterweight carries the cable down, and it needs 10 t wound on first. Only a launch station on the Mun can make it.
    - An open station spins 5 t every six hours, and stores up to 20 t. The station panel shows how much is in store.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.15 - 2026-12-22
+- On Kerbin, elevator bases must be at least 150 km from the Space Center. The rule covers the "Put the base where this ship is" button (hidden near the Space Center, with a note saying why), the sites found from orbital maps, and choosing a site. Change the distance with the new elevatorBaseMinKmFromSpaceCenter setting.
+- A base already chosen closer than that is kept.
+
 ## 0.3.14 - 2026-12-22
 - The cable cask has a real size 1 docking port built into its top, so it docks with any Clamp-O-Tron without an extra part. It can't be staged, and it is blocked if something is attached to the top in the VAB, like a stock port. A claw still works too.
 

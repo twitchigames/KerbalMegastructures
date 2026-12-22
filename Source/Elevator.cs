@@ -230,7 +230,7 @@ namespace Megastructures
             {
                 for (double la = -0.8; la <= 0.81; la += 0.4)
                 {
-                    if (!Mapping.Mapped(b, la, lo)) continue;           // only ground mapped from orbit; the western annex is known already
+                    if (!Mapping.Mapped(b, la, lo) || SpotProblem(b, la, lo) != null) continue;      // only mapped ground, and not on the Space Center's doorstep
                     double r = Rough(b, la, lo);
                     if (r >= 0) spots.Add(new[] { la, (double)lo, r });
                 }
@@ -265,7 +265,8 @@ namespace Megastructures
             yield return 1.0;
         }
 
-        public const double KscLat = -0.0972, KscLon = -74.5577, AnnexNear = 150000, AnnexFar = 330000;
+        public const double KscLat = -0.0972, KscLon = -74.5577, AnnexFar = 330000;
+        static double AnnexNear { get { return Math.Max(150000, Cfg.BaseFromKsc); } }
         public const string Annex = "Western annex";
 
         static ElevatorBase Make(CelestialBody b, string name, double lat, double lon) { return new ElevatorBase { name = name, body = b.bodyName, lat = lat, lon = lon }; }
@@ -277,6 +278,21 @@ namespace Megastructures
             double r = Survey.Spread(b, lat, lon, 150);
             if (b.ocean) for (int i = 0; i < 4; i++) { double la, ln; ShotMath.Walk(lat, lon, i * 90, 600 / b.Radius, out la, out ln); if (Phys.RawTerrain(b, la, ln) < 3) return -1; }
             return r + Math.Abs(lat) * 2;
+        }
+
+        /// <summary>
+        /// Null if a base may go here, otherwise why not. On the home world it must be well away from the Space
+        /// Center, so its parts have to be flown out and not just driven across the grass.
+        /// </summary>
+        public static string SpotProblem(CelestialBody b, double lat, double lon)
+        {
+            if (Math.Abs(lat) > Phys.ElevatorMaxLat) return "Too far from the equator: " + Math.Abs(lat).ToString("F1") + "°, limit " + Phys.ElevatorMaxLat + "°.";
+            if (b.isHomeWorld)
+            {
+                double d = Phys.GroundDistance(b, lat, lon, KscLat, KscLon);
+                if (d < Cfg.BaseFromKsc) return "Too close to the Space Center: " + Phys.Km(d) + ". Bases go at least " + Phys.Km(Cfg.BaseFromKsc) + " away.";
+            }
+            return null;
         }
 
         /// <summary>Another base too close: elevators need 5° of longitude between them, one cable each.</summary>

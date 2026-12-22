@@ -80,7 +80,9 @@ namespace Megastructures
                 if (c.name == Elevators.Annex) Note(Phys.Km(Phys.GroundDistance(b, c.lat, c.lon, Elevators.KscLat, Elevators.KscLon)) + " west of the Space Center, out towards the mountains. Known without mapping; the parts will need flying there.");
                 if (GUILayout.Button("Build the elevator base here")) Do("Choosing", () => ChooseBase(c));
             }
-            if (v != null && v.mainBody == b && v.LandedOrSplashed && Math.Abs(v.latitude) <= Phys.ElevatorMaxLat && GUILayout.Button("Put the base where this ship is"))
+            string here = v != null && v.mainBody == b && v.LandedOrSplashed ? Elevators.SpotProblem(b, v.latitude, v.longitude) : "";
+            if (here != null && here != "") Note("A base can't go where this ship is. " + here);
+            if (here == null && GUILayout.Button("Put the base where this ship is"))
                 Do("Choosing", () =>
                 {
                     int n = 1; string name;
@@ -91,6 +93,8 @@ namespace Megastructures
 
         void ChooseBase(ElevatorBase c)
         {
+            string problem = c.name == Elevators.Annex ? null : Elevators.SpotProblem(c.Body, c.lat, c.lon);
+            if (problem != null) { Say(problem); return; }
             ElevatorBase near = Elevators.Neighbour(c);
             if (near != null) { Say("Too close to " + near.name + ". Elevators need 5° of longitude between them."); return; }
             M.bases.Add(c); M.baseCandidates.RemoveAll(x => x.body == c.body); MegaScenario.Count("elevSitesChosen");

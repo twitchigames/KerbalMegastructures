@@ -215,6 +215,9 @@ static class T {
   var cw=Ship(K,0,-60,30,Phys.CounterPart); cw.Landed=false; cw.O=new Orbit(.5,.001,sync,0,0,0,0,K);
   FlightGlobals.A=cw; Is("counterweight counts as stationary",Phys.IsStationary(cw)); MegaScenario.Count("heavyThrowsAway"); tick(); Is("not done until a base is chosen",done()==3);
   var eb=bc[0]; ucall("ChooseBase",new object[]{eb}); Is("base chosen, other candidates cleared",m.bases.Count==1&&m.bases[0]==eb&&m.baseCandidates.Count==0);
+  { var ksc=Ship(K,-.1,-74.6,10,null); FlightGlobals.A=ksc; var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); ucall("BaseSurveyPanel",new object[]{ksc,K}); Console.SetOut(old); GUILayout.Show=false;
+    Is("no base on the runway",!cap.ToString().Contains("Put the base where this ship is")&&cap.ToString().Contains("Too close to the Space Center")); int nb=m.bases.Count; ucall("ChooseBase",new object[]{new ElevatorBase{name="Runway",body="Kerbin",lat=-.1,lon=-74.6}}); Is("  and choosing one there is refused",m.bases.Count==nb);
+    ksc.longitude=-74.6-20; cap=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(cap); ucall("BaseSurveyPanel",new object[]{ksc,K}); Console.SetOut(old); GUILayout.Show=false; Is("  200 km west is fine",cap.ToString().Contains("Put the base where this ship is")); FlightGlobals.V.Remove(ksc); }
   { var close=new ElevatorBase{name="Near",body="Kerbin",lat=0,lon=eb.lon+2}; ucall("ChooseBase",new object[]{close}); Is("  refuses a second base 2° away",m.bases.Count==1); }
   tick(); Is("feasibility done, counterweight unlocked",done()==4&&ResearchAndDevelopment.Exp.Contains(Phys.CounterPart));
   t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("base waypoint placed",FinePrint.WaypointManager.On.Exists(x=>x==eb.name+" elevator base"));
