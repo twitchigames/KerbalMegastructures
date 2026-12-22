@@ -202,7 +202,15 @@ namespace Megastructures
             }
             else if (phase == Phase.Moving)
             {
-                bool there = MegaMath.Climb(ref r, ref speed, stop, Cfg.ClimbSpeed, Cfg.ClimbAccel, dt);
+                // In the air the climber keeps below the speed of sound, braking on the way down so it enters at that speed.
+                // Near the edge of the air the step is cut into one-second pieces, so the limit is followed closely at any warp.
+                bool there = false;
+                for (double left = dt; left > 1e-9 && !there; )
+                {
+                    double chunk = NearAir() ? Math.Min(left, 1.0) : left;
+                    there = MegaMath.Climb(ref r, ref speed, stop, Top(), Cfg.ClimbAccel, chunk);
+                    left -= chunk;
+                }
                 Warp();
                 double h = r - site.DeckRadius;
                 DoorsOpen = h < 400 ? 1 : Math.Max(0, DoorsOpen - dt / DoorSeconds);       // shut behind it, open again to arrive
@@ -229,6 +237,18 @@ namespace Megastructures
             else if (phase == Phase.Arrived) DoorsOpen = Math.Max(0, DoorsOpen - dt / DoorSeconds);
             Phys.Move(v, Where(), Velocity());
             Turn(v);
+        }
+
+        double AirTop { get { return B.atmosphere ? B.Radius + B.atmosphereDepth : 0; } }
+        bool NearAir() { return B.atmosphere && r < AirTop + 150000 && (r <= AirTop || stop < r); }
+
+        /// <summary>Top speed here: slow in the air, and coming down, slow enough to be at that speed by the edge of it.</summary>
+        double Top()
+        {
+            if (!B.atmosphere) return Cfg.ClimbSpeed;
+            if (r <= AirTop + 1) return Math.Min(Cfg.ClimbSpeed, Cfg.AirSpeed);
+            if (stop < r) return Math.Min(Cfg.ClimbSpeed, Math.Sqrt(Cfg.AirSpeed * Cfg.AirSpeed + 2 * Cfg.ClimbAccel * (r - AirTop)));
+            return Cfg.ClimbSpeed;
         }
 
         /// <summary>Seconds of game time until the climber stops.</summary>

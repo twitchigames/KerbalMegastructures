@@ -268,20 +268,21 @@ static class T {
   { var bo=K.GetWorldSurfacePosition(eb.lat,eb.lon,eb.Floor); var bu=Phys.Norm(Phys.Sub(bo,K.C)); var keep=r.transform.position; r.transform.position=bo+bu*40; Call(es,"LateUpdate");
     var cl=(GameObject)typeof(ElevatorStation).GetField("climber",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(es); Near("  climber drawn under the ship where KSP draws it",Vector3d.Dot(Phys.Sub(cl.transform.position,bo),bu),40+eride.Bottom+.15,.05); r.transform.position=keep; }
   press("GO UP"); Is("roof opens first",eride.phase==ElevatorRide.Phase.Doors);
-  double maxV=0,stepT=0; bool eased=false; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
-  while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); Call(es,"LateUpdate");
+  double maxV=0,stepT=0,airUp=0; bool eased=false; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
+  while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); if(eride.r<K.Radius+K.atmosphereDepth) airUp=Math.Max(airUp,eride.speed); Call(es,"LateUpdate");
     if(!warned&&eride.r-K.Radius>500000){ warned=true; TimeWarp.CurrentRate=1000; TimeWarp.CurrentRateIndex=5; Call(eride,"FixedUpdate"); Is("  time warp held to 100x",TimeWarp.Asked==4); TimeWarp.Asked=-1; }
     if(warned&&eride.speed>0){ double slft=eride.stop-eride.r; if(slft<80000&&slft>60000&&!eased){ eased=true; int ix=TimeWarp.CurrentRateIndex; Is("  eases down near the stop, not straight to normal: "+TimeWarp.CurrentRate+"x with "+(slft/1000).ToString("F0")+" km to go",TimeWarp.CurrentRate>1&&TimeWarp.CurrentRate<100); } } }
   Call(es,"LateUpdate");
   Console.WriteLine("     climb took "+(stepT/60).ToString("F0")+" min of game time, top speed "+maxV.ToString("F0")+" m/s; sounds: "+string.Join(", ",AudioSource.Log.ToArray()));
   Is("  warp dropped before arriving",TimeWarp.Asked==0);
  TimeWarp.CurrentRate=1; TimeWarp.CurrentRateIndex=0;
-  Near("  about 51 minutes",stepT/60,MegaMath.ClimbTime(sync-eb.DeckRadius,Cfg.ClimbSpeed,Cfg.ClimbAccel)/60,1); Near("  never faster than the top speed",maxV,Cfg.ClimbSpeed,1e-6);
+  Is("  about 55 minutes, slower through the air: "+(stepT/60).ToString("F0"),stepT/60>MegaMath.ClimbTime(sync-eb.DeckRadius,Cfg.ClimbSpeed,Cfg.ClimbAccel)/60&&stepT/60<62); Is("  below the speed of sound in the air going up: "+airUp.ToString("F0")+" m/s",airUp<=Cfg.AirSpeed+1); Near("  never faster than the top speed",maxV,Cfg.ClimbSpeed,1e-6);
   Near("  arrives 300 m from the counterweight",Phys.Sub(r.O.getPositionAtUT(0),cw.O.getPositionAtUT(0)).magnitude,300,1); Is("  counted",m.Stat("elevatorRidesUp")>=1&&m.Stat("elevatorUp")>=20);
   Is("  klaxon, roof, hum, clank",string.Join(",",AudioSource.Log.ToArray()).StartsWith("play klaxon,play doors,play climber")&&AudioSource.Log.Contains("stop klaxon")&&AudioSource.Log[AudioSource.Log.Count-1]=="play release");
   r.transform.position=K.GetWorldSurfacePosition(eb.lat,eb.lon,sync-K.Radius-300); r.O=new Orbit(.1,0,sync,0,0,0,0,K); Is("at the top",Phys.AtElevatorTop(r,eb));
   press("Board the climber"); eride=r.GetComponent<ElevatorRide>(); Is("boarded for the eride down",eride!=null&&eride.down&&eride.phase==ElevatorRide.Phase.Parked); press("GO DOWN");
-  guard=0; while(eride.phase!=ElevatorRide.Phase.Arrived&&guard++<100000){ Planetarium.UT+=7; Call(eride,"FixedUpdate"); }
+  guard=0; double airDown=0,edge=0; while(eride.phase!=ElevatorRide.Phase.Arrived&&guard++<100000){ Planetarium.UT+=7; Call(eride,"FixedUpdate"); if(eride.r<K.Radius+K.atmosphereDepth){ airDown=Math.Max(airDown,-eride.speed); if(edge==0) edge=-eride.speed; } }
+  Is("  coming down, it reaches the air at "+edge.ToString("F0")+" m/s and stays below "+Cfg.AirSpeed+" m/s in it",airDown<=Cfg.AirSpeed+6);
   Is("ground floor reached, gently",eride.phase==ElevatorRide.Phase.Arrived&&Math.Abs(eride.r-eb.DeckRadius)<1e-3&&eride.speed==0&&m.Stat("elevatorRidesDown")>=1);
   press("Unload"); Is("set down beside the garage",r.GetComponent<ElevatorRide>()==null&&r.GetComponent<TetherBrake>()!=null);
   tick(); Is("elevator contract done",done()==7);

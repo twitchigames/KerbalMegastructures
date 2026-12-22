@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.22 - 2026-12-22
+- The climber now stays below the speed of sound inside an atmosphere, at 250 m/s (the new climbSpeedInAir setting).
+  - Coming down, it brakes on the way so it enters the air at that speed.
+  - Going up, it holds that speed until it leaves the air, then speeds up to 1 km/s.
+  - This should stop the screen flashing on the way down. It came from KSP's re-entry glow flickering on and off around a ship moving at Mach 3 through the air.
+  - A full climb at Kerbin now takes about 54 minutes of game time instead of 51.
+
 ## 0.3.21 - 2026-12-22
 - Time warp on the climb now eases down near the stop instead of dropping to normal 90 seconds of game time out. It always allows the highest rate that leaves about six real seconds of ride, so it steps down through 100×, 50×, 10× and 5×, and only reaches normal speed in the last few seconds. This also works with physics warp low down.
 
