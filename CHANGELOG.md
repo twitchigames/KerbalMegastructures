@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.14 - 2026-12-22
+- The cable cask has a real size 1 docking port built into its top, so it docks with any Clamp-O-Tron without an extra part. It can't be staged, and it is blocked if something is attached to the top in the VAB, like a stock port. A claw still works too.
+
 ## 0.3.13 - 2026-12-22
 - The cable cask no longer has a plate on top that looked like a docking port but wasn't one. Its top is now a plain cap with a size-1 attach point: put a stock Clamp-O-Tron on it in the VAB to dock with it, or grab it with a claw.
 

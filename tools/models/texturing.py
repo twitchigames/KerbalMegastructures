@@ -157,7 +157,7 @@ def build(b,S,ground=None,reach=2.5,seed=1):
         g=pad(ht); gy,gx=np.gradient(g); k=.55; n=np.stack([-gx*k,gy*k,np.ones_like(g)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True)
         s=np.s_[max(0,Y0):Y0+h+4,max(0,X0):X0+w+4]; alb[s][...,:3]=pad(a); alb[s][...,3]=pad(gl)*255; nm[s]=n; em[s]=pad(e)
     return dict(V=V,N=N,U=U,T=T,B=Bt,tri=tri,alb=alb,nm=nm,em=em,S=S,dens=dens,grp=np.array(grp))
-def save(name,m,folder,cols,moving=None):   # moving: {group: (name, pivot)}
+def save(name,m,folder,cols,moving=None,empties=()):   # moving: {group: (name, pivot)}. empties: [(name, position, wxyz rotation)], e.g. a docking node
     p=G+folder+'/'; Image.fromarray(m['alb'].clip(0,255).astype('uint8'),'RGBA').save(p+name+'_d.png'); Image.fromarray(((m['nm']*.5+.5)*255).round().astype('uint8')).save(p+name+'_NRM.png'); e=m['em'].clip(0,255).astype('uint8'); Image.fromarray(e).resize((m['S']//2,)*2,Image.BOX).save(p+name+'_e.png')
     def obj(n):
         o=M.MuObject(n); t=M.MuTransform(); t.name=n; t.localPosition=(0,0,0); t.localRotation=(1,0,0,0); t.localScale=(1,1,1); o.transform=t; g=M.MuTagLayer(); g.tag='Untagged'; g.layer=0; o.tag_and_layer=g; return o
@@ -165,6 +165,7 @@ def save(name,m,folder,cols,moving=None):   # moving: {group: (name, pivot)}
     for g,(n,piv) in {0:('body',(0,0,0)),**(moving or {})}.items():
         k=np.where(m['grp']==g)[0]; new=-np.ones(len(m['V']),int); new[k]=np.arange(len(k)); tr=m['tri'][m['grp'][m['tri'][:,0]]==g]; vis=obj(n); vis.transform.localPosition=tuple(map(float,piv)); q=M.MuMesh(); q.verts=L(m['V'][k]-np.array(piv)); q.normals=L(m['N'][k]); q.uvs=L(m['U'][k]); q.uv2s=[]; q.tangents=L(np.concatenate([m['T'][k],w[k][:,None]],1)); q.submeshes=[[tuple(int(new[i]) for i in t) for t in tr]]
         assert len(q.verts)<65000; vis.shared_mesh=q; r=M.MuRenderer(); r.materials=[0]; vis.renderer=r; root.children.append(vis)
+    for n,pos,rot in empties: e=obj(n); e.transform.localPosition=tuple(map(float,pos)); e.transform.localRotation=tuple(map(float,rot)); root.children.append(e)
     for i,(rad,z0,z1,*cx) in enumerate(cols):
         cx=cx[0] if cx else 0; c=obj('collider%d'%i); n=16; v=[(cx+rad*math.cos(2*math.pi*j/n),rad*math.sin(2*math.pi*j/n),z) for z in(z0,z1) for j in range(n)]; t=[]
         for j in range(n): k=(j+1)%n; t+=[(j,k,n+k),(j,n+k,n+j)]

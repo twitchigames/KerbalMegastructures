@@ -36,7 +36,7 @@ def can(r,h,seed=0):
     b.disc(r,-e+.3,'grey',True,24,r*.97); b.disc(r,e-.3,'grey',False,24,r*.97); b.side(r*.985,r*.985,-.09,.09,'orange')
     for a in ring(4,math.pi/4): b.box((r*.985,0,0),(r*.09,r*.2,h-.6),'dark',a)
     for a in ring(4): b.box((r*.98,0,0),(r*.08,r*.55,h*.42),'grey',a); b.box((r*1.02,0,h*.1),(r*.03,r*.3,.05),'metal',a)
-    return b,[(r,-e,e)]
+    return b,[(r,-e,e+.16)]
 def skirt(b,x,y,w,l): b.box((x,y,-.5),(w,l,1.6),'concrete',top='concrete',skip='-z')   # footings go underneath
 def core():
     b=B(); skirt(b,0,0,24,20); b.drum(6.2,6.0,.3,1,'grey',caps=0,n=32); b.side(6,6,1,4.4,'window',32); b.side(6.2,6.2,4.4,4.8,'orange',32); b.disc(6.2,4.4,'grey',False,32,6); b.dome(6.2,4.8,2.6,'white',32); b.drum(1.6,1.5,7.1,7.9,'grey','dark',n=16,caps=1); b.torus(1.5,.09,7.9,'glow',24)
@@ -178,9 +178,14 @@ def climber():   # deck top at z = 0; the towers at x = +-8 grip the two ribbons
         for x in(-6.4,-2,2,6.4): b.tube((x,y,0),(x,y,1.1),.05,'metal',6)
     for s in(-1,1): b.tube((-6,s*4,-.9),(6,-s*4,-.9),.12,'grey',8)
     return b
-def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, a plain top for a stock docking port
+def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top
     r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'white',28)
     for z in(-.62,.02,.66): b.side(r*1.006,r*1.006,z-.2,z+.2,'cable',28); b.side(r*1.012,r*1.012,z-.24,z-.2,'grey',28); b.side(r*1.012,r*1.012,z+.2,z+.24,'grey',28)
     b.side(r*1.01,r*1.01,-.98,-.9,'hazard',28); b.drum(r,r*.96,e-.1,e,'metal','grey',caps=1)
+    # the docking port: a squat grey collar, a raised outer lip, a dark well and a bright contact ring, in the stock Clamp-O-Tron's proportions
+    t=e+.16; b.drum(.6,.6,e,t-.04,'grey','grey',n=32,caps=0); b.drum(.6,.57,t-.04,t,'metal','metal',n=32,caps=0); b.disc(.57,t,'metal',True,32,.44)
+    b.side(.44,.44,t,t-.06,'dark',32); b.disc(.44,t-.06,'dark',True,32,.2); b.drum(.2,.18,t-.06,t-.02,'grey','grey',n=20,caps=1); b.torus(.5,.022,t+.005,'glow',40,6)
+    for a in ring(3,math.pi/6): b.box((.52*math.cos(a),.52*math.sin(a),t+.01),(.1,.06,.04),'hazard',a)
+    for a in ring(8): b.box((.61*math.cos(a),.61*math.sin(a),e+.06),(.04,.08,.1),'dark',a)
     for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
     return b,[(r,-e,e)]
