@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.13 - 2026-12-22
+- The cable cask no longer has a plate on top that looked like a docking port but wasn't one. Its top is now a plain cap with a size-1 attach point: put a stock Clamp-O-Tron on it in the VAB to dock with it, or grab it with a claw.
+
 ## 0.3.12 - 2026-12-22
 - The Space Center annex is now the **western annex**: the flattest dry ground 150 to 330 km west of the Space Center, out towards the mountains, picked near 220 km where possible. It is still known without mapping, but the station parts now have to be flown there instead of driven across the grass.
 - If you already chose the old annex, its base stays where it is. To use the new one, remove that base (the shortcut button in sandbox, or with testMode on) and search again.

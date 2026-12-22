@@ -178,9 +178,9 @@ def climber():   # deck top at z = 0; the towers at x = +-8 grip the two ribbons
         for x in(-6.4,-2,2,6.4): b.tube((x,y,0),(x,y,1.1),.05,'metal',6)
     for s in(-1,1): b.tube((-6,s*4,-.9),(6,-s*4,-.9),.12,'grey',8)
     return b
-def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, a grab plate on top
+def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, a plain top for a stock docking port
     r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'white',28)
     for z in(-.62,.02,.66): b.side(r*1.006,r*1.006,z-.2,z+.2,'cable',28); b.side(r*1.012,r*1.012,z-.24,z-.2,'grey',28); b.side(r*1.012,r*1.012,z+.2,z+.24,'grey',28)
-    b.side(r*1.01,r*1.01,-.98,-.9,'hazard',28); b.drum(r,r*.92,e-.1,e,'metal','grey',caps=0); b.disc(r*.92,e,'grey',True,28,r*.55); b.drum(r*.55,r*.55,e,e+.12,'metal','dark',caps=1)
+    b.side(r*1.01,r*1.01,-.98,-.9,'hazard',28); b.drum(r,r*.96,e-.1,e,'metal','grey',caps=1)
     for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
-    return b,[(r,-e,e+.12)]
+    return b,[(r,-e,e)]

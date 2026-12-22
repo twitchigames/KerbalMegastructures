@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.12
+For Kerbal Space Program 1.12. Current version: 0.3.13
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -62,7 +62,7 @@ A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
    - An open station spins 5 t every six hours, and stores up to 20 t. The station panel shows how much is in store.
    - Land a ship carrying cable casks (Utility tab, 2 t each) inside the station's circle, or load it onto the sled, then press **Load cable into the casks**.
    - On the sled, **Set for an orbit of Kerbin, to catch later** picks the speed that leaves the casks in an orbit with its low point about 100 km up. From the Mun's far side that is roughly 100 km by 12,500 km. No burn is needed.
-   - Catch the casks in Kerbin orbit before their orbit brings them back to the Mun. Use the counterweight itself, with a docking port on top of the casks or a claw, or catch them with another ship and dock it to the counterweight. Then press **Wind cable onto the counterweight**.
+   - Catch the casks in Kerbin orbit before their orbit brings them back to the Mun. Use the counterweight itself, with a stock docking port you put on top of each cask in the VAB, or a claw, or catch them with another ship and dock it to the counterweight. Then press **Wind cable onto the counterweight**.
 4. **Place the counterweight.** Fly a counterweight to stationary orbit (2,863 km up at Kerbin) and into the slot above the base: within 1° of longitude and 1% of the altitude, near circular and equatorial. The slot is a box on the map and a ring in flight. The window shows how far off you are and which way you are drifting. Sitting a little low drifts you east, a little high drifts you west. With the cable wound on, press **LOWER THE CABLE**. It takes 20 minutes of game time to come down, and time warp is fine.
 5. **Crew.** Fly two climber operators there as passengers and commission the base. In career they come with the contract; more can be hired at the Space Center.
 6. **Ride up.** Land within 2.5 km, press **Load into the climber**, pick where to stop, and press **GO UP**. The roof opens, the klaxon sounds, and the climber speeds up to 1 km/s. The whole way to stationary orbit takes about 51 minutes of game time. Time warp up to 100× is allowed, and it drops back to normal before you arrive. You can change the stop on the way, or press **LET GO NOW** at any moment. The window shows the orbit you would get.
