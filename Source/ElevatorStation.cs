@@ -42,6 +42,7 @@ namespace Megastructures
         void Clear()
         {
             if (root != null) Destroy(root);
+            if (climber != null) Destroy(climber);
             foreach (LineRenderer l in ribbons) if (l != null) Destroy(l.gameObject);
             ribbons[0] = ribbons[1] = null;
             sounds.Stop();
@@ -92,7 +93,13 @@ namespace Megastructures
             Piece("power", s.PowerDone, 0, 0, -46, 40, 26);
             Piece("crew", s.crewed, 0, 0, 42, 26, 18);
             if (s.GarageDone && roofA == null) Roof();
-            if (s.GarageDone && climber == null) climber = Put("climber", 0, DeckHeight, 0);
+            if (s.GarageDone && climber == null)
+            {
+                // Not a child of the base: thousands of kilometres up, a position measured from the ground in single
+                // precision shakes. Placed in the world each frame instead, where the numbers near the camera are small.
+                climber = Model("climber");
+                climber.transform.localScale = new Vector3(1, 1, 1);
+            }
 
             double doors = ride == null ? 0 : ride.DoorsOpen;
             if (roofA != null)
@@ -106,8 +113,9 @@ namespace Megastructures
             {
                 // Under the ship as KSP draws it this frame, not where the climb says it should be: under heavy time warp
                 // the ship moves kilometres each physics step, and the two would drift apart on screen.
-                double h = ride == null ? DeckHeight : Vector3d.Dot(Phys.Sub(ride.transform.position, o), u) + ride.Bottom + 0.15;
-                climber.transform.localPosition = new Vector3(0, (float)h, 0);      // the cable runs straight up the base's own up axis
+                Vector3d at = ride == null ? o + u * DeckHeight : (Vector3d)ride.transform.position + u * (ride.Bottom + 0.15);
+                climber.transform.position = at;
+                climber.transform.rotation = root.transform.rotation;
             }
             Ribbons(s, o, u, n, v);
             Vector3d ship = ride == null ? o : (Vector3d)ride.transform.position;

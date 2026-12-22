@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.19 - 2026-12-22
+- Fixed: the climber shook more and more the higher it went. It was positioned from the base on the ground in single precision, which at thousands of kilometres up is good to only about a quarter of a metre. It is now placed directly in the world under the ship each frame, where the numbers near the camera are small and precise.
+
 ## 0.3.18 - 2026-12-22
 - Fixed: above 50× time warp, the ship appeared to slip off the climber deck. The ship moves kilometres each physics step at that speed, and the climber was drawn where the climb said it should be, not where KSP draws the ship in that frame. The climber now sits under the ship as it is drawn each frame. The ride itself was never off; only the picture was.
 

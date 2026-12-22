@@ -266,7 +266,7 @@ static class T {
   Near("  deck height above the floor",eride.r-K.Radius-eb.Floor,ElevatorStation.DeckHeight,1e-6);
   Call(eride,"FixedUpdate"); Is("  held still: turning with the ground",Phys.Sub(r.O.vel,new Vector3d(0,0,0)).magnitude>0&&OrbitPhysicsManager.held>0);
   { var bo=K.GetWorldSurfacePosition(eb.lat,eb.lon,eb.Floor); var bu=Phys.Norm(Phys.Sub(bo,K.C)); var keep=r.transform.position; r.transform.position=bo+bu*40; Call(es,"LateUpdate");
-    var cl=(GameObject)typeof(ElevatorStation).GetField("climber",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(es); Near("  climber drawn under the ship where KSP draws it",cl.transform.localPosition.y,40+eride.Bottom+.15,.05); r.transform.position=keep; }
+    var cl=(GameObject)typeof(ElevatorStation).GetField("climber",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(es); Near("  climber drawn under the ship where KSP draws it",Vector3d.Dot(Phys.Sub(cl.transform.position,bo),bu),40+eride.Bottom+.15,.05); r.transform.position=keep; }
   press("GO UP"); Is("roof opens first",eride.phase==ElevatorRide.Phase.Doors);
   double maxV=0,stepT=0; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
   while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); Call(es,"LateUpdate");
