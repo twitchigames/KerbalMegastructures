@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.7 - 2026-12-22
+- The flag now has no lettering: just the emblem, centred and larger. The agency logo in Mission Control keeps its name.
+
 ## 0.3.6 - 2026-12-22
 - The Kerbal Megastructures logo is now also a flag, at 512 by 320. Pick it in the flag selector, for the whole game or for a single ship.
 
