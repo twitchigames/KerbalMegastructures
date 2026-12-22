@@ -164,6 +164,7 @@ namespace Megastructures
             try
             {
                 Remove();
+                Stale();
                 shown = key;
                 int i = 0;
                 foreach (RailSite s in want)
@@ -192,6 +193,33 @@ namespace Megastructures
         static string Label(ElevatorBase e) { return M.bases.Contains(e) ? e.name + (e.Open ? " elevator" : " elevator base") : e.name + " (possible elevator base)"; }
 
         static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + (s.Open ? " launch station" : " station site") : s.name + (s.scanned ? " (surveyed)" : " survey line"); }
+
+        /// <summary>
+        /// KSP keeps waypoints in the save. Any of ours left over from an earlier scene, which it put back by itself,
+        /// are found by their names and taken down, so old site markers do not pile up.
+        /// </summary>
+        void Stale()
+        {
+            try
+            {
+                object wm = Late.CallStatic(typeof(WaypointManager), "Instance");
+                System.Collections.IEnumerable all = wm == null ? null : Late.Get(wm, "Waypoints") as System.Collections.IEnumerable;
+                if (all == null) return;
+                List<Waypoint> old = new List<Waypoint>();
+                foreach (object o in all) { Waypoint w = o as Waypoint; if (w != null && Ours(w.name) && !points.Contains(w)) old.Add(w); }
+                foreach (Waypoint w in old) WaypointManager.RemoveWaypoint(w);
+                if (old.Count > 0) Debug.Log("[Megastructures] Took down " + old.Count + " old site markers");
+            }
+            catch (MissingMethodException) { }
+            catch (MissingMemberException) { }
+        }
+
+        static bool Ours(string n)
+        {
+            if (string.IsNullOrEmpty(n)) return false;
+            foreach (string end in new[] { " launch station", " station site", " survey line", " (surveyed)", " elevator base", " (possible elevator base)", " elevator" }) if (n.EndsWith(end)) return true;
+            return false;
+        }
 
         void Remove() { foreach (Waypoint w in points) WaypointManager.RemoveWaypoint(w); points.Clear(); }
         void OnDestroy() { try { Remove(); } catch (Exception e) { Debug.LogException(e); } }

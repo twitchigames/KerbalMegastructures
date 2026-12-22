@@ -19,7 +19,8 @@ namespace Megastructures
             Func<ElevatorBase, double> away = x => Phys.GroundDistance(b, v.latitude, v.longitude, x.lat, x.lon);
             here.Sort((x, y) => away(x).CompareTo(away(y)));
             foreach (ElevatorBase e in here) if (e.Open && Phys.AtElevatorTop(v, e)) TopPanel(v, e);
-            if (here.Count > 0 && (v.LandedOrSplashed || v.altitude < 70000)) BasePanel(v, b, here[0], away(here[0]));
+            // The nearest base, at any height while it is still being built; once it is open, only near the ground where it can be used.
+            if (here.Count > 0 && (!here[0].Open || v.LandedOrSplashed || v.altitude < 70000)) BasePanel(v, b, here[0], away(here[0]));
             return false;
         }
 
@@ -125,12 +126,23 @@ namespace Megastructures
                 Bar("Cable anchor", e.anchor, Cfg.AnchorTonnes, "t");
                 Bar("Climber garage", e.garage, Cfg.GarageTonnes, "t");
                 Bar("Power plant", e.power, Cfg.ElevPowerTonnes, "t");
+                double wound; bool slotted; Counterweights(e, out wound, out slotted);
+                bool cableDone = e.deployed || e.Deploying;
+                Row("Cable wound on a counterweight", cableDone ? "Done" : wound.ToString("F1") + " of " + Cfg.CableTonnes + " t", cableDone || wound >= Cfg.CableTonnes - 0.001 ? Leaf : Text);
+                Row("Counterweight in the slot", cableDone ? "Done" : slotted ? "Yes" : "Not yet", cableDone || slotted ? Leaf : Text);
                 Row("Cable", e.deployed ? "Anchored" : e.Deploying ? "Coming down, " + (e.Lowered(Planetarium.GetUniversalTime()) * 100).ToString("F0") + "%" : "Not yet", e.deployed ? Leaf : Text);
                 Row("Climber operators", e.crewed ? "Moved in" : Cfg.Crew + " needed", e.crewed ? Leaf : Text);
+                Note("Next: " + NextStep(e, wound, slotted));
                 Divider();
                 // Builds the base only. The cable still has to come down from a counterweight in the slot, and the crew still have to move in.
                 if (MegaScenario.Shortcuts && !e.PartsDone && GUILayout.Button("Shortcut: deliver all the base parts now"))
                     Do("Building", () => { e.Deliver(1000); Say("Base built. Next: a counterweight with its cable wound on, in the slot overhead."); });
+                if (MegaScenario.Shortcuts && e.PartsDone && !e.deployed && !e.Deploying && GUILayout.Button("Shortcut: lower the cable now, no counterweight needed"))
+                    Do("Lowering", () => { Hang(e); e.deployStart = Planetarium.GetUniversalTime(); Say("Cable coming down to " + e.name + ". It takes " + Hours(Cfg.DeploySeconds / 3600) + "; time warp is fine."); });
+                if (MegaScenario.Shortcuts && e.Deploying && GUILayout.Button("Shortcut: finish lowering the cable now"))
+                    Do("Lowering", () => { e.deployed = true; MegaScenario.Count("elevatorsBuilt"); Say("The cable has reached " + e.name + " and is anchored."); });
+                if (MegaScenario.Shortcuts && e.deployed && !e.crewed && GUILayout.Button("Shortcut: move the operators in now"))
+                    Do("Commissioning", () => { e.crewed = true; MegaScenario.Count("elevatorsOpened"); Say("The elevator is open!"); });
                 if (!here) return;
                 double t = Phys.PartsAboard(v);
                 if (!e.PartsDone)
@@ -147,6 +159,32 @@ namespace Megastructures
             Line("The garage crane lifts your ship onto the climber deck, standing up as it landed.");
             if (ElevatorRide.Current != null) { Line("The climber is busy."); return; }
             if (GUILayout.Button("Load into the climber")) Do("Loading", () => { ElevatorRide.Load(v, e); stopAt = -1; Say("On the climber"); });
+        }
+
+        /// <summary>The most cable on any counterweight on this world, and whether one is sitting in the slot over this base.</summary>
+        static void Counterweights(ElevatorBase e, out double wound, out bool slotted)
+        {
+            wound = 0; slotted = false;
+            foreach (Vessel o in FlightGlobals.Vessels)
+            {
+                if (o.mainBody != e.Body || !Phys.HasPart(o, Phys.CounterPart)) continue;
+                wound = Math.Max(wound, ElevatorBase.Wound(o));
+                if (!o.LandedOrSplashed && Elevators.Slot(o, e).Ok) slotted = true;
+            }
+        }
+
+        /// <summary>What to do next for this base, in a line.</summary>
+        static string NextStep(ElevatorBase e, double wound, bool slotted)
+        {
+            if (!e.PartsDone) return "bring station parts in canisters and land inside the circle. " + e.StillNeeds();
+            if (e.Deploying) return "wait for the cable to come down. Time warp is fine.";
+            if (!e.deployed)
+            {
+                if (wound < Cfg.CableTonnes - 0.001) return "fill cable casks at a Mun launch station, fire them into orbit, catch them with a counterweight and wind " + Cfg.CableTonnes + " t on.";
+                if (!slotted) return "fly the counterweight into the slot " + Phys.Km(Phys.Sync(e.Body) - e.Body.Radius) + " up, over the base. It is marked on the map.";
+                return "switch to the counterweight and press LOWER THE CABLE.";
+            }
+            return "fly " + Cfg.Crew + " climber operators to the base and commission it.";
         }
 
         void Commission(Vessel v, ElevatorBase e)

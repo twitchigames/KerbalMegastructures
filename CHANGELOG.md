@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.24 - 2026-12-22
+- **Old site markers are cleared.** KSP keeps waypoints in the save, so markers from an earlier scene could come back and pile up. Leftover markers of the mod's own are now taken down whenever it places its markers.
+- **The counterweight slot is always on the map.** It now shows whenever a base on that world is waiting for its cable, whatever ship you are flying, with its height and the base it belongs to. Flying a counterweight, you still also get the ring in flight and the live numbers.
+- **The base panel shows at any height while the base is unfinished.** It lists each step: parts, cable wound on a counterweight, counterweight in the slot, cable lowered, operators. A "Next:" line says what to do.
+- **New sandbox and test-mode shortcuts:** lower the cable now without a counterweight, finish lowering it now, and move the operators in now.
+
 ## 0.3.23 - 2026-12-22
 - Fixed: maps made from orbit were lost on scene changes and reloads. A well-mapped stretch was saved as text containing "//", which KSP reads as the start of a comment, so the rest of the line was dropped and the map could not be read back at all. Maps are now saved without slashes. A map cut short by an older version keeps the part before the cut, but you will need to map the rest again.
 

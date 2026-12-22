@@ -74,13 +74,16 @@ namespace Megastructures
             Vessel v = flight ? FlightGlobals.ActiveVessel : null;
             if (m == null || v == null) { if (box != null || beams.Count > 0) Clear(); return; }
             bool map = (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
-            ElevatorBase slot = !v.LandedOrSplashed && Phys.HasPart(v, Phys.CounterPart) ? SlotFor(v.mainBody) : null;
-            SlotCheck c = slot == null ? null : Elevators.Slot(v, slot);
+            // The slot shows on the map whenever a base on this world is waiting for its cable. Flying a counterweight,
+            // it also shows in flight, and turns green once you are in it.
+            bool pilot = !v.LandedOrSplashed && Phys.HasPart(v, Phys.CounterPart);
+            ElevatorBase slot = SlotFor(v.mainBody);
+            SlotCheck c = slot == null || !pilot ? null : Elevators.Slot(v, slot);
             Color col = c != null && c.Ok ? Green : Amber;
 
-            Show(box, slot != null && map); Show(stalk, slot != null && map); Show(ring, slot != null && !map);
+            Show(box, slot != null && map); Show(stalk, slot != null && map); Show(ring, slot != null && !map && pilot);
             if (slot != null && map) MapBox(slot, c, col);
-            if (slot != null && !map) WorldRing(v, slot, c, col);
+            if (slot != null && !map && pilot) WorldRing(v, slot, c, col);
             Beams(v, map || ElevatorRide.Current != null || RailRide.Current != null);
         }
 
@@ -148,6 +151,7 @@ namespace Megastructures
 
         static string Text(ElevatorBase e, SlotCheck c)
         {
+            if (c == null) return "<b>Counterweight slot: " + e.name + "</b>\n" + Phys.Km(Phys.Sync(e.Body) - e.Body.Radius) + " up, over the base. Park a counterweight here.";
             string side = Math.Abs(c.dLon) < 0.05 ? "overhead" : Math.Abs(c.dLon).ToString("F1") + "° " + (c.dLon > 0 ? "east" : "west");
             return "<b>Counterweight slot: " + e.name + "</b>\n" + (c.Ok ? "In the slot. Lower the cable." : "You are " + side + ", drifting " + Math.Abs(c.drift).ToString("F2") + "°/h " + (c.drift >= 0 ? "east" : "west"));
         }

@@ -248,6 +248,12 @@ static class T {
   GameDatabase.Count.Clear(); Call(es,"LateUpdate"); Func<string,int> ec=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
   Is("anchor, garage, two roof leaves, power, climber drawn",ec("elev_anchor")==1&&ec("elev_garage")==1&&ec("elev_roof")==2&&ec("station_power")==1&&ec("climber")==1&&ec("station_crew")==0);
 
+  { var orb=Ship(K,0,eb.lon+30,5,null); orb.Landed=false; orb.altitude=200000; FlightGlobals.A=orb; var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false;
+    Is("from orbit, the base panel shows the steps and what to do next",cap.ToString().Contains("Counterweight in the slot")&&cap.ToString().Contains("Next: fill cable casks"));
+    var sb=new ElevatorBase{name="Shortcut base",body="Kerbin",lat=0,lon=eb.lon+60}; sb.Deliver(1000); m.bases.Add(sb); orb.longitude=sb.lon+1; bool was=Cfg.Test; Cfg.Test=true;
+    press("Shortcut: lower the cable now"); Is("  sandbox shortcut lowers the cable",sb.Deploying); press("Shortcut: finish lowering"); Is("  and finishes it",sb.deployed); press("Shortcut: move the operators in"); Is("  and moves the crew in",sb.Open); Cfg.Test=was; m.bases.Remove(sb); m.AddStat("elevatorsBuilt",-1); m.AddStat("elevatorsOpened",-1);
+    var stray=new FinePrint.Waypoint{name="Somewhere old elevator base"}; FinePrint.WaypointManager.AddWaypoint(stray); typeof(SurveyDesk).GetField("shown",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(desk,"x"); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update");
+    Is("an old marker KSP brought back from the save is taken down",!FinePrint.WaypointManager.On.Contains("Somewhere old elevator base")&&FinePrint.WaypointManager.On.Contains(eb.name+" elevator base")); FlightGlobals.V.Remove(orb); FlightGlobals.A=tr; }
   // ---- the counterweight ----
   wait(); accept(); Is("cable contract offered",cs.Contracts[5].Title.Contains("Hang the cable"));
   FlightGlobals.A=cw; cw.O=new Orbit(.3,.002,sync*1.03,0,0,0,0,K); cw.longitude=eb.lon+10;
