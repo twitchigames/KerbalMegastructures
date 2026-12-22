@@ -37,8 +37,8 @@ public class ScreenMessage{} public class ScreenMessages:MonoBehaviour{ public s
 public class PartLoader{ public static AvailablePart getPartInfoByName(string s){return null;} }
 public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} public ConfigNode[] GetConfigNodes(string s){return null;} }
 public class ResearchAndDevelopment:ScenarioModule{ public static ResearchAndDevelopment Instance; public static bool PartTechAvailable(AvailablePart p){return false;} public static bool PartModelPurchased(AvailablePart p){return false;} public static void AddExperimentalPart(AvailablePart p){} }
-public class EventVoid{ public void Fire(){} }
-public static class GameEvents{ public static class Contract{ public static EventVoid onContractsListChanged; } }
+public class EventVoid{ public delegate void OnEvent(); public void Fire(){} public void Add(OnEvent e){} public void Remove(OnEvent e){} } public class EventData<T>{ public delegate void OnEvent(T t); public void Add(OnEvent e){} public void Remove(OnEvent e){} }
+public static class GameEvents{ public static class Contract{ public static EventVoid onContractsListChanged, onContractsLoaded; public static EventData<Contracts.Contract> onOffered; } }
 public class ProgressNode{ public bool IsComplete{get{return false;}} }
 namespace KSPAchievements{ public class CelestialBodyOrbit:ProgressNode{} public class CelestialBodySubtree:ProgressNode{ public CelestialBodyOrbit orbit; public CelestialBodyReturn returnFromOrbit,returnFromSurface; public CelestialBody Body; } public class CelestialBodyReturn:ProgressNode{} }
 public class ProgressTracking:ScenarioModule{ public static ProgressTracking Instance{get{return null;}} public KSPAchievements.CelestialBodySubtree celestialBodyHome; public KSPAchievements.CelestialBodySubtree[] celestialBodyNodes; }

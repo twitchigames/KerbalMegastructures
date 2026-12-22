@@ -20,7 +20,7 @@ namespace Megastructures
         public readonly List<string> workers = new List<string>();      // hired, not yet moved in
         public int stage;                // contract steps finished
         float started, nextCheck;
-        float agencyCheck; bool agencyBroken;
+        bool agencyChecked, agencyBroken;
         bool granted, lent, staffed, recruitsBroken; float recruitCheck; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
         public SurveyDesk Desk { get { return desk; } }
@@ -32,13 +32,32 @@ namespace Megastructures
         {
             try { ui = gameObject.AddComponent<Ui>(); } catch (Exception e) { Debug.LogException(e); }
             Cfg.Read();
+            Listen(true);
             try { beacons = gameObject.AddComponent<Beacons>(); } catch (Exception e) { Debug.LogException(e); }
             try { desk = gameObject.AddComponent<SurveyDesk>(); } catch (Exception e) { Debug.LogException(e); }
             try { visuals = gameObject.AddComponent<Visuals>(); } catch (Exception e) { Debug.LogException(e); }
         }
 
+        // ---- events: contracts loaded with the save, and each new contract offered ----
+        void Listen(bool on)
+        {
+            try
+            {
+                if (on) { GameEvents.Contract.onOffered.Add(Offered); GameEvents.Contract.onContractsLoaded.Add(CheckAgencies); }
+                else { GameEvents.Contract.onOffered.Remove(Offered); GameEvents.Contract.onContractsLoaded.Remove(CheckAgencies); }
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+        void Offered(Contract c) { if (!(c is MegaContract)) CheckAgencies(); }
+        void CheckAgencies()
+        {
+            if (!Career || agencyBroken) return;
+            try { ReturnStockContracts(); } catch (Exception e) { agencyBroken = true; Debug.LogException(e); }
+        }
+
         void OnDestroy()
         {
+            Listen(false);
             if (Instance == this) Instance = null;
             if (ui != null) Destroy(ui);
             if (visuals != null) Destroy(visuals);
@@ -184,11 +203,7 @@ namespace Megastructures
                 try { if (Working(0)) { Grant(Phys.ScannerPart, stage == 0); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
-            if (Career && !agencyBroken && Time.realtimeSinceStartup > agencyCheck && Time.realtimeSinceStartup > started + 4)
-            {
-                agencyCheck = Time.realtimeSinceStartup + 3;
-                try { ReturnStockContracts(); } catch (Exception e) { agencyBroken = true; Debug.LogException(e); }
-            }
+            if (Career && !agencyChecked && Time.realtimeSinceStartup > started + 4) { agencyChecked = true; CheckAgencies(); }    // once per scene
             if (!recruitsBroken && Time.realtimeSinceStartup > recruitCheck)
             {
                 recruitCheck = Time.realtimeSinceStartup + 5;
