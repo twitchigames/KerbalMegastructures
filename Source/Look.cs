@@ -102,7 +102,7 @@ namespace Megastructures
             const int W = WorldMap.W, H = WorldMap.H;
             double cov = Mapping.Coverage(b, south, north);
             Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
-            if (mapPicture == null || mapPicture.Equals(null)) { mapPicture = new Texture2D(W, H); mapPicture.hideFlags = HideFlags.DontUnloadUnusedAsset; mapOf = null; }
+            if (mapPicture == null || mapPicture.Equals(null)) { mapPicture = new Texture2D(W, H); mapPicture.hideFlags = HideFlags.DontUnloadUnusedAsset; mapPicture.filterMode = FilterMode.Point; mapOf = null; }
             if (mapOf != b || Time.realtimeSinceStartup > mapNext)
             {
                 mapOf = b; mapNext = Time.realtimeSinceStartup + 1;
@@ -132,7 +132,11 @@ namespace Megastructures
                 if (v != null && v.mainBody == b) dot(v.latitude, v.longitude, new Color(1f, 1f, 1f, 1f));
                 mapPicture.Apply();
             }
-            GUILayout.Label(mapPicture, GUILayout.Width(W * 2), GUILayout.Height(H * 2));
+            // The whole world for the crater belt; for the equator, a strip 12° either side, stretched to fit.
+            double span = north > 10 ? 90 : 12;
+            float y0 = (float)((90 - span) / 180), h = (float)(span * 2 / 180);
+            Rect r = GUILayoutUtility.GetRect(360, north > 10 ? 180 : 72, GUILayout.ExpandWidth(true));
+            GUI.DrawTextureWithTexCoords(r, mapPicture, new Rect(0, y0, 1, h));
         }
     }
 }

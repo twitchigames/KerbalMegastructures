@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.4 - 2026-12-22
+- The orbital map in the window now fills the window's width, with crisp squares and no empty gap above it. For elevator bases it shows a zoomed strip 12° either side of the equator, where the bases can go, instead of the whole world with the equator as a thin line.
+
 ## 0.3.3 - 2026-12-22
 - The survey scanner now draws its power steadily, every physics step, the way stock parts do, instead of taking it in a lump every half second. The rate (4 EC a second) is the same, and it scales properly with time warp.
 
