@@ -14,6 +14,7 @@ namespace Megastructures
         public RailSite Site;
         GameObject root, sled, hall, doorLeft, doorRight;
         Light beacon; double open;
+        readonly RailSounds sounds = new RailSounds();
         readonly Dictionary<string, GameObject> buildings = new Dictionary<string, GameObject>();
         readonly List<GameObject> track = new List<GameObject>(), masts = new List<GameObject>();
         readonly List<double> trackAt = new List<double>(), mastAt = new List<double>();
@@ -39,6 +40,7 @@ namespace Megastructures
         void Clear()
         {
             if (root != null) Destroy(root);
+            sounds.Stop();
             root = sled = hall = doorLeft = doorRight = null; beacon = null; open = 0; sledPieces = 0; built = null; shownTrack = -1;
             buildings.Clear(); track.Clear(); masts.Clear(); trackAt.Clear(); mastAt.Clear();
         }
@@ -76,7 +78,7 @@ namespace Megastructures
             Building(s, "power", "station_power", s.PowerDone, 42, -36, 40, 26);
             Building(s, "crew", "station_crew", s.crewed, 15, 30, 26, 18);
             if (s.CoreDone && hall == null) Hall(s);
-            if (hall != null) Doors();
+            if (hall != null) { Doors(); RailRide sr = Ride; sounds.Tick(hall.transform, sr, sr == null ? new Vector3d(0, 0, 0) : (Vector3d)sr.transform.position); }
             if (s.track > shownTrack) { Track(s); shownTrack = s.track; }
 
             if (s.TrackDone && s.crewed)

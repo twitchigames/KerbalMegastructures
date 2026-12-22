@@ -49,6 +49,7 @@ Parts/                    seven parts: scanner, canisters, mass driver,
                           tether anchor, counterweight, ring segment
 Station/                  launch station buildings, rail and sled
 Agencies/                 the Kerbal Megastructures agency and logo
+Sounds/                   klaxon, doors and rail launch sounds
 Icons/                    toolbar button
 Settings.cfg              settings you can change
 Resources.cfg             the Station Parts resource

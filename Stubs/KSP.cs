@@ -30,12 +30,13 @@ public class FlightGlobals:MonoBehaviour{ public static Vessel ActiveVessel{get{
 public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{}
 public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviour{ public static PlanetariumCamera MapCamera{get{return null;}} }
 public class FlightCamera:MonoBehaviour{ public static FlightCamera fetch; }
+public class GameSettings{ public static float SHIP_VOLUME; }
 public class Planetarium:MonoBehaviour{ public static double GetUniversalTime(){return 0;} }
 public class Game{ public KerbalRoster CrewRoster; public enum Modes{SANDBOX,CAREER} public Modes Mode; }
 public class HighLogic:MonoBehaviour{ public static GameScenes LoadedScene; public static bool LoadedSceneIsFlight; public static Game CurrentGame{get{return null;}} public static GUISkin Skin{get{return null;}} }
 public class ScreenMessage{} public class ScreenMessages:MonoBehaviour{ public static ScreenMessage PostScreenMessage(string s,float f,ScreenMessageStyle t){return null;} }
 public class PartLoader{ public static AvailablePart getPartInfoByName(string s){return null;} }
-public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} public ConfigNode[] GetConfigNodes(string s){return null;} }
+public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} public AudioClip GetAudioClip(string s){return null;} public ConfigNode[] GetConfigNodes(string s){return null;} }
 public class ResearchAndDevelopment:ScenarioModule{ public static ResearchAndDevelopment Instance; public static bool PartTechAvailable(AvailablePart p){return false;} public static bool PartModelPurchased(AvailablePart p){return false;} public static void AddExperimentalPart(AvailablePart p){} }
 public class EventVoid{ public delegate void OnEvent(); public void Fire(){} public void Add(OnEvent e){} public void Remove(OnEvent e){} } public class EventData<T>{ public delegate void OnEvent(T t); public void Add(OnEvent e){} public void Remove(OnEvent e){} }
 public static class GameEvents{ public static class Contract{ public static EventVoid onContractsListChanged, onContractsLoaded; public static EventData<Contracts.Contract> onOffered; } }

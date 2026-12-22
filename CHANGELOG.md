@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.23 - 2026-12-22
+- Launch sounds. While the hall doors open: an 80s airlock klaxon, hydraulics, and the capacitor banks charging up. On firing: the banks dump with a thump and a crack, and the linear motor howls up in pitch with your speed. At the rim: a clank as the sled lets go.
+- All sounds are synthesised by `tools/sounds/make.py`, follow KSP's ship volume setting, and pause with the game.
+
 ## 0.2.22 - 2026-12-22
 - Fixed: section markers, dividers and progress bars vanished after the first scene change. KSP was unloading their textures.
 - In the VAB the contract is shown once, and the ship check's explanations are quieter grey notes so the OK and Need rows stand out.

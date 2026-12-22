@@ -139,6 +139,7 @@ static class T {
   // simulate in rail axes with doubles; transform is float so keep the origin near the ship
   Vector3d C0=Mun.C; Vector3d P=wp; rs.srf_velocity=new Vector3d(0,0,0); double dt=.02; var rb=rs.GetComponent<Rigidbody>(); rb.angularVelocity=new Vector3(.2f,.1f,0);
   double restH=0,maxOff=0,maxTilt=0,peak=0,T0=0; bool shot=false; Vector3d last=rs.srf_velocity; double exitV=0,exitAng=0; int k2=0;
+  AudioSource.Log.Clear();
   for(;k2<20000;k2++){
     if(k2==150){ press("FIRE"); shot=true; T0=0; }
     rs.srf_velocity=rs.srf_velocity+Phys.Up(rs)*(-Phys.Gravity(rs)*dt);           // gravity, as KSP applies it
@@ -150,6 +151,7 @@ static class T {
       maxOff=Math.Max(maxOff,Math.Abs(off-restH)); if(shot){maxTilt=Math.Max(maxTilt,Math.Acos(Math.Min(1,Vector3d.Dot(rs.transform.up,dr)))*180/Math.PI); peak=Math.Max(peak,Phys.Sub(rs.srf_velocity,last).magnitude/dt/9.81);} exitV=Vector3d.Dot(rs.srf_velocity,dr); exitAng=Math.Asin(Vector3d.Dot(dr,Phys.Up(rs)))*180/Math.PI; }
     last=rs.srf_velocity; }
   Console.WriteLine("     ride "+T0.ToString("F1")+" s, exit "+exitV.ToString("F0")+" m/s at "+exitAng.ToString("F1")+" deg, worst drift off the rail "+maxOff.ToString("F2")+" m, worst nose error "+maxTilt.ToString("F1")+" deg, peak "+peak.ToString("F1")+" g");
+  Call(stn,"LateUpdate"); Console.WriteLine("     sounds: "+string.Join(", ",AudioSource.Log.ToArray())); Is("launch sounds in order",string.Join(",",AudioSource.Log.ToArray()).StartsWith("play klaxon,play doors,play charge,play dump,play motor")&&AudioSource.Log.Contains("stop klaxon")&&AudioSource.Log.Contains("stop motor")&&AudioSource.Log[AudioSource.Log.Count-1]=="play release");
   Is("sled stays under the ship (worst "+sledGap.ToString("F2")+" m)",sledGap<.1);
   RideCamera.Tick(); Is("camera still held just after launch",FlightCamera.fetch.mode==FlightCamera.Modes.FREE); t+=11; UnityEngine.Time.Now=t; RideCamera.Tick(); Is("then handed back",FlightCamera.fetch.mode==FlightCamera.Modes.AUTO); FlightCamera.fetch=null;
   var fc=Forecast.Make(st0,exitV); Is("drift under 1 m",maxOff<1); Is("nose within 6 deg",maxTilt<6); Near("peak g matches the forecast",peak,fc.peakG,fc.peakG*.3+.5);
