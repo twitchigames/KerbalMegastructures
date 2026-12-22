@@ -20,6 +20,7 @@ namespace Megastructures
         public readonly List<string> workers = new List<string>();      // hired, not yet moved in
         public readonly List<ElevatorBase> bases = new List<ElevatorBase>();          // elevator bases, chosen and being built or finished
         public readonly List<ElevatorBase> baseCandidates = new List<ElevatorBase>(); // places the base search found
+        public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public int stage;                // contract steps finished
         ConfigNode savedRide;            // an elevator ride in progress when the game was saved
@@ -104,6 +105,7 @@ namespace Megastructures
             foreach (ElevatorBase b in bases) b.Save(node.AddNode("ELEVATOR_BASE"));
             foreach (ElevatorBase b in baseCandidates) b.Save(node.AddNode("BASE_CANDIDATE"));
             foreach (WorldMap w in maps.Values) w.Save(node.AddNode("MAP"));
+            foreach (KeyValuePair<string, double> kv in wound) { ConfigNode c = node.AddNode("CABLE"); c.AddValue("vessel", kv.Key); c.AddValue("tonnes", kv.Value.ToString("R", CultureInfo.InvariantCulture)); }
             if (ElevatorRide.Current != null) ElevatorRide.Current.Save(node.AddNode("RIDE"));
             else if (savedRide != null) node.AddNode("RIDE", savedRide);
         }
@@ -122,7 +124,8 @@ namespace Megastructures
             foreach (ConfigNode n in node.GetNodes("ELEVATOR_BASE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) bases.Add(b); }
             foreach (ConfigNode n in node.GetNodes("BASE_CANDIDATE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) baseCandidates.Add(b); }
             savedRide = node.GetNode("RIDE");
-            maps.Clear();
+            maps.Clear(); wound.Clear();
+            foreach (ConfigNode n in node.GetNodes("CABLE")) { string id = n.GetValue("vessel"); if (id != null) wound[id] = Structure.Num(n, "tonnes"); }
             foreach (ConfigNode n in node.GetNodes("MAP")) { WorldMap w = WorldMap.Load(n); if (w != null) maps[w.body] = w; }
             // Before 0.3 an elevator was an anchor part linked straight to a counterweight. Those become finished bases,
             // and the elevator now takes four steps where it took one.

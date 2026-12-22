@@ -38,17 +38,17 @@ namespace Megastructures
                 advance = 60000, funds = 180000, science = 40, reputation = 20,
                 goals = new[] { "stationary10", "throwoff10", "elevsite" }, unlocks = new[] { Phys.CounterPart, Phys.CablePart } },
             new Stage { title = "Ground floor: deliver the elevator base", prestige = "Significant",
-                synopsis = "Land 20 t of station parts at the base, and bring it 10 t of Munar cable fired from the Mun.",
-                description = "The cable has to be tied to something heavy, and it has to be made somewhere light. Bring station parts in canisters, land inside the circle round the base and unload: the anchor, then the garage the climber parks in, then the power plant that drives it. The cable itself is spun at the Mun launch station. Fill cable casks there, fire them off the rail into Kerbin orbit, catch them, and bring them down to the base.",
+                synopsis = "Land 20 t of station parts at the base: the anchor, the climber garage and the power plant.",
+                description = "The cable has to be tied to something heavy. Bring station parts in canisters, land inside the circle round the base and unload. The anchor goes in first, then the garage the climber parks in, then the power plant that drives it.",
                 done = "The anchor is set, the garage is up, the lights are on. Now we need something to hang from.",
                 advance = 80000, funds = 280000, science = 35, reputation = 30,
-                goals = new[] { "elevanchor", "elevgarage", "elevpower", "elevcable" }, unlocks = new string[0] },
+                goals = new[] { "elevanchor", "elevgarage", "elevpower" }, unlocks = new string[0] },
             new Stage { title = "Hang the cable: place the counterweight", prestige = "Significant",
-                synopsis = "Fly a counterweight into the slot in stationary orbit above the base, then lower the cable.",
-                description = "The counterweight carries the cable. Park it in stationary orbit right over the base, inside the marked slot, and let the cable down. Getting there is the hard part: match the altitude, then drift round to the right longitude. The slot is marked on the map.",
+                synopsis = "Wind 10 t of Munar cable onto a counterweight, fly it into the slot above the base, then lower the cable.",
+                description = "The counterweight carries the cable, and the cable can only be spun in the Mun's low gravity. Fill cable casks at the Mun launch station, fire them off the rail into Kerbin orbit, and catch them with the counterweight, or with a ship that docks to it. Wind the cable on, then park the counterweight in stationary orbit right over the base, inside the marked slot, and let the cable down. Getting there is the hard part: match the altitude, then drift round to the right longitude. The slot is marked on the map.",
                 done = "Ribbon from the ground to the sky. Engineers report the view from the garage roof is now mostly cable.",
                 advance = 100000, funds = 300000, science = 50, reputation = 30,
-                goals = new[] { "elevbuilt" }, unlocks = new string[0] },
+                goals = new[] { "elevcable", "elevbuilt" }, unlocks = new string[0] },
             new Stage { title = "The penthouse button: crew the elevator and ride it", prestige = "Significant",
                 synopsis = "Fly two climber operators to the base, then ride up the cable and back down.",
                 description = "Two climber operators have signed up. Like the station workers, they live on site for good. Fly them in as passengers and commission the base. Then ride the thing. Both ways, please. Last time we forgot to ask for the second half.",
@@ -208,7 +208,7 @@ namespace Megastructures
                 case "elevanchor": return "Unload " + Cfg.AnchorTonnes + " t of station parts for the cable anchor";
                 case "elevgarage": return "Unload " + Cfg.GarageTonnes + " t of station parts for the climber garage";
                 case "elevpower": return "Unload " + Cfg.ElevPowerTonnes + " t of station parts for the power plant";
-                case "elevcable": return "Deliver " + Cfg.CableTonnes + " t of Munar cable to the base: fill casks at the Mun station, fire them into Kerbin orbit and catch them";
+                case "elevcable": return "Wind " + Cfg.CableTonnes + " t of Munar cable onto a counterweight: fill casks at the Mun station, fire them into Kerbin orbit and catch them";
                 case "elevbuilt": return "Park a counterweight in the slot over the base and lower the cable";
                 case "elevcrewed": return "Commission the elevator: fly " + Cfg.Crew + " climber operators there to move in";
                 case "elevup": return "Ride a space elevator up";

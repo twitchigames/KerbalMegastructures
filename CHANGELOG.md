@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.11 - 2026-12-22
+- **Munar cable now goes on the counterweight, not the base**, since that is where the cable comes down from. Catch the casks with the counterweight, or dock a ship carrying them to it, then press "Wind cable onto the counterweight". It needs 10 t wound on before LOWER THE CABLE.
+- The cable is kept track of per counterweight, so counterweights launched before this version can take it too.
+- The cable goal moved from the base delivery contract to the "Hang the cable" contract. The base needs station parts only again.
+
 ## 0.3.10 - 2026-12-22
 - **Munar cable.** Each elevator base now also needs 10 t of cable, and only a launch station on the Mun can make it.
   - An open station spins 5 t every six hours, up to 20 t in store.

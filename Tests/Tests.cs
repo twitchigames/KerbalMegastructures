@@ -223,14 +223,14 @@ static class T {
   wait(); accept(); Is("base delivery offered",cs.Contracts[4].Title.Contains("Ground floor"));
   var tr=Ship(K,eb.lat,eb.lon+.005,25,Phys.BigCanister); tr.parts[0].Resources.parts=new PartResource{amount=2500,maxAmount=2500}; FlightGlobals.A=tr;
   Is("canister sees the base",MegaCanister.Dock(tr)==(IBuildSite)eb); press("Unload station parts"); Is("all three parts in, 5 t left over",eb.PartsDone&&Math.Abs(tr.parts[0].Resources.parts.amount-500)<1e-6);
-  tick(); Is("parts alone are not enough",done()==4&&!eb.Ready);
+  List<Part> casks=null;
   // ---- Munar cable: spun at the Mun station, fired into Kerbin orbit, caught, brought down ----
   { Planetarium.UT=1000; Near("  no cable the moment a store starts",st0.Cable(1000),0,1e-9); Planetarium.UT=1000+21600; Near("  5 t after six hours",st0.Cable(Planetarium.UT),5,1e-6); Planetarium.UT+=1e6; Near("  stops at the limit",st0.Cable(Planetarium.UT),Cfg.CableCap,1e-6);
     var cc=Ship(Mun,st0.lat,st0.lon+.01,8,Phys.CablePart); for(int i=0;i<4;i++){ var cp=new Part{partInfo=new AvailablePart{name=Phys.CablePart}}; cc.parts.Add(cp); } foreach(var cp in cc.parts) cp.Resources.cable=new PartResource{amount=0,maxAmount=200};
     FlightGlobals.A=cc; press("Load cable into the casks"); Near("  five casks filled",Phys.CableAboard(cc),10,1e-6); Near("  store down to",st0.Cable(Planetarium.UT),Cfg.CableCap-10,1e-6);
     Planetarium.UT=0; double cpe=Phys.LowestSafe(K)+25000, csp=Forecast.SpeedForHome(st0,cpe,Cfg.MaxSpeed); var cf=Forecast.Make(st0,csp); Console.WriteLine("     catch-orbit shot: "+csp.ToString("F0")+" m/s gives Kerbin "+Phys.Km(cf.homePe-K.Radius)+" by "+Phys.Km(cf.homeAp-K.Radius));
     Is("  aimed into a Kerbin orbit above the air, to be caught",csp>0&&cf.escapes&&cf.homePe>Phys.LowestSafe(K)&&cf.homePe<cpe+5000&&cf.homeAp<K.sphereOfInfluence);
-    cc.Bd=K; cc.latitude=eb.lat; cc.longitude=eb.lon+.003; cc.Landed=true; Is("  canister dock sees the base for cable",MegaCanister.Dock(cc)==(IBuildSite)eb); press("Unload Munar cable"); Is("  cable on the drums, base ready",eb.CableDone&&eb.Ready&&Phys.CableAboard(cc)<1e-6); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
+    casks=new List<Part>(cc.parts); Is("  the base does not want cable: it goes on the counterweight",MegaCanister.Dock(cc)==null); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
   tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);
   GameDatabase.Count.Clear(); Call(es,"LateUpdate"); Func<string,int> ec=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
   Is("anchor, garage, two roof leaves, power, climber drawn",ec("elev_anchor")==1&&ec("elev_garage")==1&&ec("elev_roof")==2&&ec("station_power")==1&&ec("climber")==1&&ec("station_crew")==0);
@@ -243,9 +243,11 @@ static class T {
   cw.O=new Orbit(.3,.002,sync*1.004,0,0,0,0,K); cw.longitude=eb.lon+.6; sl=Elevators.Slot(cw,eb); Is("in the slot",sl.Ok);
   var mk=m.gameObject.GetComponent<ElevatorMarkers>(); cw.transform.position=K.GetWorldSurfacePosition(0,eb.lon+3,sync-K.Radius); Call(mk,"LateUpdate"); Event.Now=EventType.Repaint; int gl0=GUI.Labels.Count; Call(mk,"OnGUI"); Event.Now=EventType.Layout;
   Is("slot ring and label in flight: "+(GUI.Labels.Count>gl0?GUI.Labels[GUI.Labels.Count-1].Replace("\n"," / "):""),GUI.Labels.Count>gl0&&GUI.Labels[GUI.Labels.Count-1].Contains("Counterweight slot")&&GUI.Labels[GUI.Labels.Count-1].Contains("Lower the cable"));
+  { var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; Is("in the slot but no cable wound: cannot lower",!cap.ToString().Contains("LOWER THE CABLE")&&cap.ToString().Contains("Wind 10 t")); }
+  cw.parts.AddRange(casks); press("Wind cable onto the counterweight"); Is("casks docked and wound on: 10 t, casks empty",Math.Abs(ElevatorBase.Wound(cw)-10)<1e-6&&Phys.CableAboard(cw)<1e-6); tick(); Is("  cable goal met, contract waits for the lowering",done()==5);
   press("LOWER THE CABLE"); Is("cable on its way, counterweight pulled overhead",eb.Deploying&&Math.Abs(cw.O.semiMajorAxis/sync-1)<1e-5&&Math.Abs(eb.radius-sync)<1);
   Planetarium.UT+=Cfg.DeploySeconds/2; Near("  half way down",eb.Lowered(Planetarium.UT),.5,1e-9); wait(); Is("  still lowering",!eb.deployed);
-  Planetarium.UT+=Cfg.DeploySeconds/2+1; wait(); Is("  anchored",eb.deployed); tick(); Is("cable contract done",done()==6);
+  Planetarium.UT+=Cfg.DeploySeconds/2+1; wait(); Is("  anchored, the cable has left the drum",eb.deployed&&ElevatorBase.Wound(cw)==0); tick(); Is("cable contract done",done()==6);
 
   // ---- crew and eride ----
   wait(); accept(); wait(); Is("eride contract offered, two operators hired",cs.Contracts[6].Title.Contains("penthouse")&&m.workers.Count>=2);

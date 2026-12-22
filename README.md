@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.10
+For Kerbal Space Program 1.12. Current version: 0.3.11
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -23,8 +23,8 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 | 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
 | 3 | Fly two station workers to the station and fire a ship | Portable mass driver |
 | 4 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight, cable cask |
-| 5 | Deliver 20 t of station parts to the base (anchor, climber garage, power plant) and 10 t of Munar cable fired from the Mun | |
-| 6 | Fly a counterweight into the slot over the base and lower the cable | |
+| 5 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
+| 6 | Wind 10 t of Munar cable, fired from the Mun, onto a counterweight; fly it into the slot over the base and lower the cable | |
 | 7 | Fly two climber operators to the base, then ride up and back down | |
 | 8 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
 | 9 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
@@ -58,12 +58,12 @@ A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
 
 1. **Choose a base.** On Kerbin the Space Center annex, a flat spot a few kilometres from the pad, is known from the start. For more choice, map the equator from orbit with the survey scanner (an equatorial orbit 75 to 450 km up covers it in one go), then press **Find base sites**. It marks up to three flat, dry spots on the mapped equator. Other worlds need their equator mapped first. Or land where you want it, within 2° of the equator, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
 2. **Build.** Bring station parts in canisters and unload them inside the circle, as for a launch station: 8 t for the cable anchor, 6 t for the climber garage, 6 t for the power plant.
-3. **Munar cable.** The base also needs 10 t of cable, and only a launch station on the Mun can make it.
+3. **Munar cable.** The counterweight carries the cable down, and it needs 10 t wound on first. Only a launch station on the Mun can make it.
    - An open station spins 5 t every six hours, and stores up to 20 t. The station panel shows how much is in store.
    - Land a ship carrying cable casks (Utility tab, 2 t each) inside the station's circle, or load it onto the sled, then press **Load cable into the casks**.
    - On the sled, **Set for an orbit of Kerbin, to catch later** picks the speed that leaves the casks in an orbit with its low point about 100 km up. From the Mun's far side that is roughly 100 km by 12,500 km. No burn is needed.
-   - Catch the casks in Kerbin orbit, with a docking port on top or a claw, before their orbit brings them back to the Mun. Bring them down to the base and unload them there.
-4. **Place the counterweight.** Fly a counterweight to stationary orbit (2,863 km up at Kerbin) and into the slot above the base: within 1° of longitude and 1% of the altitude, near circular and equatorial. The slot is a box on the map and a ring in flight. The window shows how far off you are and which way you are drifting. Sitting a little low drifts you east, a little high drifts you west. Then press **LOWER THE CABLE**. It takes 20 minutes of game time to come down, and time warp is fine.
+   - Catch the casks in Kerbin orbit before their orbit brings them back to the Mun. Use the counterweight itself, with a docking port on top of the casks or a claw, or catch them with another ship and dock it to the counterweight. Then press **Wind cable onto the counterweight**.
+4. **Place the counterweight.** Fly a counterweight to stationary orbit (2,863 km up at Kerbin) and into the slot above the base: within 1° of longitude and 1% of the altitude, near circular and equatorial. The slot is a box on the map and a ring in flight. The window shows how far off you are and which way you are drifting. Sitting a little low drifts you east, a little high drifts you west. With the cable wound on, press **LOWER THE CABLE**. It takes 20 minutes of game time to come down, and time warp is fine.
 5. **Crew.** Fly two climber operators there as passengers and commission the base. In career they come with the contract; more can be hired at the Space Center.
 6. **Ride up.** Land within 2.5 km, press **Load into the climber**, pick where to stop, and press **GO UP**. The roof opens, the klaxon sounds, and the climber speeds up to 1 km/s. The whole way to stationary orbit takes about 51 minutes of game time. Time warp up to 100× is allowed, and it drops back to normal before you arrive. You can change the stop on the way, or press **LET GO NOW** at any moment. The window shows the orbit you would get.
    - at the top, you arrive 300 m from the counterweight, in stationary orbit
