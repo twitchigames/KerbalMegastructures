@@ -63,7 +63,9 @@ namespace Megastructures
             Head("Launch site survey: " + t.bodyName);
             if (!M.Working(0)) { Line("Accept the survey contract at Mission Control to begin."); return; }
             double cov = Mapping.Coverage(t, -Mapping.CraterBand, Mapping.CraterBand);
-            MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
+            // Only draw this world's map while there: elsewhere the scanner is mapping the world you are at, and that map shows instead.
+            if (b == t) MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
+            else Row("Mapped from orbit", (cov * 100).ToString("F0") + "% of the crater belt", cov >= Cfg.MapNeed ? Leaf : Text);
             if (M.Desk != null && M.Desk.Searching) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
             else
             {

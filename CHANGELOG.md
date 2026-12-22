@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.27 - 2026-12-22
+- Fixed: mapping Kerbin while the Mun launch site survey was open showed the Mun's empty map, and hid the Kerbin map being filled in. The survey panel now only draws a world's map while you are at that world. Elsewhere it gives just the percentage mapped, and the map of the world you are mapping shows as normal.
+
 ## 0.3.26 - 2026-12-22
 - Site labels give the straight-line distance to the site, so from high overhead they no longer read 0.0 km. Over the landing circle they say just "In range", and add "land here" only below 20 km.
 - The log now records where the mod's DLL was loaded from and when it was built, next to the version, so an old copy left in GameData is easy to spot.
