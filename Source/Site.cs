@@ -324,18 +324,36 @@ namespace Megastructures
             }
             if (best == null) yield break;
             // Shuffle around the best start and try slightly different headings.
+            List<RailSite> near = new List<RailSite> { best };
             foreach (double h in new double[] { 82, 90, 98 })
                 for (int dx = -2; dx <= 2; dx++)
                     for (int dy = -1; dy <= 1; dy++)
                     {
                         RailSite s = Try(b, name, best.lat + dy * 0.4, MegaMath.WrapDegrees(best.lon + dx * 0.4), h, ScanStep);
-                        if (s != null && s.score > best.score + 0.5 && Neighbour(s) == null) best = s;
+                        if (s != null && Neighbour(s) == null) near.Add(s);
                         yield return 1.0;
                     }
-            found.Add(best);
+            // The 150 m scan can step right over a narrow gully. Survey the top few at the 50 m the station is built from,
+            // and keep whichever is still best once those dips show up.
+            near.Sort((x, y) => y.score.CompareTo(x.score));
+            RailSite pick = null;
+            for (int i = 0; i < Math.Min(4, near.Count); i++)
+            {
+                RailSite f = Try(b, name, near[i].lat, near[i].lon, near[i].heading, 50);
+                if (f != null && Neighbour(f) == null && (pick == null || f.score > pick.score)) pick = f;
+                yield return 1.0;
+            }
+            if (pick != null) found.Add(pick);
         }
 
         /// <summary>Same place, measured finely enough to build on.</summary>
-        public static RailSite Refine(RailSite s) { return Try(s.Body, s.name, s.lat, s.lon, s.heading, 50) ?? s; }
+        public static RailSite Refine(RailSite s)
+        {
+            RailSite f = Try(s.Body, s.name, s.lat, s.lon, s.heading, 50);
+            if (f != null) return f;
+            RailProfile.Loose = true;                  // found on the loose reroll: measure it on the same limits
+            try { return Try(s.Body, s.name, s.lat, s.lon, s.heading, 50) ?? s; }
+            finally { RailProfile.Loose = false; }
+        }
     }
 }

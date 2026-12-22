@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.28 - 2026-12-22
+- Site search strongly prefers rails that don't drop on the way. The strict search rules out any dip deeper than 40 m (it was only marked down before), and the score now also counts total downhill (so a run of small dips adds up) and how high the rail rides above the ground.
+- The search's last step checks its best few candidates per area at the 50 m spacing the station is built from, so narrow gullies the 150 m scan stepped over no longer slip through.
+- Sites found on the loose reroll are now built from a 50 m survey on the same loose limits, instead of falling back to the rougher 150 m one.
+
 ## 0.2.27 - 2026-12-22
 - Removed the capacitor charging whine: the banks are already charged, so the launch is now klaxon and doors, then the dump.
 

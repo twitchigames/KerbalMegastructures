@@ -11,7 +11,7 @@ namespace Megastructures
         public double step;
         public double[] ground, rail;      // heights at each step
         public int end;                    // index of the muzzle
-        public double exitAngle, tallest, dip, score, clearAhead;
+        public double exitAngle, tallest, dip, descent, sag, score, clearAhead;
 
         public double Length { get { return end * step; } }
 
@@ -50,31 +50,38 @@ namespace Megastructures
         public static RailProfile Solve(double[] ground, double step, double clearance, double radius, double minLength, double maxLength, double gravity)
         {
             RailProfile p = new RailProfile { step = step, ground = ground, rail = Fit(ground, step, clearance, radius) };
-            double tall = 0, high = p.rail[0], dip = 0;
+            double tall = 0, high = p.rail[0], dip = 0, descent = 0, gaps = 0;
             for (int e = 1; e < ground.Length - 1; e++)
             {
                 tall = Math.Max(tall, p.rail[e] - ground[e]);
                 high = Math.Max(high, p.rail[e]); dip = Math.Max(dip, high - p.rail[e]);
+                descent += Math.Max(0, p.rail[e - 1] - p.rail[e]);              // every bit of downhill, so several small dips add up
+                gaps += p.rail[e] - ground[e];
                 double len = e * step;
                 if (len < minLength) continue;
                 if (len > maxLength) break;
                 double angle = Math.Atan2(p.rail[e + 1] - p.rail[e - 1], 2 * step) * 180 / Math.PI;
-                double s = Score(len, angle, tall, dip);
+                double sag = gaps / e;                                             // average height of the rail above the ground
+                double s = Score(len, angle, tall, dip, descent, sag);
                 if (s <= p.score) continue;
                 double clear = Clear(ground, step, e, p.rail[e], angle, gravity);
                 if (clear < (Loose ? 8 : 15)) continue;
-                p.score = s; p.end = e; p.exitAngle = angle; p.tallest = tall; p.dip = dip; p.clearAhead = clear;
+                p.score = s; p.end = e; p.exitAngle = angle; p.tallest = tall; p.dip = dip; p.descent = descent; p.sag = sag; p.clearAhead = clear;
             }
             return p.score > 0 ? p : null;
         }
 
-        /// <summary>0 to 100. Long, a real climb at the end, not absurdly tall, and no dropping back down on the way.</summary>
-        public static double Score(double length, double angle, double tall, double dip)
+        /// <summary>0 to 100. Long, a real climb at the end, not absurdly tall, and above all no dropping back down on the way:
+        /// the deepest dip, the total downhill, and how far the ground falls away under the rail all count against it.
+        /// On strict limits a dip deeper than 40 m rules a site out; the loose reroll only marks it down.</summary>
+        public static double Score(double length, double angle, double tall, double dip, double descent = 0, double sag = 0)
         {
             double low = Loose ? 2.5 : 4, high = Loose ? 50 : 45, top = Loose ? 480 : 320;
             if (angle < low || angle > high || tall > top) return 0;
+            if (!Loose && dip > 40) return 0;
             double a = angle < 14 ? (angle - low) / (14 - low) : angle <= 28 ? 1 : (high - angle) / (high - 28);
-            return Math.Max(1, 25 * Math.Min(1, length / 9000) + 45 * a + 15 * (1 - tall / top) + 15 - 45 * Math.Min(1, dip / (Loose ? 160 : 100)));
+            double rough = 50 * Math.Min(1, dip / (Loose ? 120 : 40)) + 20 * Math.Min(1, descent / (Loose ? 250 : 100)) + 10 * Math.Min(1, sag / (Loose ? 80 : 40));
+            return Math.Max(1, 25 * Math.Min(1, length / 9000) + 45 * a + 15 * (1 - tall / top) + 25 - rough);
         }
 
         /// <summary>What the score is multiplied by: 1 at the equator, falling to 0.6 at 40 degrees and beyond.</summary>
