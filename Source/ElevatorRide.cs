@@ -24,6 +24,8 @@ namespace Megastructures
         Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
         CelestialBody B { get { return site.Body; } }
         public double Height { get { return r - B.Radius; } }
+        /// <summary>How far below its root the ship reaches: where the deck goes under it.</summary>
+        public double Bottom { get { return bottom; } }
 
         /// <summary>Puts a landed ship on the climber deck inside the garage.</summary>
         public static ElevatorRide Load(Vessel v, ElevatorBase s)

@@ -265,13 +265,16 @@ static class T {
   press("Load into the climber"); var eride=r.GetComponent<ElevatorRide>(); Is("on the climber, on rails",eride!=null&&ElevatorRide.Current==eride&&r.rails==1&&!r.Landed);
   Near("  deck height above the floor",eride.r-K.Radius-eb.Floor,ElevatorStation.DeckHeight,1e-6);
   Call(eride,"FixedUpdate"); Is("  held still: turning with the ground",Phys.Sub(r.O.vel,new Vector3d(0,0,0)).magnitude>0&&OrbitPhysicsManager.held>0);
+  { var bo=K.GetWorldSurfacePosition(eb.lat,eb.lon,eb.Floor); var bu=Phys.Norm(Phys.Sub(bo,K.C)); var keep=r.transform.position; r.transform.position=bo+bu*40; Call(es,"LateUpdate");
+    var cl=(GameObject)typeof(ElevatorStation).GetField("climber",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(es); Near("  climber drawn under the ship where KSP draws it",cl.transform.localPosition.y,40+eride.Bottom+.15,.05); r.transform.position=keep; }
   press("GO UP"); Is("roof opens first",eride.phase==ElevatorRide.Phase.Doors);
   double maxV=0,stepT=0; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
   while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); Call(es,"LateUpdate");
     if(!warned&&eride.r-K.Radius>500000){ warned=true; TimeWarp.CurrentRate=1000; TimeWarp.CurrentRateIndex=5; Call(eride,"FixedUpdate"); Is("  time warp held to 100x",TimeWarp.Asked==4); TimeWarp.Asked=-1; } }
   Call(es,"LateUpdate");
   Console.WriteLine("     climb took "+(stepT/60).ToString("F0")+" min of game time, top speed "+maxV.ToString("F0")+" m/s; sounds: "+string.Join(", ",AudioSource.Log.ToArray()));
-  Is("  warp dropped before arriving",TimeWarp.Asked==0); TimeWarp.CurrentRate=1; TimeWarp.CurrentRateIndex=0;
+  Is("  warp dropped before arriving",TimeWarp.Asked==0);
+ TimeWarp.CurrentRate=1; TimeWarp.CurrentRateIndex=0;
   Near("  about 51 minutes",stepT/60,MegaMath.ClimbTime(sync-eb.DeckRadius,Cfg.ClimbSpeed,Cfg.ClimbAccel)/60,1); Near("  never faster than the top speed",maxV,Cfg.ClimbSpeed,1e-6);
   Near("  arrives 300 m from the counterweight",Phys.Sub(r.O.getPositionAtUT(0),cw.O.getPositionAtUT(0)).magnitude,300,1); Is("  counted",m.Stat("elevatorRidesUp")>=1&&m.Stat("elevatorUp")>=20);
   Is("  klaxon, roof, hum, clank",string.Join(",",AudioSource.Log.ToArray()).StartsWith("play klaxon,play doors,play climber")&&AudioSource.Log.Contains("stop klaxon")&&AudioSource.Log[AudioSource.Log.Count-1]=="play release");

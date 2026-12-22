@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.18 - 2026-12-22
+- Fixed: above 50× time warp, the ship appeared to slip off the climber deck. The ship moves kilometres each physics step at that speed, and the climber was drawn where the climb said it should be, not where KSP draws the ship in that frame. The climber now sits under the ship as it is drawn each frame. The ride itself was never off; only the picture was.
+
 ## 0.3.17 - 2026-12-22
 - Fixed: the elevator base's "Shortcut: build it all now" also lowered the cable and moved the crew in, which opened the elevator without any counterweight. It is now "Shortcut: deliver all the base parts now" and only builds the base. The cable still has to come down from a counterweight in the slot with its cable wound on, and the crew still have to move in. The counterweight's own shortcuts (put me in the slot, wind the cable on) are unchanged.
 

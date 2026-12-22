@@ -104,7 +104,9 @@ namespace Megastructures
             }
             if (climber != null)
             {
-                double h = ride == null ? DeckHeight : ride.r - s.Body.Radius - s.Floor;
+                // Under the ship as KSP draws it this frame, not where the climb says it should be: under heavy time warp
+                // the ship moves kilometres each physics step, and the two would drift apart on screen.
+                double h = ride == null ? DeckHeight : Vector3d.Dot(Phys.Sub(ride.transform.position, o), u) + ride.Bottom + 0.15;
                 climber.transform.localPosition = new Vector3(0, (float)h, 0);      // the cable runs straight up the base's own up axis
             }
             Ribbons(s, o, u, n, v);
