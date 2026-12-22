@@ -11,7 +11,7 @@ namespace Megastructures
     {
         public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000, ScanSwath = 8000, ScanCeiling = 15000, ScanPower = 4;
         public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
-        public static double MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
+        public static double CableTonnes = 10, CableRate = 5, CableCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static int Crew = 2;
         public static bool Test;
         static bool read;
@@ -28,6 +28,7 @@ namespace Megastructures
                 Take(n, "elevatorAnchorTonnes", ref AnchorTonnes); Take(n, "elevatorGarageTonnes", ref GarageTonnes); Take(n, "elevatorPowerTonnes", ref ElevPowerTonnes);
                 Take(n, "climbSpeed", ref ClimbSpeed); Take(n, "climbAcceleration", ref ClimbAccel); Take(n, "climbMaxWarp", ref MaxWarp);
                 Take(n, "counterweightLongitudeTolerance", ref SlotLon); Take(n, "counterweightAltitudeTolerance", ref SlotAlt); Take(n, "cableLoweringSeconds", ref DeploySeconds);
+                Take(n, "elevatorCableTonnes", ref CableTonnes); Take(n, "cablePerSixHours", ref CableRate); Take(n, "cableStockMax", ref CableCap);
                 Take(n, "mapStripPerAltitude", ref MapWidth); Take(n, "mapCoverageNeeded", ref MapNeed); Take(n, "lineCoverageNeeded", ref LineNeed);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
                 double t = 0; Take(n, "testMode", ref t); Test = t > 0;
@@ -56,6 +57,24 @@ namespace Megastructures
         public double Lat { get { return lat; } }
         public double Lon { get { return lon; } }
         public bool PartsDone { get { return TrackDone; } }
+        public bool WantsCable { get { return false; } }
+        public double DeliverCable(double tonnes) { return 0; }
+
+        // ---- Munar cable: an open station spins it in its spare time, up to a limit ----
+        public double cable, cableAt;
+        public double Cable(double ut)
+        {
+            if (!Open) return 0;
+            if (cableAt <= 0) { cableAt = ut; return cable; }
+            return Math.Min(Cfg.CableCap, cable + Math.Max(0, ut - cableAt) * Cfg.CableRate / 21600);
+        }
+        /// <summary>Takes up to this much cable from the stock. Returns what was taken.</summary>
+        public double TakeCable(double tonnes, double ut)
+        {
+            double have = Cable(ut), t = Math.Max(0, Math.Min(have, tonnes));
+            cable = have - t; cableAt = ut;
+            return t;
+        }
 
         // ---- survey coverage: the rail's line is split into strips, each needing to be swept by the scanner ----
         public const int Strips = 24;
@@ -159,7 +178,7 @@ namespace Megastructures
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
-            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt);
+            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt); put("cable", cable); put("cableAt", cableAt);
             foreach (string w in staff) n.AddValue("staff", w);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
             n.AddValue("swept", string.Concat(Array.ConvertAll(swept, b => b ? "1" : "0")));
@@ -171,7 +190,7 @@ namespace Megastructures
             RailSite s = new RailSite { name = n.GetValue("name") ?? "Site", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
             s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
-            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt");
+            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt"); s.cable = get("cable"); s.cableAt = get("cableAt");
             s.staff.AddRange(n.GetValues("staff"));
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
             string w = n.GetValue("swept") ?? "";

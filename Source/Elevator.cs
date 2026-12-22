@@ -14,7 +14,9 @@ namespace Megastructures
         double Lat { get; }
         double Lon { get; }
         bool PartsDone { get; }
+        bool WantsCable { get; }
         double Deliver(double tonnes);
+        double DeliverCable(double tonnes);
         string StillNeeds();
     }
 
@@ -27,7 +29,7 @@ namespace Megastructures
     {
         public string name = "", body = "";
         public double lat, lon;
-        public double anchor, garage, power;          // tonnes delivered
+        public double anchor, garage, power, cable;   // tonnes delivered
         public bool crewed, deployed;
         public double deployStart = -1, radius, tail;  // when the cable started down; stationary radius; top of the cable
         public readonly List<string> staff = new List<string>();
@@ -40,8 +42,12 @@ namespace Megastructures
         public bool GarageDone { get { return garage >= Cfg.GarageTonnes - 0.001; } }
         public bool PowerDone { get { return power >= Cfg.ElevPowerTonnes - 0.001; } }
         public bool PartsDone { get { return AnchorDone && GarageDone && PowerDone; } }
+        public bool CableDone { get { return cable >= Cfg.CableTonnes - 0.001; } }
+        public bool WantsCable { get { return !CableDone; } }
+        /// <summary>Everything delivered: ready for the counterweight to lower the cable.</summary>
+        public bool Ready { get { return PartsDone && CableDone; } }
         public bool Deploying { get { return deployStart >= 0 && !deployed; } }
-        public bool Open { get { return PartsDone && crewed && deployed; } }
+        public bool Open { get { return Ready && crewed && deployed; } }
 
         /// <summary>How much of the cable is down, 0 to 1.</summary>
         public double Lowered(double ut) { return deployed ? 1 : deployStart < 0 ? 0 : Math.Max(0, Math.Min(1, (ut - deployStart) / Cfg.DeploySeconds)); }
@@ -89,6 +95,15 @@ namespace Megastructures
             return start - tonnes;
         }
 
+        /// <summary>Munar cable, wound onto the anchor's drums. Returns what was used.</summary>
+        public double DeliverCable(double tonnes)
+        {
+            double start = tonnes;
+            Fill(ref cable, Cfg.CableTonnes, ref tonnes);
+            MegaScenario.Count("cableDelivered", start - tonnes);
+            return start - tonnes;
+        }
+
         static void Fill(ref double have, double need, ref double tonnes)
         {
             double t = Math.Max(0, Math.Min(tonnes, need - have));
@@ -100,6 +115,7 @@ namespace Megastructures
             if (!AnchorDone) return "The anchor needs " + (Cfg.AnchorTonnes - anchor).ToString("F1") + " t more.";
             if (!GarageDone) return "The climber garage needs " + (Cfg.GarageTonnes - garage).ToString("F1") + " t more.";
             if (!PowerDone) return "The power plant needs " + (Cfg.ElevPowerTonnes - power).ToString("F1") + " t more.";
+            if (!CableDone) return "The anchor needs " + (Cfg.CableTonnes - cable).ToString("F1") + " t more Munar cable, fired from a Mun launch station.";
             if (!deployed) return Deploying ? "The cable is on its way down." : "All parts delivered. Now park a counterweight overhead and lower the cable.";
             return crewed ? "Everything is in place." : "The cable is anchored. It just needs a crew.";
         }
@@ -109,7 +125,7 @@ namespace Megastructures
             CultureInfo c = CultureInfo.InvariantCulture;
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
-            put("lat", lat); put("lon", lon); put("anchor", anchor); put("garage", garage); put("power", power);
+            put("lat", lat); put("lon", lon); put("anchor", anchor); put("garage", garage); put("power", power); put("cable", cable);
             put("crewed", crewed ? 1 : 0); put("deployed", deployed ? 1 : 0); put("deployStart", deployStart); put("radius", radius); put("tail", tail);
             foreach (string w in staff) n.AddValue("staff", w);
         }
@@ -118,7 +134,8 @@ namespace Megastructures
         {
             ElevatorBase s = new ElevatorBase { name = n.GetValue("name") ?? "Elevator base", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
-            s.lat = get("lat"); s.lon = get("lon"); s.anchor = get("anchor"); s.garage = get("garage"); s.power = get("power");
+            s.lat = get("lat"); s.lon = get("lon"); s.anchor = get("anchor"); s.garage = get("garage"); s.power = get("power"); s.cable = get("cable");
+            if (s.deployed) s.cable = Math.Max(s.cable, Cfg.CableTonnes);      // bases from before 0.4 that already have their cable
             s.crewed = get("crewed") > 0; s.deployed = get("deployed") > 0; s.deployStart = n.HasValue("deployStart") ? get("deployStart") : -1;
             s.radius = get("radius"); s.tail = get("tail");
             s.staff.AddRange(n.GetValues("staff"));
@@ -129,7 +146,7 @@ namespace Megastructures
         public static ElevatorBase FromOld(Structure old)
         {
             ElevatorBase s = new ElevatorBase { name = old.body + " elevator", body = old.body, lat = old.lat, lon = old.lon, radius = old.radius, deployed = true, crewed = true };
-            s.anchor = Cfg.AnchorTonnes; s.garage = Cfg.GarageTonnes; s.power = Cfg.ElevPowerTonnes;
+            s.anchor = Cfg.AnchorTonnes; s.garage = Cfg.GarageTonnes; s.power = Cfg.ElevPowerTonnes; s.cable = Cfg.CableTonnes;
             s.tail = s.Body == null ? old.radius * 1.5 : Elevators.Tail(s.Body);
             return s;
         }

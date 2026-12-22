@@ -169,7 +169,7 @@ namespace Megastructures
             {
                 double t = v.GetTotalMass();
                 MegaScenario m = MegaScenario.Instance;
-                m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t);
+                m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t); m.AddStat("cableFired", Phys.CableAboard(v));
                 if (t >= 10) MegaScenario.Count("heavyThrowsAway");
                 Ui.Say("Clear of the rail at " + now.ToString("N0") + " m/s. Safe travels!");
                 Destroy(this); return;

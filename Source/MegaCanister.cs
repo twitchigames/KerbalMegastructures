@@ -17,9 +17,10 @@ namespace Megastructures
             List<IBuildSite> all = new List<IBuildSite>();
             foreach (RailSite s in MegaScenario.Instance.sites) all.Add(s);
             foreach (ElevatorBase s in MegaScenario.Instance.bases) all.Add(s);
+            bool parts = Phys.PartsAboard(v) > 0.001, cable = Phys.CableAboard(v) > 0.001;
             foreach (IBuildSite s in all)
             {
-                if (s.PartsDone || s.Body != v.mainBody) continue;
+                if (!(parts && !s.PartsDone || cable && s.WantsCable) || s.Body != v.mainBody) continue;
                 double d = Phys.GroundDistance(s.Body, v.latitude, v.longitude, s.Lat, s.Lon);
                 if (d < near) { near = d; best = s; }
             }
@@ -33,10 +34,19 @@ namespace Megastructures
             foreach (Part p in from)
             {
                 PartResource r = p.Resources[Phys.Parts];
-                if (r == null || r.amount <= 0) continue;
-                double used = s.Deliver(r.amount * Phys.PartsDensity);
-                r.amount = Math.Max(0, r.amount - used / Phys.PartsDensity);
-                total += used;
+                if (r != null && r.amount > 0)
+                {
+                    double used = s.Deliver(r.amount * Phys.PartsDensity);
+                    r.amount = Math.Max(0, r.amount - used / Phys.PartsDensity);
+                    total += used;
+                }
+                PartResource c = p.Resources[Phys.Cable];
+                if (c != null && c.amount > 0)
+                {
+                    double used = s.DeliverCable(c.amount * Phys.PartsDensity);
+                    c.amount = Math.Max(0, c.amount - used / Phys.PartsDensity);
+                    total += used;
+                }
             }
             Ui.Say(total.ToString("F1") + " t unloaded at " + s.Name + ". " + s.StillNeeds());
             return total;
@@ -77,6 +87,7 @@ namespace Megastructures
             try
             {
                 PartResource r = part.Resources[Phys.Parts];
+                if (r == null || r.amount < 0.01) r = part.Resources[Phys.Cable];
                 IBuildSite s = r == null || r.amount < 0.01 ? null : Dock(part.vessel);
                 string label = s == null ? "" : "Unload " + (r.amount * Phys.PartsDensity).ToString("F1") + " t at " + s.Name;
                 if (label != shown) Show(label);

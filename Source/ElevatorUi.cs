@@ -121,19 +121,26 @@ namespace Megastructures
                 Bar("Cable anchor", e.anchor, Cfg.AnchorTonnes, "t");
                 Bar("Climber garage", e.garage, Cfg.GarageTonnes, "t");
                 Bar("Power plant", e.power, Cfg.ElevPowerTonnes, "t");
+                Bar("Munar cable", e.cable, Cfg.CableTonnes, "t");
                 Row("Cable", e.deployed ? "Anchored" : e.Deploying ? "Coming down, " + (e.Lowered(Planetarium.GetUniversalTime()) * 100).ToString("F0") + "%" : "Not yet", e.deployed ? Leaf : Text);
                 Row("Climber operators", e.crewed ? "Moved in" : Cfg.Crew + " needed", e.crewed ? Leaf : Text);
                 Divider();
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build it all now"))
-                    Do("Building", () => { e.Deliver(1000); Hang(e); e.deployed = true; e.crewed = true; MegaScenario.Count("elevatorsBuilt"); MegaScenario.Count("elevatorsOpened"); Say("Elevator complete. That was quick."); });
+                    Do("Building", () => { e.Deliver(1000); e.DeliverCable(1000); Hang(e); e.deployed = true; e.crewed = true; MegaScenario.Count("elevatorsBuilt"); MegaScenario.Count("elevatorsOpened"); Say("Elevator complete. That was quick."); });
                 if (!here) return;
-                double t = Phys.PartsAboard(v);
+                double t = Phys.PartsAboard(v), c = Phys.CableAboard(v);
                 if (!e.PartsDone)
                 {
                     if (t < 0.01) Line("No station parts aboard. Bring them in canisters (Utility tab).");
                     else if (GUILayout.Button("Unload station parts (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, e));
                 }
-                else if (!e.deployed) Line(e.StillNeeds());
+                if (!e.CableDone)
+                {
+                    if (c >= 0.01 && GUILayout.Button("Unload Munar cable (" + c.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, e));
+                    else if (c < 0.01 && e.PartsDone) Line(e.StillNeeds());
+                }
+                if (!e.Ready) return;
+                if (!e.deployed) Line(e.StillNeeds());
                 else if (!e.crewed) Commission(v, e);
                 return;
             }
@@ -198,7 +205,7 @@ namespace Megastructures
             }
             if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: put me in the slot"))
                 Do("Move", () => { Vector3d p = b.GetWorldSurfacePosition(e.lat, e.lon, Phys.Sync(b) - b.Radius); Phys.Teleport(v, p, b.getRFrmVel(p)); });
-            if (!e.PartsDone) { Line("The base needs all its parts before it can take the cable. " + e.StillNeeds()); return; }
+            if (!e.Ready) { Line("The base needs all its parts and its Munar cable before the cable can come down. " + e.StillNeeds()); return; }
             if (!c.Ok) return;
             GUILayout.Space(4);
             if (FireButton("LOWER THE CABLE"))

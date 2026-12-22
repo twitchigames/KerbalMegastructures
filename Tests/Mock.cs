@@ -68,7 +68,7 @@ public class ProtoCrewMember{ public enum KerbalType{Applicant,Crew,Tourist} pub
 public enum TransactionReasons{None,CrewRecruited} public class Funding:MonoBehaviour{ public static Funding Instance; public double f=100000; public double Funds{get{return f;}} public void AddFunds(double d,TransactionReasons r){f+=d;} }
 public class AvailablePart{ public string name,title; }
 public class PartResource{ public double amount,maxAmount; }
-public class PartResourceList{ public PartResource ec,parts; public PartResource this[string s]{get{return s=="ElectricCharge"?ec:parts;}} }
+public class PartResourceList{ public PartResource ec,parts,cable; public PartResource this[string s]{get{return s=="ElectricCharge"?ec:s=="MunarCable"?cable:parts;}} }
 public class Part:MonoBehaviour{ public double RequestResource(string n,double d){ var r=Resources[n]; if(r==null)return 0; double g=Math.Min(d,r.amount); r.amount-=g; return g; } public List<ProtoCrewMember> protoModuleCrew=new List<ProtoCrewMember>(); public void RemoveCrewmember(ProtoCrewMember c){protoModuleCrew.Remove(c);} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; PartResourceList rl=new PartResourceList(); public PartResourceList Resources{get{return rl;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }

@@ -34,15 +34,15 @@ namespace Megastructures
             new Stage { title = "Going up: space elevator feasibility", prestige = "Significant",
                 synopsis = "Park 10 t in stationary orbit, fire 10 t off another world, and choose a base on the equator.",
                 description = "A space elevator hangs from stationary orbit. Before we order several thousand kilometres of cable, show us you can park real mass up there, and that you can move heavy cargo off another world with a mass driver. Then pick somewhere flat on the equator for the ground floor. Our surveyors have marked a few spots in the Megastructures window.",
-                done = "Cable ordered. The counterweight is now available, and the base site is marked.",
+                done = "Cable ordered from the Mun station. The counterweight and cable casks are now available, and the base site is marked.",
                 advance = 60000, funds = 180000, science = 40, reputation = 20,
-                goals = new[] { "stationary10", "throwoff10", "elevsite" }, unlocks = new[] { Phys.CounterPart } },
+                goals = new[] { "stationary10", "throwoff10", "elevsite" }, unlocks = new[] { Phys.CounterPart, Phys.CablePart } },
             new Stage { title = "Ground floor: deliver the elevator base", prestige = "Significant",
-                synopsis = "Land 20 t of station parts at the base: the anchor, the climber garage and the power plant.",
-                description = "The cable has to be tied to something heavy. Bring station parts in canisters, land inside the circle round the base and unload. The anchor goes in first, then the garage the climber parks in, then the power plant that drives it.",
+                synopsis = "Land 20 t of station parts at the base, and bring it 10 t of Munar cable fired from the Mun.",
+                description = "The cable has to be tied to something heavy, and it has to be made somewhere light. Bring station parts in canisters, land inside the circle round the base and unload: the anchor, then the garage the climber parks in, then the power plant that drives it. The cable itself is spun at the Mun launch station. Fill cable casks there, fire them off the rail into Kerbin orbit, catch them, and bring them down to the base.",
                 done = "The anchor is set, the garage is up, the lights are on. Now we need something to hang from.",
                 advance = 80000, funds = 280000, science = 35, reputation = 30,
-                goals = new[] { "elevanchor", "elevgarage", "elevpower" }, unlocks = new string[0] },
+                goals = new[] { "elevanchor", "elevgarage", "elevpower", "elevcable" }, unlocks = new string[0] },
             new Stage { title = "Hang the cable: place the counterweight", prestige = "Significant",
                 synopsis = "Fly a counterweight into the slot in stationary orbit above the base, then lower the cable.",
                 description = "The counterweight carries the cable. Park it in stationary orbit right over the base, inside the marked slot, and let the cable down. Getting there is the hard part: match the altitude, then drift round to the right longitude. The slot is marked on the map.",
@@ -208,6 +208,7 @@ namespace Megastructures
                 case "elevanchor": return "Unload " + Cfg.AnchorTonnes + " t of station parts for the cable anchor";
                 case "elevgarage": return "Unload " + Cfg.GarageTonnes + " t of station parts for the climber garage";
                 case "elevpower": return "Unload " + Cfg.ElevPowerTonnes + " t of station parts for the power plant";
+                case "elevcable": return "Deliver " + Cfg.CableTonnes + " t of Munar cable to the base: fill casks at the Mun station, fire them into Kerbin orbit and catch them";
                 case "elevbuilt": return "Park a counterweight in the slot over the base and lower the cable";
                 case "elevcrewed": return "Commission the elevator: fly " + Cfg.Crew + " climber operators there to move in";
                 case "elevup": return "Ride a space elevator up";
@@ -240,6 +241,7 @@ namespace Megastructures
                 case "elevgarage": key = "elevGarages"; return true;
                 case "elevpower": key = "elevPowers"; return true;
                 case "elevcrewed": key = "elevatorsOpened"; return true;
+                case "elevcable": key = "cableDelivered"; need = Cfg.CableTonnes; return true;
                 case "elevbuilt": key = "elevatorsBuilt"; return true;
                 case "elevup": key = "elevatorRidesUp"; return true;
                 case "elevdown": key = "elevatorRidesDown"; return true;

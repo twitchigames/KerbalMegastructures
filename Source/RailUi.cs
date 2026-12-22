@@ -50,6 +50,7 @@ namespace Megastructures
                 GUILayout.EndHorizontal();
             }
             if (!s.Open) { BuildPanel(v, b, s, far < Range && v.LandedOrSplashed); return; }
+            CablePanel(v, s, far < Range && v.LandedOrSplashed);
             BoardPanel(v, s, far);
         }
 
@@ -234,6 +235,30 @@ namespace Megastructures
             }
         }
 
+        // ---- Munar cable ----
+        void CablePanel(Vessel v, RailSite s, bool here)
+        {
+            double ut = Planetarium.GetUniversalTime(), have = s.Cable(ut);
+            Row("Munar cable in store", have.ToString("F1") + " of " + Cfg.CableCap + " t", have >= Cfg.CableCap - 0.05 ? Leaf : Text);
+            if (have < Cfg.CableCap - 0.05) Note("Spun at " + Cfg.CableRate + " t every six hours, for elevator bases. Carry it in cable casks.");
+            if (!here) return;
+            LoadCableButton(v, s);
+        }
+
+        void LoadCableButton(Vessel v, RailSite s)
+        {
+            double room = Phys.CableRoom(v), have = s.Cable(Planetarium.GetUniversalTime());
+            if (room < 0.01) { if (Phys.HasPart(v, Phys.CablePart)) Note("This ship's cable casks are full."); return; }
+            if (have < 0.01) { Line("No cable in store yet."); return; }
+            if (GUILayout.Button("Load cable into the casks (" + Math.Min(room, have).ToString("F1") + " t)"))
+                Do("Loading cable", () =>
+                {
+                    double ut = Planetarium.GetUniversalTime(), t = s.TakeCable(Math.Min(Phys.CableRoom(v), s.Cable(ut)), ut);
+                    Phys.LoadCable(v, t);
+                    Say(t.ToString("F1") + " t of cable loaded. Fire it into Kerbin orbit, then catch it.");
+                });
+        }
+
         // ---- launching ----
         void BoardPanel(Vessel v, RailSite s, double far)
         {
@@ -254,6 +279,9 @@ namespace Megastructures
                 });
         }
 
+        /// <summary>Safely above the parent's air, so a cargo shot stays in orbit to be caught: 30 km above the edge.</summary>
+        static double CatchPe(RailSite s) { return Phys.LowestSafe(s.Body.referenceBody) + 25000; }
+
         /// <summary>Just inside the parent's air, for a ship going home. Above the ground if there is no air.</summary>
         static double HomePe(RailSite s)
         {
@@ -264,6 +292,7 @@ namespace Megastructures
         void FirePanel(Vessel v, CelestialBody b, RailSite s, RailRide ride)
         {
             if (ride.armed && !ride.fired) { Big("Doors opening..."); return; }
+            if (!ride.fired) LoadCableButton(v, s);
             if (ride.fired)
             {
                 Big(ride.now.ToString("N0") + " m/s");
@@ -289,6 +318,8 @@ namespace Megastructures
                 {
                     double pe = forecast.homePe - h.Radius;
                     Line("Leaves " + b.bodyName + ". " + h.bodyName + " periapsis: " + (pe < 0 ? "hits the ground" : Phys.Km(pe)) + (pe >= 0 && h.atmosphere && pe < h.atmosphereDepth ? ", in the air" : "") + (double.IsInfinity(forecast.homeAp) || forecast.homeAp > h.sphereOfInfluence ? ". Escapes " + h.bodyName + " too." : "."));
+                    if (forecast.homePe > Phys.LowestSafe(h) && forecast.homeAp < h.sphereOfInfluence)
+                        Row("Stays in " + h.bodyName + " orbit", Phys.Km(pe) + " by " + Phys.Km(forecast.homeAp - h.Radius), Leaf);
                 }
             }
             GUILayout.BeginHorizontal();
@@ -300,6 +331,12 @@ namespace Megastructures
                 });
             if (GUILayout.Button("Unload")) Do("Unloading", () => { Destroy(ride); Park(v, s); });
             GUILayout.EndHorizontal();
+            if (!Phys.IsStar(h) && GUILayout.Button("Set for an orbit of " + h.bodyName + ", to catch later"))
+                Do("Aiming", () =>
+                {
+                    double best = Forecast.SpeedForHome(s, CatchPe(s), Cfg.MaxSpeed);
+                    if (best > 0) { railSpeed = Math.Ceiling(best); forecastAt = -1; } else Say("This rail points the wrong way to reach " + h.bodyName + " in one shot");
+                });
             GUILayout.Space(4);
             if (FireButton("FIRE"))
                 Do("Launch", () => { ride.Fire(railSpeed); s.readyAt = Planetarium.GetUniversalTime() + Cfg.RechargeSeconds; Say("Hold on to something"); });

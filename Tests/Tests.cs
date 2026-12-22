@@ -223,6 +223,14 @@ static class T {
   wait(); accept(); Is("base delivery offered",cs.Contracts[4].Title.Contains("Ground floor"));
   var tr=Ship(K,eb.lat,eb.lon+.005,25,Phys.BigCanister); tr.parts[0].Resources.parts=new PartResource{amount=2500,maxAmount=2500}; FlightGlobals.A=tr;
   Is("canister sees the base",MegaCanister.Dock(tr)==(IBuildSite)eb); press("Unload station parts"); Is("all three parts in, 5 t left over",eb.PartsDone&&Math.Abs(tr.parts[0].Resources.parts.amount-500)<1e-6);
+  tick(); Is("parts alone are not enough",done()==4&&!eb.Ready);
+  // ---- Munar cable: spun at the Mun station, fired into Kerbin orbit, caught, brought down ----
+  { Planetarium.UT=1000; Near("  no cable the moment a store starts",st0.Cable(1000),0,1e-9); Planetarium.UT=1000+21600; Near("  5 t after six hours",st0.Cable(Planetarium.UT),5,1e-6); Planetarium.UT+=1e6; Near("  stops at the limit",st0.Cable(Planetarium.UT),Cfg.CableCap,1e-6);
+    var cc=Ship(Mun,st0.lat,st0.lon+.01,8,Phys.CablePart); for(int i=0;i<4;i++){ var cp=new Part{partInfo=new AvailablePart{name=Phys.CablePart}}; cc.parts.Add(cp); } foreach(var cp in cc.parts) cp.Resources.cable=new PartResource{amount=0,maxAmount=200};
+    FlightGlobals.A=cc; press("Load cable into the casks"); Near("  five casks filled",Phys.CableAboard(cc),10,1e-6); Near("  store down to",st0.Cable(Planetarium.UT),Cfg.CableCap-10,1e-6);
+    Planetarium.UT=0; double cpe=Phys.LowestSafe(K)+25000, csp=Forecast.SpeedForHome(st0,cpe,Cfg.MaxSpeed); var cf=Forecast.Make(st0,csp); Console.WriteLine("     catch-orbit shot: "+csp.ToString("F0")+" m/s gives Kerbin "+Phys.Km(cf.homePe-K.Radius)+" by "+Phys.Km(cf.homeAp-K.Radius));
+    Is("  aimed into a Kerbin orbit above the air, to be caught",csp>0&&cf.escapes&&cf.homePe>Phys.LowestSafe(K)&&cf.homePe<cpe+5000&&cf.homeAp<K.sphereOfInfluence);
+    cc.Bd=K; cc.latitude=eb.lat; cc.longitude=eb.lon+.003; cc.Landed=true; Is("  canister dock sees the base for cable",MegaCanister.Dock(cc)==(IBuildSite)eb); press("Unload Munar cable"); Is("  cable on the drums, base ready",eb.CableDone&&eb.Ready&&Phys.CableAboard(cc)<1e-6); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
   tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);
   GameDatabase.Count.Clear(); Call(es,"LateUpdate"); Func<string,int> ec=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
   Is("anchor, garage, two roof leaves, power, climber drawn",ec("elev_anchor")==1&&ec("elev_garage")==1&&ec("elev_roof")==2&&ec("station_power")==1&&ec("climber")==1&&ec("station_crew")==0);

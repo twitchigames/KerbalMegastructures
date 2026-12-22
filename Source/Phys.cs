@@ -85,7 +85,7 @@ namespace Megastructures
 
         public static bool HasPart(Vessel v, string name) { return FindPart(v, name, null) != 0; }
 
-        public const string Parts = "StationParts";
+        public const string Parts = "StationParts", Cable = "MunarCable", CablePart = "megaCableCask";
         public const double PartsDensity = 0.01;   // tonnes a unit, as in Resources.cfg
 
         public static double PartsAboard(Vessel v)
@@ -93,6 +93,36 @@ namespace Megastructures
             double t = 0;
             foreach (Part p in v.parts) { PartResource r = p.Resources[Parts]; if (r != null) t += r.amount * PartsDensity; }
             return t;
+        }
+
+        public static double CableAboard(Vessel v)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) { PartResource r = p.Resources[Cable]; if (r != null) t += r.amount * PartsDensity; }
+            return t;
+        }
+
+        /// <summary>Room for more cable in this ship's casks, in tonnes.</summary>
+        public static double CableRoom(Vessel v)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) { PartResource r = p.Resources[Cable]; if (r != null) t += (r.maxAmount - r.amount) * PartsDensity; }
+            return t;
+        }
+
+        /// <summary>Fills the ship's casks with up to this much cable. Returns the tonnes loaded.</summary>
+        public static double LoadCable(Vessel v, double tonnes)
+        {
+            double done = 0;
+            foreach (Part p in v.parts)
+            {
+                PartResource r = p.Resources[Cable];
+                if (r == null) continue;
+                double add = Math.Min(r.maxAmount - r.amount, (tonnes - done) / PartsDensity);
+                if (add <= 0) continue;
+                r.amount += add; done += add * PartsDensity;
+            }
+            return done;
         }
 
         public static double Charge(Vessel v)

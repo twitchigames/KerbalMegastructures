@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.10 - 2026-12-22
+- **Munar cable.** Each elevator base now also needs 10 t of cable, and only a launch station on the Mun can make it.
+  - An open station spins 5 t every six hours, up to 20 t in store.
+  - Fill the new MC-2 Cable Cask (2 t, size 1, Utility tab) at the station, either landed inside the circle or on the sled.
+  - Fire the casks into Kerbin orbit with no burn. The new "Set for an orbit of Kerbin, to catch later" button picks a speed that leaves them on a long eccentric orbit with its low point about 100 km up.
+  - Catch them with a docking port or a claw, and unload them at the base.
+- The cable cask unlocks with the counterweight, from the elevator feasibility contract. The base delivery contract has a fourth goal: 10 t of Munar cable.
+- The rail's forecast now says when a shot stays in orbit of the parent world, and gives that orbit.
+- Bases from earlier versions that already have their cable lowered are not affected.
+- New settings: elevatorCableTonnes, cablePerSixHours, cableStockMax.
+
 ## 0.3.9 - 2026-12-22
 - While the scanner is mapping from orbit, the window has a "Mapping from orbit" section with the map, how much is done, and how wide your strip is. It appears on any world, whether or not a survey is under way. If the survey panel is already showing the map, it is not shown twice.
 - The window opens by itself the first time mapping starts in each flight. Close it and it stays closed until the next flight.
