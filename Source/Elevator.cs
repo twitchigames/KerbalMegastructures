@@ -203,6 +203,7 @@ namespace Megastructures
             {
                 for (double la = -0.8; la <= 0.81; la += 0.4)
                 {
+                    if (!Mapping.Mapped(b, la, lo)) continue;           // only ground mapped from orbit; the Space Center annex is known already
                     double r = Rough(b, la, lo);
                     if (r >= 0) spots.Add(new[] { la, (double)lo, r });
                 }

@@ -16,11 +16,11 @@ namespace Megastructures
         public static readonly Stage[] All =
         {
             new Stage { title = "Wall to wall: survey launch sites on the Mun", prestige = "Trivial",
-                synopsis = "Scan the east walls of three big craters, then pick one.",
-                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. We are lending you a survey scanner. Bolt it to a ship, switch it on, and fly along each marked line, low enough for a good look. Then choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
+                synopsis = "Map the Mun from orbit, scan the east walls of three big craters up close, then pick one.",
+                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. We are lending you a survey scanner. Bolt it to a ship and switch it on in orbit to map the ground: about half of the Mun will do, and time warp is fine. The likeliest craters are then marked. Fly along each marked line, low enough for a good look, and choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
                 done = "Site confirmed. Keep the scanner. Station parts and the canisters to carry them are now available.",
                 advance = 25000, funds = 70000, science = 25, reputation = 10,
-                goals = new[] { "survey3", "sitechosen" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
+                goals = new[] { "mapmun", "survey3", "sitechosen" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
             new Stage { title = "Some assembly required: deliver the station", prestige = "Significant",
                 synopsis = "Land 20 t of station parts at the site: the core, the power plant and the rail.",
                 description = "Every great railway starts with a shed. Load station parts into canisters, land inside the circle around the site, and unload. Parts go to the core first, then the power plant, then the rail, which climbs the wall section by section as they arrive. Take as many trips as you like, and please do not land on the rail.",
@@ -194,7 +194,8 @@ namespace Megastructures
         {
             switch (g)
             {
-                case "survey3": return "Fully map three possible launch sites with a survey scanner";
+                case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun between " + Mapping.CraterBand + "° north and south from orbit, with the survey scanner";
+                case "survey3": return "Map three possible launch sites up close with a survey scanner";
                 case "sitechosen": return "Choose the launch site in the Megastructures window";
                 case "core": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
                 case "power": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
@@ -260,6 +261,7 @@ namespace Megastructures
                 if (start >= 0) return m.Stat(key) - start >= need - 1e-9;
                 return Old(m, g);
             }
+            if (g == "mapmun") return Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;
             Vessel v = FlightGlobals.ActiveVessel;
             if (v == null || !v.loaded || v.isEVA) return false;

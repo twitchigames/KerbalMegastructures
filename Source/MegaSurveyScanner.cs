@@ -13,6 +13,7 @@ namespace Megastructures
         public bool on;
         public string status = "Off";
         public float busyUntil;              // lit up while finding something new
+        public double strip = 8000;          // metres either side of the track it is seeing
         Transform dish; Quaternion rest; float turn;
         LineRenderer sweep, fan; Material mat;
         bool broken;
@@ -53,7 +54,7 @@ namespace Megastructures
         public override void OnLoad(ConfigNode node) { on = Structure.Num(node, "scanning") > 0; }
         public override string GetInfo()
         {
-            return "Maps launch sites for mass drivers.\nStrip: " + Cfg.ScanSwath / 1000 + " km each side\nCeiling: " + Cfg.ScanCeiling / 1000 + " km above ground\nPower: " + Cfg.ScanPower + " EC a second";
+            return "Maps worlds from orbit, then launch sites up close.\nIn orbit: maps a strip about " + (Cfg.MapWidth * 100).ToString("F0") + "% of your height each side\nUp close: " + Cfg.ScanSwath / 1000 + " km each side, below " + Cfg.ScanCeiling / 1000 + " km\nPower: " + Cfg.ScanPower + " EC a second";
         }
 
         LineRenderer Make(string name, int points)
@@ -81,7 +82,7 @@ namespace Megastructures
         void Draw()
         {
             Vessel v = part.vessel;
-            bool show = on && v != null && v == FlightGlobals.ActiveVessel && status.StartsWith("Scanning");
+            bool show = on && v != null && v == FlightGlobals.ActiveVessel && (status.StartsWith("Scanning") || status.StartsWith("Mapping"));
             if (on && dish != null && status != "No power")
             {
                 turn = (turn + 90 * Time.deltaTime) % 360;
@@ -103,10 +104,10 @@ namespace Megastructures
             float pulse = 0.65f + 0.35f * (float)Math.Sin(Time.realtimeSinceStartup * 6);
             Color c = found ? new Color(0.4f, 1f, 0.5f, 0.8f * pulse) : new Color(0.35f, 0.8f, 1f, 0.45f * pulse), dim = new Color(c.r, c.g, c.b, c.a * 0.35f);
             sweep.startColor = c; sweep.endColor = c; fan.startColor = dim; fan.endColor = dim;
-            sweep.widthMultiplier = (float)Math.Max(1.5, Math.Min(40, high * 0.006)); fan.widthMultiplier = (float)Math.Max(0.3, Math.Min(8, high * 0.0012));
+            sweep.widthMultiplier = (float)Math.Max(1.5, Math.Min(400, high * 0.006)); fan.widthMultiplier = (float)Math.Max(0.3, Math.Min(80, high * 0.0012));
             for (int i = 0; i < Points; i++)
             {
-                double la, lo; ShotMath.Walk(v.latitude, v.longitude, way + 90, Cfg.ScanSwath * (i - 8) / 8.0 / b.Radius, out la, out lo);
+                double la, lo; ShotMath.Walk(v.latitude, v.longitude, way + 90, strip * (i - 8) / 8.0 / b.Radius, out la, out lo);
                 Vector3d p = b.GetWorldSurfacePosition(la, lo, Phys.Terrain(b, la, lo) + 8);
                 sweep.SetPosition(i, p);
                 if (i % 4 == 0) { fan.SetPosition(i / 2, p); if (i > 0) fan.SetPosition(i / 2 - 1, me); }

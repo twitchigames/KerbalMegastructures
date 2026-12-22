@@ -61,12 +61,16 @@ namespace Megastructures
             Row("Stationary orbit", Phys.Km(Phys.Sync(b) - b.Radius));
             Row("Cable reaches", Phys.Km(Elevators.Tail(b) - b.Radius));
             List<ElevatorBase> list = M.baseCandidates.FindAll(c => c.Body == b);
+            double cov = Mapping.Coverage(b, -Phys.ElevatorMaxLat, Phys.ElevatorMaxLat), lo, hi;
+            Mapping.Band(b, out lo, out hi);
+            MapPanel(b, -Phys.ElevatorMaxLat, Phys.ElevatorMaxLat, null);
             if (M.Desk != null && M.Desk.SearchingBases) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
-            else if (list.Count == 0)
+            else
             {
-                Note("Bases need flat, dry ground within " + Phys.ElevatorMaxLat + "° of the equator.");
-                if (GUILayout.Button("Find base sites on " + b.bodyName)) Do("Search", () => M.Desk.BeginBases(b));
+                Note("Bases need flat, dry ground within " + Phys.ElevatorMaxLat + "° of the equator. " + (b.isHomeWorld ? "The Space Center annex is known already. For more sites, map" : "Map") + " the equator from orbit with the survey scanner: an equatorial orbit between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up covers it in one go.");
+                if ((cov > 0 || b.isHomeWorld) && GUILayout.Button(list.Count == 0 ? "Find base sites on " + b.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% of the equator mapped")) Do("Search", () => M.Desk.BeginBases(b));
             }
+            if (MegaScenario.Shortcuts && cov < 1 && GUILayout.Button("Shortcut: map the equator now")) Do("Mapping", () => { WorldMap w = Mapping.For(b, true); for (double ln = -179; ln < 180; ln += 2) w.Mark(0, ln, 3); });
             foreach (ElevatorBase c in list)
             {
                 string d = v != null && v.mainBody == b ? ", " + Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon)) + " away" : "";

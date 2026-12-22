@@ -11,6 +11,7 @@ namespace Megastructures
     {
         public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000, ScanSwath = 8000, ScanCeiling = 15000, ScanPower = 4;
         public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
+        public static double MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static int Crew = 2;
         public static bool Test;
         static bool read;
@@ -27,6 +28,7 @@ namespace Megastructures
                 Take(n, "elevatorAnchorTonnes", ref AnchorTonnes); Take(n, "elevatorGarageTonnes", ref GarageTonnes); Take(n, "elevatorPowerTonnes", ref ElevPowerTonnes);
                 Take(n, "climbSpeed", ref ClimbSpeed); Take(n, "climbAcceleration", ref ClimbAccel); Take(n, "climbMaxWarp", ref MaxWarp);
                 Take(n, "counterweightLongitudeTolerance", ref SlotLon); Take(n, "counterweightAltitudeTolerance", ref SlotAlt); Take(n, "cableLoweringSeconds", ref DeploySeconds);
+                Take(n, "mapStripPerAltitude", ref MapWidth); Take(n, "mapCoverageNeeded", ref MapNeed); Take(n, "lineCoverageNeeded", ref LineNeed);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
                 double t = 0; Take(n, "testMode", ref t); Test = t > 0;
             }
@@ -59,6 +61,9 @@ namespace Megastructures
         public const int Strips = 24;
         public readonly bool[] swept = new bool[Strips];
         public int Swept { get { int n = 0; foreach (bool b in swept) if (b) n++; return n; } }
+        /// <summary>Strips that must be swept before the line counts as mapped.</summary>
+        public static int Needed { get { return Math.Max(1, Math.Min(Strips, (int)Math.Ceiling(Strips * Cfg.LineNeed - 1e-9))); } }
+        public int Percent { get { return Math.Min(100, Swept * 100 / Needed); } }
 
         /// <summary>Marks the strips within reach of this spot. Returns how many were new.</summary>
         public int Sweep(double fromLat, double fromLon, double reach)
@@ -72,7 +77,7 @@ namespace Megastructures
                 double la, lo; ShotMath.Walk(lat, lon, heading, len * (i + 0.5) / Strips / Body.Radius, out la, out lo);
                 if (Phys.GroundDistance(Body, fromLat, fromLon, la, lo) <= reach) { swept[i] = true; fresh++; }
             }
-            if (Swept == Strips) { scanned = true; MegaScenario.Count("linesMapped"); }
+            if (Swept >= Needed) { scanned = true; MegaScenario.Count("linesMapped"); }
             return fresh;
         }
 
@@ -271,6 +276,7 @@ namespace Megastructures
                 {
                     for (int lo = -180; lo < 180; lo++)
                     {
+                        if (!Mapping.Mapped(b, la, lo)) continue;          // only ground mapped from orbit
                         string n = b.BiomeMap.GetAtt(la * Math.PI / 180, lo * Math.PI / 180).name;
                         if (!Named(n)) continue;
                         List<double[]> l;
@@ -306,7 +312,8 @@ namespace Megastructures
                     for (int z = 0; z < Zones && found.Count < Wanted; z++)
                     {
                         List<double[]> l = new List<double[]>();
-                        for (int la = -12; la <= 12; la += 4) for (int lo = 0; lo < 40; lo += 5) l.Add(new double[] { la, MegaMath.WrapDegrees(z * 360.0 / Zones + lo) });
+                        for (int la = -12; la <= 12; la += 4) for (int lo = 0; lo < 40; lo += 5) { double ln = MegaMath.WrapDegrees(z * 360.0 / Zones + lo); if (Mapping.Mapped(b, la, ln)) l.Add(new double[] { la, ln }); }
+                        if (l.Count == 0) continue;
                         foreach (object o in Best(b, b.bodyName + " plain " + (z + 1), l, found)) yield return (craters.Count + z + (double)o) / total;
                     }
                 }

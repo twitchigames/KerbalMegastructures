@@ -46,9 +46,12 @@ namespace Megastructures
             try
             {
                 Work();
+                Map();
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + 0.5f;
-                if (MegaScenario.Career && M.stage == 0 && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(0)) Begin(Survey.Target);
+                // In career the crater search starts by itself once enough of the Mun is mapped from orbit.
+                if (MegaScenario.Career && M.stage == 0 && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(0)
+                    && Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed) Begin(Survey.Target);
                 Passes();
                 Waypoints();
             }
@@ -83,7 +86,22 @@ namespace Megastructures
             }
         }
 
-        float lastSweep;
+        float lastSweep; double lastMap = double.NaN; Vessel mapper; int mapNoted = -1;
+
+        /// <summary>Every frame while mapping from orbit: marks the ground passed over since last time.</summary>
+        void Map()
+        {
+            Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
+            MegaSurveyScanner s = v == null || !v.loaded ? null : MegaSurveyScanner.On(v);
+            if (s == null || !s.on || !s.status.StartsWith("Mapping") || v != mapper) { lastMap = double.NaN; mapper = v; return; }
+            if (Mapping.Sweep(v, ref lastMap) > 0) s.busyUntil = Time.realtimeSinceStartup + 0.6f;
+        }
+
+        /// <summary>The part of a world that matters for its maps: the crater belt on an airless world, the equator elsewhere.</summary>
+        public static void Belt(CelestialBody b, out double south, out double north)
+        {
+            north = Survey.CanHost(b) ? Mapping.CraterBand : Phys.ElevatorMaxLat; south = -north;
+        }
 
         /// <summary>Feeds the active ship's scanner: power, height, and which strips of which sites it can see.</summary>
         void Passes()
@@ -94,12 +112,32 @@ namespace Megastructures
             if (v == null || !v.loaded || v.isEVA) return;
             MegaSurveyScanner s = MegaSurveyScanner.On(v);
             if (s == null || !s.on) return;
-            if (!M.Working(0)) { s.status = "Waiting for the survey contract"; return; }
-            if (!Survey.CanHost(v.mainBody)) { s.status = "Nothing to survey on " + v.mainBody.bodyName; return; }
-            double high = v.altitude - Phys.Terrain(v.mainBody, v.latitude, v.longitude);
-            if (high > Cfg.ScanCeiling) { s.status = "Too high: " + Phys.Km(high) + ", needs " + Phys.Km(Cfg.ScanCeiling); return; }
+            CelestialBody b = v.mainBody;
+            if (b.pqsController == null) { s.status = "Nothing to map at " + b.bodyName; return; }
+            double high = v.altitude - Phys.Terrain(b, v.latitude, v.longitude), low, top;
+            Mapping.Band(b, out low, out top);
+            bool orbit = !v.LandedOrSplashed && v.altitude >= low && v.altitude <= top;
+            if (!orbit && (high > Cfg.ScanCeiling || !Survey.CanHost(b)))
+            {
+                s.status = v.altitude > top ? "Too high to map: under " + Phys.Km(top) + " please"
+                    : Survey.CanHost(b) ? "Between jobs: map from " + Phys.Km(low) + " to " + Phys.Km(top) + ", or survey lines below " + Phys.Km(Cfg.ScanCeiling)
+                    : "Map from orbit, " + Phys.Km(low) + " to " + Phys.Km(top) + " up";
+                return;
+            }
             if (Phys.Charge(v) < Cfg.ScanPower) { s.status = "No power"; return; }
             Phys.Drain(v, Cfg.ScanPower * dt);
+            if (orbit)
+            {
+                double south, north; Belt(b, out south, out north);
+                int pc = (int)(Mapping.Coverage(b, south, north) * 100);
+                s.status = "Mapping from orbit: " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator");
+                s.strip = Mapping.Swath(b, v.altitude) * Math.PI / 180 * b.Radius;
+                if (pc / 10 != mapNoted / 10 && mapNoted >= 0) Ui.Say(b.bodyName + ": " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator") + " mapped");
+                mapNoted = pc;
+                return;
+            }
+            s.strip = Cfg.ScanSwath;
+            if (!M.Working(0)) { s.status = "Waiting for the survey contract"; return; }
             s.status = "Scanning";
             foreach (RailSite c in M.candidates)
             {
@@ -107,7 +145,7 @@ namespace Megastructures
                 s.busyUntil = now + 1; s.status = "Scanning " + c.name;
                 Ui.Watch(c);
                 if (c.scanned) Ui.Say(c.name + " surveyed: scores " + c.score.ToString("F0") + " out of 100");
-                else if (c.Swept * 4 / RailSite.Strips != (c.Swept - 1) * 4 / RailSite.Strips) Ui.Say(c.name + ": " + c.Swept * 100 / RailSite.Strips + "% mapped");
+                else if (c.Percent / 25 != (c.Percent - 100 / RailSite.Needed) / 25) Ui.Say(c.name + ": " + c.Percent + "% mapped");
             }
         }
 

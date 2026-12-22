@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Megastructures
@@ -92,5 +93,46 @@ namespace Megastructures
         }
 
         static bool FireButton(string s) { Styles(); return GUILayout.Button(s, fire, GUILayout.Height(34)); }
+
+        // ---- the orbital map: a small picture of the world, mapped ground lit, the belt that matters marked ----
+        Texture2D mapPicture; CelestialBody mapOf; float mapNext;
+
+        void MapPanel(CelestialBody b, double south, double north, List<RailSite> marks)
+        {
+            const int W = WorldMap.W, H = WorldMap.H;
+            double cov = Mapping.Coverage(b, south, north);
+            Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
+            if (mapPicture == null || mapPicture.Equals(null)) { mapPicture = new Texture2D(W, H); mapPicture.hideFlags = HideFlags.DontUnloadUnusedAsset; mapOf = null; }
+            if (mapOf != b || Time.realtimeSinceStartup > mapNext)
+            {
+                mapOf = b; mapNext = Time.realtimeSinceStartup + 1;
+                WorldMap w = Mapping.For(b, false);
+                for (int y = 0; y < H; y++)
+                {
+                    double lat = (y + 0.5) * WorldMap.Cell - 90;
+                    bool belt = lat >= south && lat <= north, edge = Math.Abs(Math.Abs(lat) - north) < WorldMap.Cell;
+                    for (int x = 0; x < W; x++)
+                    {
+                        bool have = w != null && w.cells[y * W + x];
+                        Color c = have ? (belt ? new Color(0.3f, 0.68f, 0.78f, 1f) : new Color(0.2f, 0.42f, 0.5f, 1f)) : (belt ? new Color(0.12f, 0.13f, 0.17f, 1f) : new Color(0.07f, 0.08f, 0.1f, 1f));
+                        if (edge && x % 3 == 0) c = new Color(1f, 0.72f, 0.25f, 1f);
+                        mapPicture.SetPixel(x, y, c);
+                    }
+                }
+                Action<double, double, Color> dot = (la, lo, c) =>
+                {
+                    int x = (int)((MegaMath.WrapDegrees(lo) + 180) / WorldMap.Cell), y = (int)((la + 90) / WorldMap.Cell);
+                    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) mapPicture.SetPixel(Math.Max(0, Math.Min(W - 1, x + i)), Math.Max(0, Math.Min(H - 1, y + j)), c);
+                };
+                if (marks != null) foreach (RailSite s in marks) dot(s.lat, s.lon, new Color(1f, 0.72f, 0.25f, 1f));
+                foreach (RailSite s in M.sites) if (s.Body == b) dot(s.lat, s.lon, new Color(0.55f, 0.88f, 0.55f, 1f));
+                foreach (ElevatorBase e in M.bases) if (e.Body == b) dot(e.lat, e.lon, new Color(0.55f, 0.88f, 0.55f, 1f));
+                foreach (ElevatorBase e in M.baseCandidates) if (e.Body == b) dot(e.lat, e.lon, new Color(1f, 0.72f, 0.25f, 1f));
+                Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
+                if (v != null && v.mainBody == b) dot(v.latitude, v.longitude, new Color(1f, 1f, 1f, 1f));
+                mapPicture.Apply();
+            }
+            GUILayout.Label(mapPicture, GUILayout.Width(W * 2), GUILayout.Height(H * 2));
+        }
     }
 }

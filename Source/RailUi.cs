@@ -61,17 +61,22 @@ namespace Megastructures
             List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
             if (!M.Working(0)) { Line("Accept the survey contract at Mission Control to begin."); return; }
+            double cov = Mapping.Coverage(t, -Mapping.CraterBand, Mapping.CraterBand);
+            MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
             if (M.Desk != null && M.Desk.Searching) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
-            else if (list.Count == 0)
+            else
             {
-                Line("No sites yet.");
-                if (GUILayout.Button("Search the maps of " + t.bodyName)) Do("Search", () => M.Desk.Begin(t));
+                double lo, hi; Mapping.Band(t, out lo, out hi);
+                if (cov < Cfg.MapNeed) Note("Map " + t.bodyName + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == 0 ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
+                if (cov > 0 && GUILayout.Button(list.Count == 0 ? "Search the mapped ground of " + t.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% mapped")) Do("Search", () => M.Desk.Begin(t));
+                if (list.Count == 0 && cov > 0) Line("No sites yet.");
             }
+            if (MegaScenario.Shortcuts && cov < 1 && GUILayout.Button("Shortcut: map it all now")) Do("Mapping", () => { WorldMap w = Mapping.For(t, true); for (int i = 0; i < w.cells.Length; i++) w.cells[i] = true; });
             ScannerPanel(v);
             foreach (RailSite s in list)
             {
                 string d = b == s.Body ? Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon)) : "";
-                if (GUILayout.Button(s.name + (s.scanned ? ": score " + s.score.ToString("F0") : ": " + s.Swept * 100 / RailSite.Strips + "% mapped") + (d == "" ? "" : ", " + d + " away"))) looking = looking == s ? null : s;
+                if (GUILayout.Button(s.name + (s.scanned ? ": score " + s.score.ToString("F0") : ": " + s.Percent + "% mapped") + (d == "" ? "" : ", " + d + " away"))) looking = looking == s ? null : s;
                 if (looking == s) SiteDetails(v, b, s);
             }
             if (b != t) return;
@@ -108,7 +113,7 @@ namespace Megastructures
             if (!s.scanned)
             {
                 Graph(s);
-                Line("Fly along the line with the scanner on, within " + Phys.Km(Cfg.ScanSwath) + " either side and below " + Phys.Km(Cfg.ScanCeiling) + ". Several passes are fine. It starts at " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "° and runs " + (s.Path.Length / 1000).ToString("F0") + " km on heading " + s.heading.ToString("F0") + "°.");
+                Line("Fly along the line with the scanner on, within " + Phys.Km(Cfg.ScanSwath) + " either side and below " + Phys.Km(Cfg.ScanCeiling) + ". Several passes are fine, and " + (Cfg.LineNeed * 100).ToString("F0") + "% of it is enough. It starts at " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "° and runs " + (s.Path.Length / 1000).ToString("F0") + " km on heading " + s.heading.ToString("F0") + "°.");
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; MegaScenario.Count("linesMapped"); Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
             }
             else

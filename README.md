@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.0
+For Kerbal Space Program 1.12. Current version: 0.3.1
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -17,7 +17,7 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 
 | # | Do this | Unlocks |
 |---|---|---|
-| 1 | Scan three crater walls and choose a site | Survey scanner (on accepting), station parts canisters |
+| 1 | Map half the Mun from orbit, scan three crater walls up close, and choose a site | Survey scanner (on accepting), station parts canisters |
 | 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
 | 3 | Fly two station workers to the station and fire a ship | Portable mass driver |
 | 4 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight |
@@ -32,14 +32,15 @@ Science and sandbox saves have all parts from the start.
 ## Launch stations
 Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Survey for another station** while you are there.
 
-1. **Survey.** The mod reads your game's own terrain and marks promising crater walls. Put a survey scanner on a ship, switch it on, and fly along each marked line, within 8 km either side and below 15 km. The side view in the window fills in as you go. When the whole line is mapped it shows the rail, its length, exit angle, score and which way it throws. You can also mark a line of your own due east of your ship.
-2. **Build.** Land inside the circle on the ground, 2.5 km around the beam of light, with canisters aboard, then right-click a canister to unload it or use the window to unload them all. An on-screen marker shows distance and bearing from up to 200 km away. Any number of trips. Parts fill the core, then power, then rail.
-3. **Commission.** In career, fly two station workers there as passengers and press the button. They move in for good. The first two are hired with the contract; more cost 25,000 funds each at the Space Center. In sandbox, any two Kerbals will do.
-4. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.
+1. **Map from orbit.** Put a survey scanner on a ship and switch it on in orbit. On the Mun that's between 15 and 150 km up. It maps a strip under your path about 60% of your height wide on each side. An inclined orbit covers the most ground, and time warp is fine. The window shows a map that fills in as you go. Only mapped ground is searched for sites. In career the search starts by itself once half of the crater belt (45° north to 45° south) is mapped. Otherwise press **Search the mapped ground**, and search again whenever you have mapped more.
+2. **Survey up close.** The search marks promising crater walls. Fly along each marked line with the scanner on, within 8 km either side and below 15 km. The side view in the window fills in as you go. Two thirds of the line is enough. It then shows the rail, its length, exit angle, score and which way it throws. You can also mark a line of your own due east of your ship, which needs no map.
+3. **Build.** Land inside the circle on the ground, 2.5 km around the beam of light, with canisters aboard, then right-click a canister to unload it or use the window to unload them all. An on-screen marker shows distance and bearing from up to 200 km away. Any number of trips. Parts fill the core, then power, then rail.
+4. **Commission.** In career, fly two station workers there as passengers and press the button. They move in for good. The first two are hired with the contract; more cost 25,000 funds each at the Space Center. In sandbox, any two Kerbals will do.
+5. **Fly.** Land any ship of up to 15 t within 2.5 km, load it onto the rail inside the launch hall, set the speed and fire. The doors take three seconds to open.
 
 "Set to drop towards Kerbin" picks the speed that drops you into Kerbin's air. The aim is touchy: 1 m/s moves the Kerbin periapsis by many kilometres, so expect a small correction burn.
 
-**Shortcuts:** in sandbox and science the window has extra buttons to set your ship down at a site, build the whole station at once, or remove it. Get into orbit there first (the Alt+F12 cheat menu will do it). To have them in career for testing, set `testMode = 1` in `Settings.cfg`. That also offers the first contract without a trip to the Mun.
+**Shortcuts:** in sandbox and science the window has extra buttons to map a world at once, set your ship down at a site, build the whole station at once, or remove it. Get into orbit there first (the Alt+F12 cheat menu will do it). To have them in career for testing, set `testMode = 1` in `Settings.cfg`. That also offers the first contract without a trip to the Mun.
 
 Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
 
@@ -53,7 +54,7 @@ A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
 ## Space elevator
 ![An elevator base: the anchor pad, the climber garage with its roof open, power plant and crew quarters](docs/elevator.png)
 
-1. **Choose a base.** Press **Find base sites** in the window. It marks three flat, dry spots on the equator, and on Kerbin one a few kilometres from the Space Center. Or land where you want it, within 2° of the equator, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
+1. **Choose a base.** On Kerbin the Space Center annex, a flat spot a few kilometres from the pad, is known from the start. For more choice, map the equator from orbit with the survey scanner (an equatorial orbit 75 to 450 km up covers it in one go), then press **Find base sites**. It marks up to three flat, dry spots on the mapped equator. Other worlds need their equator mapped first. Or land where you want it, within 2° of the equator, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
 2. **Build.** Bring station parts in canisters and unload them inside the circle, as for a launch station: 8 t for the cable anchor, 6 t for the climber garage, 6 t for the power plant.
 3. **Place the counterweight.** Fly a counterweight to stationary orbit (2,863 km up at Kerbin) and into the slot above the base: within 1° of longitude and 1% of the altitude, near circular and equatorial. The slot is a box on the map and a ring in flight. The window shows how far off you are and which way you are drifting. Sitting a little low drifts you east, a little high drifts you west. Then press **LOWER THE CABLE**. It takes 20 minutes of game time to come down, and time warp is fine.
 4. **Crew.** Fly two climber operators there as passengers and commission the base. In career they come with the contract; more can be hired at the Space Center.

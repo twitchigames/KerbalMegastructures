@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 - 2026-12-22
+- **Mapping from orbit.** The survey scanner now has an orbital mode. Switch it on in orbit, between the top of the air (or 15 km up) and three quarters of the world's radius, and it maps a strip under your path about 60% of your height wide on each side. The map is worked out from your orbit, so time warp leaves no gaps. It is saved with the game, and the window shows it as a picture that fills in, with the area that matters marked.
+- **Site searches only look at mapped ground**, for both launch sites and elevator bases. You can search again whenever you have mapped more.
+- **The survey contract** now starts with mapping half of the Mun's crater belt (45° north to 45° south) from orbit. The crater search starts by itself once that is done. From a 50 km inclined orbit that takes about 7 to 8 game hours, roughly half a minute at 1000× warp.
+- **Close passes are shorter:** two thirds of a survey line is now enough, down from all of it.
+- **Elevator bases:** the Space Center annex is still known from the start. Other sites on Kerbin, and any site on other worlds, need the equator mapped first, which one equatorial orbit does.
+- **New settings:** mapStripPerAltitude, mapCoverageNeeded and lineCoverageNeeded.
+
 ## 0.3.0 - 2026-12-22
 The space elevator, rebuilt to work like the mass driver: you choose a site, deliver the base, fly the counterweight into place and crew it, and then you actually ride the cable.
 - **Choosing a base.** The survey desk marks three flat, dry spots on the equator, plus one a few kilometres from the Space Center on Kerbin. You can also put a base wherever you have landed within 2° of the equator.
