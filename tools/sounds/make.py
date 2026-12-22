@@ -55,13 +55,23 @@ def charge():
     ph=phase(f); x=np.sin(ph)+.35*np.sin(2*ph)+.15*np.sin(3*ph)+.08*saw(ph*.5)
     x+=.15*band(rng.normal(size=n),3000,9000)*(T/3.2)**2
     return x*env(n,.3,.1,1,.03)*(.4+.6*T/3.2)
-# ---- dump: the banks let go. A deep thump, an electric crack, then a fizzing tail ----
+# ---- dump: the banks let go, a huge high-voltage discharge into the rail. No pitch sweeps (those sound like a toy).
+#      A lightning-crack transient, a sub-bass slam, a violent mains-frequency arc buzz that flickers out, the steel rail
+#      ringing with inharmonic modes, and a long rumble in a big hall ----
 def dump():
-    T=t(1.6); n=len(T)
-    thump=np.sin(2*np.pi*(38+40*np.exp(-T*12))*T)*np.exp(-T*4.5)
-    crack=high(rng.normal(size=n),1500)*np.exp(-T*28)*1.4
-    fizz=band(rng.normal(size=n)*(1+.8*square(phase(np.full(n,120.)))),2500,9000)*np.exp(-T*3)*.45
-    return echo(np.tanh(1.6*(1.3*thump+crack+fizz)),((0.09,.3),(0.17,.18)))
+    T=t(2.8); n=len(T)
+    crack=rng.normal(size=n)*np.exp(-T*70)
+    crack=1.6*low(crack,7000)+1.2*band(crack,300,2500,2)                         # broadband clap with body
+    slam=np.sin(2*np.pi*(34+14*np.exp(-T*20))*T)*np.exp(-T*3.2)*1.5            # chest hit, settles to 34 Hz
+    slam+=.6*np.sin(2*np.pi*68*T)*np.exp(-T*6)
+    flick=np.clip(1+.6*low(rng.normal(size=n),18,2)*3,0,2)                         # arc flickers as it dies
+    mains=saw(phase(np.full(n,100.)))+.5*square(phase(np.full(n,150.)),.3)
+    arc=np.tanh(4*(mains+.8*rng.normal(size=n)*(square(phase(np.full(n,100.)),.15)*.5+.5)))
+    arc=band(arc,70,3500,2)*flick*np.exp(-T*2.6)*.75                               # the BRRRZZT
+    ring=sum(g*np.sin(2*np.pi*f*T+i)*np.exp(-T*d) for i,(f,g,d) in enumerate(((187,.25,2.2),(463,.2,3),(891,.14,4.5),(1420,.09,6),(2210,.05,9))))
+    rumble=low(rng.normal(size=n),160,3)*np.exp(-T*1.4)*1.8
+    x=np.tanh(1.4*(crack+slam+arc+ring+rumble))
+    return echo(x,((0.06,.32),(0.13,.26),(0.23,.2),(0.37,.14),(0.55,.09),(0.8,.05)))
 # ---- motor: the linear motor. A buzzy chord pulsed by the stator coils, looped; the game raises its pitch with speed ----
 def motor():
     cyc=2.0; T=t(cyc); n=len(T); base=110                         # whole cycles in two seconds, so it loops cleanly

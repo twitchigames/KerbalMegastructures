@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.26 - 2026-12-22
+- New capacitor dump: a lightning crack, a sub-bass slam, a flickering high-voltage arc buzz, the rail ringing like struck steel and a long rumble, in place of the zappy sweep.
+
 ## 0.2.25 - 2026-12-22
 - Klaxon reworked again: an electronic 80s sci-fi buzzer (single rasping voice, ring-modulated, short hard blasts) instead of a horn.
 
