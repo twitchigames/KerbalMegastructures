@@ -50,7 +50,14 @@ namespace Megastructures
             foreach (LineRenderer l in cables.Values) Kill(l);
         }
 
-        static Vector3 Scaled(Vector3d p)
+        /// <summary>Scaled-space units per metre near this world.</summary>
+        public static float Unit(CelestialBody b)
+        {
+            Vector3d c = Phys.Centre(b);
+            return Vector3.Distance(Scaled(c + new Vector3d(1000000, 0, 0)), Scaled(c)) / 1000000f;
+        }
+
+        public static Vector3 Scaled(Vector3d p)
         {
             object o = Late.CallStatic(typeof(ScaledSpace), "LocalToScaledSpace", p);
             return o is Vector3d ? (Vector3)(Vector3d)o : (Vector3)o;

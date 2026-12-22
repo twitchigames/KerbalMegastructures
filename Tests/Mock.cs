@@ -33,7 +33,7 @@ namespace UnityEngine {
  public class Shader:Object{ public static Shader Find(string n){return null;} } public class Material:Object{ public Material(Shader s){} }
  public class Texture:Object{} public class Texture2D:Texture{ public Texture2D(int a,int b){} public void SetPixel(int x,int y,Color c){} public void Apply(){} }
  public class Renderer:Component{ public bool enabled{get{return true;}} public Material material{get{return null;}set{}} }
- public class LineRenderer:Renderer{ public bool useWorldSpace{get;set;} public int positionCount{get;set;} public Color startColor{get;set;} public Color endColor{get;set;} public float widthMultiplier{get;set;} public void SetPosition(int i,Vector3 p){} }
+ public class LineRenderer:Renderer{ public bool useWorldSpace{get;set;} public int positionCount{get;set;} public Color startColor{get;set;} public Color endColor{get;set;} public float widthMultiplier{get;set;} public float startWidth{get;set;} public float endWidth{get;set;} public void SetPosition(int i,Vector3 p){} }
  public static class Time{ public static float realtimeSinceStartup{get{return Now;}} public static float timeScale{get{return 1;}} public static float Now; public static float deltaTime{get{return 0.02f;}} public static float fixedDeltaTime{get{return 0.02f;}} }
  public static class Debug{ public static void LogException(Exception e){Errors++;Console.WriteLine("EXC "+e);} public static int Errors; public static void Log(object o){Console.WriteLine("LOG "+o);} public static void LogError(object o){Errors++;Console.WriteLine("ERR "+o);} }
  public enum KeyCode{ M=109, F2=283, LeftAlt=308 }

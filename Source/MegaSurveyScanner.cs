@@ -15,7 +15,7 @@ namespace Megastructures
         public float busyUntil;              // lit up while finding something new
         public double strip = 8000;          // metres either side of the track it is seeing
         Transform dish; Quaternion rest; float turn;
-        LineRenderer sweep, fan; Material mat;
+        LineRenderer sweep, fan, cone; Material mat;
         bool broken;
 
         public static MegaSurveyScanner On(Vessel v)
@@ -70,6 +70,7 @@ namespace Megastructures
         {
             if (sweep != null) Destroy(sweep.gameObject);
             if (fan != null) Destroy(fan.gameObject);
+            if (cone != null) Destroy(cone.gameObject);
         }
 
         void LateUpdate()
@@ -79,10 +80,29 @@ namespace Megastructures
             catch (Exception e) { broken = true; Debug.LogException(e); OnDestroy(); }
         }
 
+        void Cone(Vessel v)
+        {
+            if (cone == null)
+            {
+                cone = Make("MegaMapCone", 2); cone.gameObject.layer = 10;       // scaled space, where the map is drawn
+                cone.startColor = new Color(0.35f, 0.8f, 1f, 0.05f); cone.endColor = new Color(0.35f, 0.8f, 1f, 0.3f);
+            }
+            CelestialBody b = v.mainBody;
+            float unit = Visuals.Unit(b);
+            Vector3d ground = b.GetWorldSurfacePosition(v.latitude, v.longitude, Phys.Terrain(b, v.latitude, v.longitude));
+            cone.widthMultiplier = 1; cone.startWidth = (float)(strip * 0.04 * unit); cone.endWidth = (float)(strip * 2 * unit);
+            cone.SetPosition(0, Visuals.Scaled(Phys.Pos(v))); cone.SetPosition(1, Visuals.Scaled(ground));
+        }
+
         void Draw()
         {
             Vessel v = part.vessel;
-            bool show = on && v != null && v == FlightGlobals.ActiveVessel && (status.StartsWith("Scanning") || status.StartsWith("Mapping"));
+            bool active = on && v != null && v == FlightGlobals.ActiveVessel, map = (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
+            bool mapping = active && status.StartsWith("Mapping");
+            // From orbit: nothing in the flight view, and on the map one see-through cone down to the strip being mapped.
+            if (cone != null) cone.gameObject.SetActive(mapping && map);
+            if (mapping && map) Cone(v);
+            bool show = active && !map && status.StartsWith("Scanning");
             if (on && dish != null && status != "No power")
             {
                 turn = (turn + 90 * Time.deltaTime) % 360;

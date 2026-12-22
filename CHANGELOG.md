@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 - 2026-12-22
+- Mapping from orbit no longer draws scanner lines in the flight view. On the map view it shows one filled, see-through cone from the ship down to the strip being mapped. Close passes look the same as before, and only in the flight view.
+
 ## 0.3.1 - 2026-12-22
 - **Mapping from orbit.** The survey scanner now has an orbital mode. Switch it on in orbit, between the top of the air (or 15 km up) and three quarters of the world's radius, and it maps a strip under your path about 60% of your height wide on each side. The map is worked out from your orbit, so time warp leaves no gaps. It is saved with the game, and the window shows it as a picture that fills in, with the area that matters marked.
 - **Site searches only look at mapped ground**, for both launch sites and elevator bases. You can search again whenever you have mapped more.
