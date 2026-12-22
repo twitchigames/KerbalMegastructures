@@ -1,13 +1,13 @@
 """Regenerates every model, texture and preview picture: python3 tools/models/make.py"""
 from shapes import *
 import time; t0=time.time(); I=np.eye(3)
-P=dict(massdriver=(driver(),1024),anchor=(anchor(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512),scanner=(scanner(),512),cablecask=(cask(),512)); D={}
+P=dict(massdriver=(driver(),1024),anchor=(anchor(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512),scanner=(scanner(),512),cablecask=(cask(),512),slotmarker=(beacon(),256)); D={}
 DOCK=((('dockingNode',(0,0,1.36),(math.cos(math.pi/4),math.sin(math.pi/4),0,0))),)   # faces up out of the cask: local +y turned onto +z
 for i,(n,((b,c),S)) in enumerate(P.items()): D[n]=build(b,S,None,1.2,i+1); save(n,D[n],'Parts',c,{1:('dish',(-.34,0,0))} if n=='scanner' else None,DOCK if n=='cablecask' else ())
 Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None),sled_plate=(sled_plate(),256,None),hall=(hall(),2048,None),hall_door=(door(),512,None),footing=(footing(),512,None),elev_anchor=(elev_anchor(),2048,.3),elev_garage=(elev_garage(),2048,None),elev_roof=(elev_roof(),512,None),climber=(climber(),1024,None))
 for i,(n,(b,S,g)) in enumerate(Q.items()): D[n]=build(b,S,-.5 if g is not None else None,3.5,i+20); save(n,D[n],'Station',[])
-W=Image.new('RGB',(280*len(P),480),(20,23,30))
-for i,n in enumerate(P): W.paste(render([(D[n],(0,0,0),I)],280,480,.6 if n!='scanner' else 2.3,.35,{'canistersmall':110,'scanner':230,'cablecask':110}.get(n,62)),(i*280,0))
+W=Image.new('RGB',(280*(len(P)-1),480),(20,23,30))
+for i,n in enumerate([q for q in P if q!='slotmarker']): W.paste(render([(D[n],(0,0,0),I)],280,480,.6 if n!='scanner' else 2.3,.35,{'canistersmall':110,'scanner':230,'cablecask':110}.get(n,62)),(i*280,0))
 W.save(ROOT+'/docs/parts.png')
 F=[]
 def foot(x,y,w,d,top):

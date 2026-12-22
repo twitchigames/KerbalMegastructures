@@ -256,6 +256,12 @@ static class T {
     Is("an old marker KSP brought back from the save is taken down",!FinePrint.WaypointManager.On.Contains("Somewhere old elevator base")&&FinePrint.WaypointManager.On.Contains(eb.name+" elevator base")); FlightGlobals.V.Remove(orb); FlightGlobals.A=tr; }
   // ---- the counterweight ----
   wait(); accept(); Is("cable contract offered",cs.Contracts[5].Title.Contains("Hang the cable"));
+  { bool wf=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true; Action beat2=()=>{ t+=3; UnityEngine.Time.Now=t; Call(m,"Update"); };
+    Vector3d slotP=K.GetWorldSurfacePosition(eb.lat,eb.lon,sync-K.Radius); cw.O=new Orbit(.3,.002,sync*1.2,0,0,0,0,K); Phys.Teleport(cw,slotP+new Vector3d(0,0,300000),K.getRFrmVel(slotP)); beat2(); var slotMk=SlotMarker.Find(eb);
+    Is("a beacon is placed in the slot, to target",slotMk!=null&&Math.Abs(slotMk.O.semiMajorAxis/sync-1)<1e-4&&slotMk.O.eccentricity<1e-4&&slotMk.vesselName=="Counterweight slot: "+eb.name); int sp=Game.Spawned; beat2(); Is("  just one",Game.Spawned==sp);
+    Phys.Teleport(cw,slotP+new Vector3d(0,800,0),K.getRFrmVel(slotP)+new Vector3d(0,3,0)); beat2(); Is("  a counterweight arrives close and slow: it packs itself away",slotMk.Dead&&SlotMarker.Find(eb)==null&&eb.markerAway);
+    beat2(); Is("  and stays away while it is there",SlotMarker.Find(eb)==null); Phys.Teleport(cw,slotP+new Vector3d(0,0,90000),K.getRFrmVel(slotP)); beat2(); Is("  it wanders off: the beacon comes back",SlotMarker.Find(eb)!=null&&!eb.markerAway);
+    HighLogic.LoadedSceneIsFlight=wf; }
   FlightGlobals.A=cw; cw.O=new Orbit(.3,.002,sync*1.03,0,0,0,0,K); cw.longitude=eb.lon+10;
   var sl=Elevators.Slot(cw,eb); Is("too high: drifting west, ten degrees east, not in the slot",!sl.altOk&&sl.drift<0&&!sl.lonOk&&sl.eta>0&&!sl.Ok); Console.WriteLine("     drift "+sl.drift.ToString("F2")+" deg/h, there in "+sl.eta.ToString("F1")+" h");
   { var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; Is("no lower button out of the slot",!cap.ToString().Contains("LOWER THE CABLE")&&cap.ToString().Contains("Lower the orbit")); }
@@ -266,7 +272,7 @@ static class T {
   cw.parts.AddRange(casks); press("Wind cable onto the counterweight"); Is("casks docked and wound on: 10 t, casks empty",Math.Abs(ElevatorBase.Wound(cw)-10)<1e-6&&Phys.CableAboard(cw)<1e-6); tick(); Is("  cable goal met, contract waits for the lowering",done()==5);
   press("LOWER THE CABLE"); Is("cable on its way, counterweight pulled overhead",eb.Deploying&&Math.Abs(cw.O.semiMajorAxis/sync-1)<1e-5&&Math.Abs(eb.radius-sync)<1);
   Planetarium.UT+=Cfg.DeploySeconds/2; Near("  half way down",eb.Lowered(Planetarium.UT),.5,1e-9); wait(); Is("  still lowering",!eb.deployed);
-  Planetarium.UT+=Cfg.DeploySeconds/2+1; wait(); Is("  anchored, the cable has left the drum",eb.deployed&&ElevatorBase.Wound(cw)==0); tick(); Is("cable contract done",done()==6);
+  Planetarium.UT+=Cfg.DeploySeconds/2+1; wait(); Is("  anchored, the cable has left the drum",eb.deployed&&ElevatorBase.Wound(cw)==0); { bool wf=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true; t+=3; UnityEngine.Time.Now=t; Call(m,"Update"); HighLogic.LoadedSceneIsFlight=wf; Is("  slot beacon gone for good",SlotMarker.Find(eb)==null); } tick(); Is("cable contract done",done()==6);
 
   // ---- crew and eride ----
   wait(); accept(); wait(); Is("eride contract offered, two operators hired",cs.Contracts[6].Title.Contains("penthouse")&&m.workers.Count>=2);

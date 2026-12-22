@@ -23,7 +23,7 @@ namespace Megastructures
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public int stage;                // contract steps finished
-        ConfigNode savedRide;            // an elevator ride in progress when the game was saved
+        ConfigNode savedRide; float beaconCheck;            // an elevator ride in progress when the game was saved
         float started, nextCheck;
         bool agencyChecked, agencyBroken;
         bool granted, lent, staffed, elevStaffed, recruitsBroken; float recruitCheck; float lendCheck;
@@ -229,6 +229,11 @@ namespace Megastructures
             Yard();
             Cables();
             if (savedRide != null && HighLogic.LoadedSceneIsFlight && ElevatorRide.Current == null) ResumeRide();
+            if ((HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && Time.realtimeSinceStartup > beaconCheck && Time.realtimeSinceStartup > started + 3)
+            {
+                beaconCheck = Time.realtimeSinceStartup + 2;
+                SlotMarker.Tick(this);
+            }
             if (!granted && Time.realtimeSinceStartup > started + 2)
             {
                 granted = true;    // once per scene, after the tech tree has loaded

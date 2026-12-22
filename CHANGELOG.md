@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.25 - 2026-12-22
+- **A targetable beacon now marks the counterweight slot.** While an elevator base waits for its cable, a small beacon vessel, "Counterweight slot: <base>", sits in the exact stationary orbit over it.
+  - Set it as your target and KSP shows the closest approach, distance and relative speed, which is what you need to phase into the slot.
+  - It packs itself away when a counterweight comes within 2 km at under 10 m/s.
+  - It comes back if the counterweight wanders more than 50 km off.
+  - It is removed for good once the cable is lowered.
+  - It is spawned and removed with the same KSP calls Contract Configurator uses.
+
 ## 0.3.24 - 2026-12-22
 - **Old site markers are cleared.** KSP keeps waypoints in the save, so markers from an earlier scene could come back and pile up. Leftover markers of the mod's own are now taken down whenever it places its markers.
 - **The counterweight slot is always on the map.** It now shows whenever a base on that world is waiting for its cable, whatever ship you are flying, with its height and the base it belongs to. Flying a counterweight, you still also get the ring in flight and the live numbers.

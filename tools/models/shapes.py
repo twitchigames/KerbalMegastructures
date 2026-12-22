@@ -189,3 +189,7 @@ def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbo
     for a in ring(8): b.box((.61*math.cos(a),.61*math.sin(a),e+.06),(.04,.08,.1),'dark',a)
     for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
     return b,[(r,-e,e)]
+def beacon():   # the counterweight slot beacon: a small white body with a glowing ring and lamps, easy to spot with the lights on
+    b=B(); b.drum(.35,.35,-.3,.3,'white','grey',n=20,caps=3); b.torus(.42,.06,0,'glow',28,8); b.drum(.08,.08,.3,.6,'metal','lamp',n=10,caps=1); b.drum(.08,.08,-.6,-.3,'metal','lamp',n=10,caps=2)
+    for a in ring(4): b.box((.36*math.cos(a),.36*math.sin(a),0),(.04,.18,.5),'orange',a)
+    return b,[(.42,-.6,.6)]

@@ -30,7 +30,7 @@ namespace Megastructures
         public string name = "", body = "";
         public double lat, lon;
         public double anchor, garage, power;          // tonnes delivered
-        public bool crewed, deployed;
+        public bool crewed, deployed, markerAway;      // markerAway: a counterweight reached the slot, so its beacon is packed away
         public double deployStart = -1, radius, tail;  // when the cable started down; stationary radius; top of the cable
         public readonly List<string> staff = new List<string>();
 
@@ -136,7 +136,7 @@ namespace Megastructures
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("anchor", anchor); put("garage", garage); put("power", power);
-            put("crewed", crewed ? 1 : 0); put("deployed", deployed ? 1 : 0); put("deployStart", deployStart); put("radius", radius); put("tail", tail);
+            put("crewed", crewed ? 1 : 0); put("deployed", deployed ? 1 : 0); put("markerAway", markerAway ? 1 : 0); put("deployStart", deployStart); put("radius", radius); put("tail", tail);
             foreach (string w in staff) n.AddValue("staff", w);
         }
 
@@ -145,7 +145,7 @@ namespace Megastructures
             ElevatorBase s = new ElevatorBase { name = n.GetValue("name") ?? "Elevator base", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
             s.lat = get("lat"); s.lon = get("lon"); s.anchor = get("anchor"); s.garage = get("garage"); s.power = get("power");
-            s.crewed = get("crewed") > 0; s.deployed = get("deployed") > 0; s.deployStart = n.HasValue("deployStart") ? get("deployStart") : -1;
+            s.crewed = get("crewed") > 0; s.deployed = get("deployed") > 0; s.markerAway = get("markerAway") > 0; s.deployStart = n.HasValue("deployStart") ? get("deployStart") : -1;
             s.radius = get("radius"); s.tail = get("tail");
             s.staff.AddRange(n.GetValues("staff"));
             return s.body == "" ? null : s;

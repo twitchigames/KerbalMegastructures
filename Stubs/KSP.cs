@@ -23,8 +23,9 @@ public class PartResource{ public double amount,maxAmount; }
 public class PartResourceList{ public PartResource this[string s]{get{return null;}} }
 public class Part:MonoBehaviour{ public double RequestResource(string n,double d){return 0;} public List<ProtoCrewMember> protoModuleCrew; public void RemoveCrewmember(ProtoCrewMember c){} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
-public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
-public class Vessel:MonoBehaviour{ public System.Guid id; public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
+public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; public static ConfigNode CreatePartNode(string n,uint id,params ProtoCrewMember[] c){return null;} public static ConfigNode CreateVesselNode(string n,VesselType t,Orbit o,int s,ConfigNode[] p,params ConfigNode[] a){return null;} public static ConfigNode CreateDiscoveryNode(DiscoveryLevels l,UntrackedObjectClass c,double a,double b){return null;} }
+public enum VesselType{Debris,Probe} public enum DiscoveryLevels{None,Owned} public enum UntrackedObjectClass{A} public class FlightState{} public class ShipConstruction{ public static uint GetUniqueFlightID(FlightState f){return 0;} }
+public class Vessel:MonoBehaviour{ public void Die(){} public System.Guid id; public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
  public bool LandedOrSplashed{get{return false;}} public bool isEVA{get{return false;}} public CelestialBody mainBody{get{return null;}} public Orbit orbit{get{return null;}} public float GetTotalMass(){return 0;} public int GetCrewCount(){return 0;} }
 public class FlightGlobals:MonoBehaviour{ public static Vessel ActiveVessel{get{return null;}} public static List<CelestialBody> Bodies{get{return null;}} public static List<Vessel> Vessels{get{return null;}} }
 public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{} public class TimeWarp:MonoBehaviour{}
@@ -32,7 +33,7 @@ public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviou
 public class FlightCamera:MonoBehaviour{ public static FlightCamera fetch; }
 public class GameSettings{ public static float SHIP_VOLUME; }
 public class Planetarium:MonoBehaviour{ public static double GetUniversalTime(){return 0;} }
-public class Game{ public KerbalRoster CrewRoster; public enum Modes{SANDBOX,CAREER} public Modes Mode; }
+public class Game{ public FlightState flightState; public ProtoVessel AddVessel(ConfigNode n){return null;} public KerbalRoster CrewRoster; public enum Modes{SANDBOX,CAREER} public Modes Mode; }
 public class HighLogic:MonoBehaviour{ public static GameScenes LoadedScene; public static bool LoadedSceneIsFlight; public static Game CurrentGame{get{return null;}} public static GUISkin Skin{get{return null;}} }
 public class ScreenMessage{} public class ScreenMessages:MonoBehaviour{ public static ScreenMessage PostScreenMessage(string s,float f,ScreenMessageStyle t){return null;} }
 public class PartLoader{ public static AvailablePart getPartInfoByName(string s){return null;} }
