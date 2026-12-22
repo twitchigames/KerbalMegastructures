@@ -176,15 +176,15 @@ namespace Megastructures
 
         void PlanElevator(Load l)
         {
-            Need(l.counters > 0, "Counterweight, 30 t, parked in stationary orbit", l.counters + " aboard");
-            Need(l.anchors > 0, "Tether anchor, 10 t, landed within " + Phys.ElevatorMaxLat + "° of the equator", l.anchors + " aboard");
-            Note("They can go up on separate ships. Worlds where it works, and how high stationary orbit is:");
+            Need(l.counters > 0, "Counterweight, 30 t, for the slot in stationary orbit above the base", l.counters + " aboard");
+            Note("The base itself is built from station parts in canisters, like a launch station: " + Cfg.AnchorTonnes + " t anchor, " + Cfg.GarageTonnes + " t garage, " + Cfg.ElevPowerTonnes + " t power plant. Use the Station parts check for those trips.");
+            Note("The counterweight needs enough fuel to reach stationary orbit and then drift round to the base. Worlds where it works, and how high stationary orbit is:");
             string list = "";
             foreach (CelestialBody b in FlightGlobals.Bodies)
             {
-                if (b.pqsController == null || Phys.IsStar(b)) continue;
+                if (b.pqsController == null || Phys.IsStar(b) || Elevators.Problem(b) != null) continue;
                 double s = Phys.Sync(b);
-                if (s < b.sphereOfInfluence * 0.95) list += (list == "" ? "" : ", ") + b.bodyName + " " + Phys.Km(s - b.Radius) + (M.Find(Structure.Elevator, b) != null ? " (built)" : "");
+                list += (list == "" ? "" : ", ") + b.bodyName + " " + Phys.Km(s - b.Radius) + (M.bases.Exists(x => x.Body == b && x.deployed) ? " (built)" : "");
             }
             Note(list);
         }

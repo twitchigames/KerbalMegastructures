@@ -50,8 +50,14 @@ namespace Megastructures
 
         public static double Terrain(CelestialBody b, double lat, double lon)
         {
-            double h = b.pqsController == null ? 0 : b.pqsController.GetSurfaceHeight(b.GetRelSurfaceNVector(lat, lon)) - b.Radius;
+            double h = RawTerrain(b, lat, lon);
             return b.ocean ? Math.Max(0, h) : h;
+        }
+
+        /// <summary>Height of the solid ground, even under the sea.</summary>
+        public static double RawTerrain(CelestialBody b, double lat, double lon)
+        {
+            return b.pqsController == null ? 0 : b.pqsController.GetSurfaceHeight(b.GetRelSurfaceNVector(lat, lon)) - b.Radius;
         }
 
         // ---- vessels ----
@@ -162,7 +168,26 @@ namespace Megastructures
                 Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 60);
                 foreach (Vessel other in FlightGlobals.Vessels.ToArray()) if (other.loaded) Late.Call(other, "GoOnRails");
             }
+            SetOrbit(v, n, ut);
+        }
 
+        /// <summary>
+        /// Rewrites the orbit of a vessel that is already on rails, without touching anything else. The elevator
+        /// climber calls this every physics step.
+        /// </summary>
+        public static void Move(Vessel v, Vector3d worldPos, Vector3d worldVel)
+        {
+            CelestialBody b = v.mainBody;
+            double ut = Planetarium.GetUniversalTime();
+            Orbit n = new Orbit(0, 0, b.Radius * 2, 0, 0, 0, ut, b);
+            n.UpdateFromStateVectors(Swap(Sub(worldPos, Centre(b))), Swap(worldVel), b, ut);
+            if (double.IsNaN(n.semiMajorAxis) || double.IsNaN(n.meanAnomalyAtEpoch)) throw new InvalidOperationException("Computed orbit is not valid");
+            SetOrbit(v, n, ut);
+        }
+
+        static void SetOrbit(Vessel v, Orbit n, double ut)
+        {
+            CelestialBody b = v.mainBody;
             object driver = Late.Get(v, "orbitDriver");
             Orbit o = v.orbit;
             o.inclination = n.inclination; o.eccentricity = n.eccentricity; o.semiMajorAxis = n.semiMajorAxis;
@@ -175,7 +200,7 @@ namespace Megastructures
         }
 
         /// <summary>Lets go of the elevator at this radius: position fixed over the base, velocity that of the turning planet.</summary>
-        public static void ReleaseFromElevator(Vessel v, Structure e, double radius)
+        public static void ReleaseFromElevator(Vessel v, ElevatorBase e, double radius)
         {
             CelestialBody b = v.mainBody;
             Vessel station = Math.Abs(radius - e.radius) < 1 ? FindStation(e) : null;
@@ -192,7 +217,7 @@ namespace Megastructures
         }
 
         /// <summary>The counterweight vessel, if it is still sitting at the top of its elevator.</summary>
-        public static Vessel FindStation(Structure e)
+        public static Vessel FindStation(ElevatorBase e)
         {
             Vector3d top = e.Body.GetWorldSurfacePosition(e.lat, e.lon, e.radius - e.Body.Radius);
             double ut = Planetarium.GetUniversalTime();
@@ -202,12 +227,13 @@ namespace Megastructures
             return null;
         }
 
-        public static bool AtElevatorTop(Vessel v, Structure e)
+        public static bool AtElevatorTop(Vessel v, ElevatorBase e)
         {
-            if (v.LandedOrSplashed || !IsStationary(v)) return false;
+            if (v.LandedOrSplashed || !IsStationary(v) || v.mainBody != e.Body) return false;
             Vector3d top = e.Body.GetWorldSurfacePosition(e.lat, e.lon, e.radius - e.Body.Radius);
-            return Sub(Pos(v), top).magnitude < 250000;
+            return Sub(Pos(v), top).magnitude < TopRange;
         }
+        public const double TopRange = 50000;
 
         public static void ToRingOrbit(Vessel v, Structure ring)
         {

@@ -130,3 +130,51 @@ def scanner():   # bolts on at x = 0 and sticks out towards -x; the dish spins a
     b.grp=1; b.at((-.34,0,0),Q); b.drum(.05,.05,-.02,.05,'metal','metal',n=14); b.drum(.10,.30,.05,.13,'white','dark',n=28,caps=0); b.side(.29,.09,.128,.06,'grey',28); b.torus(.30,.018,.13,'orange',28,8); b.tube((0,0,.05),(0,0,.24),.018,'metal'); b.drum(.035,.02,.24,.28,'glow','glow',n=12)
     for s in(-1,1): b.box((0,s*.40,.09),(.16,.22,.05),'foil'); b.box((0,s*.30,.07),(.05,.1,.03),'metal')
     b.grp=0; b.at(); return b,[(.27,-.33,.33,-.2)]
+
+# ---- space elevator base. Origin on the garage floor, x east, y north, z up ----
+def elev_anchor():   # the pad and the two anchor blocks the cable ribbons are tied to, 8 m either side of centre
+    b=B(); skirt(b,0,0,36,36)
+    b.disc(5,.31,'dark',True,32); b.torus(5,.12,.31,'orange',48,6)
+    for s in(-1,1):
+        x=s*8; b.box((x,0,.9),(4.4,6,1.2),'concrete',top='hazard'); b.drum(1.1,1.0,1.5,2.6,'metal','dark',c=(x,0),caps=1)
+        b.at((x,0,0)); b.torus(1.15,.12,1.6,'orange',24,8); b.at(); b.box((x,0,3.1),(.7,.25,1.1),'cable')
+        for y in(-2.4,2.4): b.box((x,y,1.7),(3.4,.5,.4),'grey')
+        b.box((s*17.75,0,.6),(.5,36,.6),'hazard'); b.box((0,s*17.75,.6),(35,.5,.6),'hazard')
+    for x in(-16,16):
+        for y in(-16,16): b.box((x,y,.95),(.35,.35,1.3),'dark'); b.box((x,y,1.65),(.45,.45,.18),'lamp')
+    return b
+def elev_garage():   # 30 m square, roof at 24 m with a 20 by 14 m opening the climber goes through
+    b=B(); W=15.; H=24.; t=.8
+    for s in(-1,1):
+        b.box((s*(W-t/2),0,H/2+.3),(t,2*W,H-.6),'white',skip='-z'); b.box((0,s*(W-t/2),H/2+.3),(2*W-2*t,t,H-.6),'white',skip='-z')
+        b.box((s*(W+.03),0,2.2),(.06,2*W,.7),'hazard'); b.box((0,s*(W+.03),2.2),(2*W,.06,.7),'hazard')
+        b.box((s*(W+.04),0,H-1.4),(.06,2*W,.35),'glow'); b.box((0,s*(W+.04),H-1.4),(2*W,.06,.35),'glow')
+        for y in(-10,0,10): b.box((s*(W+.25),y,H/2),(.5,1,H),'grey')
+    b.box((W+.1,0,8),(.12,14,15),'grey'); b.box((W+.18,0,15.7),(.06,14.4,.5),'hazard'); b.box((W+.18,0,8),(.05,.25,15),'dark')
+    th=.6; z=H+th/2
+    for s in(-1,1):
+        b.box((s*12.5,0,z),(5,30,th),'grey',top='grille'); b.box((0,s*11.1,z),(20,7.8,th),'grey',top='solar')
+        b.box((s*10.3,0,H+th+.15),(.3,30,.3),'metal'); b.box((s*10.06,0,H+th+.02),(.1,14.4,.06),'hazard')
+        for y in(-1.8,1.8): b.box((s*8,y,H/2+.3),(.4,.4,H-.6),'metal')
+        b.box((s*(8-1.4),0,H/2),(.06,1.2,H-3),'glow')
+        b.box((s*13.5,0,H-2),(1.6,26,.5),'dark')
+        for y in(-13,13): b.drum(.35,.3,H+th,H+th+.5,'lamp','lamp',n=10,c=(s*14,y),caps=1)
+    b.box((0,0,H-2.5),(20,1.2,1.2),'orange')
+    return b
+def elev_roof():   # one roof leaf, 20.4 by 7.2 m, sitting on the roof rails; its inner edge is at -y
+    b=B(); b.box((0,0,1.0),(20.4,7.2,.5),'grey',top='white'); b.box((0,-3.48,1.27),(20.4,.3,.05),'hazard')
+    for x in(-6,0,6): b.box((x,.2,1.33),(.4,6.6,.2),'dark')
+    for s in(-1,1): b.box((s*10.3,0,.82),(.5,6.8,.3),'metal')
+    return b
+def climber():   # deck top at z = 0; the towers at x = +-8 grip the two ribbons
+    b=B(); b.box((0,0,-.45),(14,10,.9),'white',top='grey'); b.disc(4.2,.01,'dark',True,32); b.torus(4.2,.08,.02,'orange',48,6)
+    for s in(-1,1):
+        x=s*8; b.box((x,0,2.5),(3,3,7),'orange'); b.box((x-s*1.52,0,2.5),(.06,1.6,5.6),'glow'); b.box((x,0,6.3),(3.4,3.4,.6),'white',top='grey')
+        for zz in(-.7,5.4): b.at((x,0,zz)); b.torus(1.25,.28,0,'dark',24,8); b.at()
+        b.box((x+s*1.55,0,2.5),(.1,2.2,4),'grille')
+        b.tube((s*6.4,-4.8,0),(s*6.4,4.8,0),.07,'metal',6)
+    for y in(-4.85,4.85):
+        b.tube((-6.4,y,1.1),(6.4,y,1.1),.06,'metal',6)
+        for x in(-6.4,-2,2,6.4): b.tube((x,y,0),(x,y,1.1),.05,'metal',6)
+    for s in(-1,1): b.tube((-6,s*4,-.9),(6,-s*4,-.9),.12,'grey',8)
+    return b

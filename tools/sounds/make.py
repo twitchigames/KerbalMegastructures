@@ -74,6 +74,18 @@ def motor():
     puls=.65+.35*square(2*np.pi*24*T,.55)                         # coils switching as the sled passes
     roar=band(rng.normal(size=n),300,2500)*.35; roar[:int(.05*R)]*=np.linspace(0,1,int(.05*R)); roar=roar*0.5+np.roll(roar,n//2)*0.5
     return np.tanh(1.5*x*puls)+roar
+# ---- climber: the elevator climber gripping the cable. A deep electric drive hum, rollers rumbling over the ribbon
+#      with a soft rhythmic thump from the seams, and a thin whine on top. Seamless loop; the game raises its pitch with speed ----
+def climber():
+    cyc=2.0; T=t(cyc); n=len(T); base=55
+    hum=sum(g*np.sin(2*np.pi*base*k*T+k) for k,g in((1,1),(2,.7),(3,.35),(4,.3),(5,.12),(7,.08)))
+    hum=np.tanh(1.3*hum)*.8
+    roll=low(rng.normal(size=n),220,3)*2.2; roll=roll*.5+np.roll(roll,n//2)*.5                 # cross-faded so it loops
+    seam=np.zeros(n); k=int(R/8)
+    for i in range(16):
+        a=i*k; m=min(int(.06*R),n-a); seam[a:a+m]+=np.sin(2*np.pi*70*T[:m])*np.exp(-T[:m]*60)
+    whine=np.sin(2*np.pi*880*T)*.05+np.sin(2*np.pi*1320*T)*.03
+    return hum+roll*.6+seam*.8+whine
 # ---- release: the sled lets go at the rim. A magnetic clank and a rush of air dropping away ----
 def release():
     T=t(1.8); n=len(T)
@@ -83,7 +95,7 @@ def release():
     return echo(clank+rush+zap)
 
 made={}
-for k,f in(('klaxon',klaxon),('doors',doors),('dump',dump),('motor',motor),('release',release)): made[k]=save(k,f())
+for k,f in(('klaxon',klaxon),('doors',doors),('dump',dump),('motor',motor),('climber',climber),('release',release)): made[k]=save(k,f())
 # a preview of a whole launch, for listening outside the game
 L=int(R*12); mix=np.zeros(L)
 def put(x,at,g=1): k=int(at*R); m=min(len(x),L-k); mix[k:k+m]+=g*x[:m]
@@ -93,3 +105,12 @@ m=made['motor']; seg=np.tile(m,6); speed=np.clip((np.arange(int(R*6.5))/R)/6.5,0
 pos=np.cumsum(pitch); src=np.interp(pos%len(seg),np.arange(len(seg)),seg); vol=np.minimum(1,np.arange(len(src))/(R*.3))*(.5+.5*speed)
 put(src*vol,3.35,.55); put(made['release'],9.85,.9)
 x=mix/np.max(np.abs(mix))*.9; import wave; w=wave.open(ROOT+'/obj/launch_preview.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
+
+# a preview of an elevator departure: klaxon and roof, then the climber winding up to speed
+L=int(R*14); mix=np.zeros(L)
+for i in range(5): put(made['klaxon'],i*1.0,.75)
+put(made['doors'],0,.6)
+c=made['climber']; seg=np.tile(c,8); speed=np.clip((np.arange(int(R*9.5))/R)/9.5,0,1); pitch=.5+1.3*speed
+pos=np.cumsum(pitch); src=np.interp(pos%len(seg),np.arange(len(seg)),seg); vol=np.minimum(1,np.arange(len(src))/(R*.6))*(.35+.45*speed)
+put(src*vol,4.5,.7)
+x=mix/np.max(np.abs(mix))*.9; w=wave.open(ROOT+'/obj/climb_preview.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()

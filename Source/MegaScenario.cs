@@ -18,11 +18,15 @@ namespace Megastructures
         public readonly List<RailSite> candidates = new List<RailSite>();   // places the survey found
         public readonly List<RailSite> sites = new List<RailSite>();        // launch stations, any number on any airless world
         public readonly List<string> workers = new List<string>();      // hired, not yet moved in
+        public readonly List<ElevatorBase> bases = new List<ElevatorBase>();          // elevator bases, chosen and being built or finished
+        public readonly List<ElevatorBase> baseCandidates = new List<ElevatorBase>(); // places the base search found
         public int stage;                // contract steps finished
+        ConfigNode savedRide;            // an elevator ride in progress when the game was saved
         float started, nextCheck;
         bool agencyChecked, agencyBroken;
-        bool granted, lent, staffed, recruitsBroken; float recruitCheck; float lendCheck;
-        Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
+        bool granted, lent, staffed, elevStaffed, recruitsBroken; float recruitCheck; float lendCheck;
+        Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons; ElevatorMarkers markers;
+        readonly List<ElevatorStation> elevators = new List<ElevatorStation>();
         public SurveyDesk Desk { get { return desk; } }
 
         static bool said;
@@ -36,6 +40,7 @@ namespace Megastructures
             try { beacons = gameObject.AddComponent<Beacons>(); } catch (Exception e) { Debug.LogException(e); }
             try { desk = gameObject.AddComponent<SurveyDesk>(); } catch (Exception e) { Debug.LogException(e); }
             try { visuals = gameObject.AddComponent<Visuals>(); } catch (Exception e) { Debug.LogException(e); }
+            try { markers = gameObject.AddComponent<ElevatorMarkers>(); } catch (Exception e) { Debug.LogException(e); }
         }
 
         // ---- events: contracts loaded with the save, and each new contract offered ----
@@ -43,11 +48,13 @@ namespace Megastructures
         {
             try
             {
-                if (on) { GameEvents.Contract.onOffered.Add(Offered); GameEvents.Contract.onContractsLoaded.Add(CheckAgencies); }
-                else { GameEvents.Contract.onOffered.Remove(Offered); GameEvents.Contract.onContractsLoaded.Remove(CheckAgencies); }
+                if (on) { GameEvents.Contract.onOffered.Add(Offered); GameEvents.Contract.onContractsLoaded.Add(CheckAgencies); GameEvents.onGameSceneLoadRequested.Add(Leaving); }
+                else { GameEvents.Contract.onOffered.Remove(Offered); GameEvents.Contract.onContractsLoaded.Remove(CheckAgencies); GameEvents.onGameSceneLoadRequested.Remove(Leaving); }
             }
             catch (Exception e) { Debug.LogException(e); }
         }
+        void Leaving(GameScenes to) { try { if (ElevatorRide.Current != null) ElevatorRide.Current.Park(); } catch (Exception e) { Debug.LogException(e); } }
+
         void Offered(Contract c) { if (!(c is MegaContract)) CheckAgencies(); }
         void CheckAgencies()
         {
@@ -62,6 +69,8 @@ namespace Megastructures
             if (ui != null) Destroy(ui);
             if (visuals != null) Destroy(visuals);
             foreach (Station s in stations) if (s != null) Destroy(s);
+            foreach (ElevatorStation s in elevators) if (s != null) Destroy(s);
+            if (markers != null) Destroy(markers);
             if (desk != null) Destroy(desk);
             if (beacons != null) Destroy(beacons);
         }
@@ -74,13 +83,14 @@ namespace Megastructures
         public static void Count(string key, double amount = 1) { if (Instance != null) Instance.AddStat(key, amount); }
         static readonly string[] Keys = { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots",
             "linesMapped", "sitesChosen", "coresBuilt", "powerBuilt", "railsBuilt", "stationsOpened", "heavyThrowsAway",
-            "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500" };
+            "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500",
+            "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
         public override void OnSave(ConfigNode node)
         {
-            node.AddValue("version", 3);
+            node.AddValue("version", 4);
             node.AddValue("stage", stage);
             foreach (RailSite s in sites) s.Save(node.AddNode("SITE"));
             foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE"));
@@ -89,6 +99,11 @@ namespace Megastructures
             foreach (Structure s in structures) s.Save(node.AddNode(s.kind));
             foreach (string w in workers) node.AddValue("worker", w);
             if (staffed) node.AddValue("staffed", 1);
+            if (elevStaffed) node.AddValue("elevStaffed", 1);
+            foreach (ElevatorBase b in bases) b.Save(node.AddNode("ELEVATOR_BASE"));
+            foreach (ElevatorBase b in baseCandidates) b.Save(node.AddNode("BASE_CANDIDATE"));
+            if (ElevatorRide.Current != null) ElevatorRide.Current.Save(node.AddNode("RIDE"));
+            else if (savedRide != null) node.AddNode("RIDE", savedRide);
         }
 
         public override void OnLoad(ConfigNode node)
@@ -100,15 +115,22 @@ namespace Megastructures
             int saved = (int)Structure.Num(node, "version");
             if (saved == 0 && stage > 0) stage = stage <= 2 ? 0 : stage + 1;
             else if (saved == 2 && stage > 1) stage = stage <= 3 ? 1 : stage - 2;
-            candidates.Clear(); sites.Clear(); workers.Clear();
-            workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed");
+            candidates.Clear(); sites.Clear(); workers.Clear(); bases.Clear(); baseCandidates.Clear();
+            workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed");
+            foreach (ConfigNode n in node.GetNodes("ELEVATOR_BASE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) bases.Add(b); }
+            foreach (ConfigNode n in node.GetNodes("BASE_CANDIDATE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) baseCandidates.Add(b); }
+            savedRide = node.GetNode("RIDE");
+            // Before 0.3 an elevator was an anchor part linked straight to a counterweight. Those become finished bases,
+            // and the elevator now takes four steps where it took one.
+            foreach (ConfigNode n in node.GetNodes(Structure.Elevator)) { Structure s = Structure.Load(n, Structure.Elevator); if (s != null) bases.Add(ElevatorBase.FromOld(s)); }
+            if (saved < 4 && stage >= 4) stage = stage == 4 ? (bases.Count > 0 ? Stage.ElevRide : Stage.ElevBase) : stage + 2;
             foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
             if (st != null)
                 foreach (string key in Keys)
                     if (st.HasValue(key)) stats[key] = Structure.Num(st, key);
-            foreach (string kind in new[] { Structure.Elevator, Structure.Ring })
+            foreach (string kind in new[] { Structure.Ring })
                 foreach (ConfigNode n in node.GetNodes(kind))
                 {
                     Structure s = Structure.Load(n, kind);
@@ -137,7 +159,7 @@ namespace Megastructures
                     if (st != "Offered" && st != "Active") continue;
                     c.Unregister(); cs.Contracts.Remove(c);
                 }
-            stage = step; staffed = step > 2; lent = false;
+            stage = step; staffed = step > 2; elevStaffed = step > Stage.ElevRide; lent = false;
             if (step == 0) candidates.Clear();      // a fresh survey, which will not offer craters that already have a station
             nextCheck = 0; started = Time.realtimeSinceStartup - 10;
             if (cs != null) GameEvents.Contract.onContractsListChanged.Fire();
@@ -166,9 +188,16 @@ namespace Megastructures
             }
         }
 
-        /// <summary>One Station draws each site. Keeps the two lists in step.</summary>
+        /// <summary>One Station draws each site, one ElevatorStation each base. Keeps the lists in step.</summary>
         void Yard()
         {
+            for (int i = elevators.Count - 1; i >= 0; i--)
+                if (!bases.Contains(elevators[i].Site)) { Destroy(elevators[i]); elevators.RemoveAt(i); }
+            foreach (ElevatorBase b in bases)
+            {
+                if (elevators.Exists(x => x.Site == b)) continue;
+                ElevatorStation n = gameObject.AddComponent<ElevatorStation>(); n.Site = b; elevators.Add(n);
+            }
             for (int i = stations.Count - 1; i >= 0; i--)
                 if (!sites.Contains(stations[i].Site)) { Destroy(stations[i]); stations.RemoveAt(i); }
             foreach (RailSite s in sites)
@@ -191,6 +220,8 @@ namespace Megastructures
         void Update()
         {
             Yard();
+            Cables();
+            if (savedRide != null && HighLogic.LoadedSceneIsFlight && ElevatorRide.Current == null) ResumeRide();
             if (!granted && Time.realtimeSinceStartup > started + 2)
             {
                 granted = true;    // once per scene, after the tech tree has loaded
@@ -209,6 +240,13 @@ namespace Megastructures
                 recruitCheck = Time.realtimeSinceStartup + 5;
                 try { Workers.FixRecruits(); } catch (Exception e) { recruitsBroken = true; Debug.LogException(e); }
             }
+            // And two operators with the elevator riding contract.
+            if (Career && !elevStaffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.ElevRide) && stage <= Stage.ElevRide)
+            {
+                elevStaffed = true;
+                try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " climber operators have joined. Fly them to the elevator base as passengers."); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
             // The first two workers come with the commissioning contract.
             if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(2) && stage <= 2)
             {
@@ -221,6 +259,36 @@ namespace Megastructures
             if (now < started + 6 || now < nextCheck) return;      // give the contract system time to load
             nextCheck = now + 5;
             try { OfferNext(); } catch (Exception e) { Debug.LogException(e); nextCheck = now + 120; }
+        }
+
+        /// <summary>Puts the saved ride's ship back on its climber once that ship is loaded.</summary>
+        void ResumeRide()
+        {
+            try
+            {
+                ElevatorBase b = bases.Find(x => x.name == savedRide.GetValue("base") && x.Open);
+                if (b == null) { savedRide = null; return; }
+                foreach (Vessel v in FlightGlobals.Vessels)
+                {
+                    if (!v.loaded || v.id.ToString() != savedRide.GetValue("vessel")) continue;
+                    ConfigNode n = savedRide; savedRide = null;
+                    ElevatorRide.Resume(v, b, n);
+                    return;
+                }
+            }
+            catch (Exception e) { Debug.LogException(e); savedRide = null; }
+        }
+
+        /// <summary>Finishes lowering any cable whose time is up. Game time runs on in flight and at the tracking station.</summary>
+        void Cables()
+        {
+            double ut = Planetarium.GetUniversalTime();
+            foreach (ElevatorBase b in bases)
+                if (b.Deploying && ut >= b.deployStart + Cfg.DeploySeconds)
+                {
+                    b.deployed = true; Count("elevatorsBuilt");
+                    Ui.Say("The cable has reached " + b.name + " and is anchored. " + b.StillNeeds());
+                }
         }
 
         void OfferNext()

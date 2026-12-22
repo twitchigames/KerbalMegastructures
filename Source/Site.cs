@@ -10,6 +10,7 @@ namespace Megastructures
     public static class Cfg
     {
         public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000, ScanSwath = 8000, ScanCeiling = 15000, ScanPower = 4;
+        public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
         public static int Crew = 2;
         public static bool Test;
         static bool read;
@@ -23,6 +24,9 @@ namespace Megastructures
                 Take(n, "maxShipTonnes", ref MaxTonnes); Take(n, "maxSpeed", ref MaxSpeed); Take(n, "rechargeSeconds", ref RechargeSeconds);
                 Take(n, "tightestBendMetres", ref MinBend);
                 Take(n, "scanSwathMetres", ref ScanSwath); Take(n, "scanCeilingMetres", ref ScanCeiling); Take(n, "scanPower", ref ScanPower);
+                Take(n, "elevatorAnchorTonnes", ref AnchorTonnes); Take(n, "elevatorGarageTonnes", ref GarageTonnes); Take(n, "elevatorPowerTonnes", ref ElevPowerTonnes);
+                Take(n, "climbSpeed", ref ClimbSpeed); Take(n, "climbAcceleration", ref ClimbAccel); Take(n, "climbMaxWarp", ref MaxWarp);
+                Take(n, "counterweightLongitudeTolerance", ref SlotLon); Take(n, "counterweightAltitudeTolerance", ref SlotAlt); Take(n, "cableLoweringSeconds", ref DeploySeconds);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
                 double t = 0; Take(n, "testMode", ref t); Test = t > 0;
             }
@@ -31,7 +35,7 @@ namespace Megastructures
     }
 
     /// <summary>A place a rail could go, and, once chosen, the station built there.</summary>
-    public class RailSite
+    public class RailSite : IBuildSite
     {
         public string name = "", body = "";
         public double lat, lon, heading = 90, step;
@@ -46,6 +50,10 @@ namespace Megastructures
         public bool PowerDone { get { return power >= Cfg.PowerTonnes - 0.001; } }
         public bool TrackDone { get { return track >= Cfg.RailTonnes - 0.001; } }
         public bool Open { get { return CoreDone && PowerDone && TrackDone && crewed; } }
+        public string Name { get { return name; } }
+        public double Lat { get { return lat; } }
+        public double Lon { get { return lon; } }
+        public bool PartsDone { get { return TrackDone; } }
 
         // ---- survey coverage: the rail's line is split into strips, each needing to be swept by the scanner ----
         public const int Strips = 24;

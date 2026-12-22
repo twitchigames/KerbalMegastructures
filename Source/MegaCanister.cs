@@ -9,22 +9,25 @@ namespace Megastructures
     {
         float next; string shown = "";
 
-        /// <summary>The nearest unfinished station this ship is parked at, or null.</summary>
-        public static RailSite Dock(Vessel v)
+        /// <summary>The nearest unfinished launch station or elevator base this ship is parked at, or null.</summary>
+        public static IBuildSite Dock(Vessel v)
         {
             if (v == null || !v.loaded || !v.LandedOrSplashed || MegaScenario.Instance == null) return null;
-            RailSite best = null; double near = Ui.Range;
-            foreach (RailSite s in MegaScenario.Instance.sites)
+            IBuildSite best = null; double near = Ui.Range;
+            List<IBuildSite> all = new List<IBuildSite>();
+            foreach (RailSite s in MegaScenario.Instance.sites) all.Add(s);
+            foreach (ElevatorBase s in MegaScenario.Instance.bases) all.Add(s);
+            foreach (IBuildSite s in all)
             {
-                if (s.TrackDone || s.Body != v.mainBody) continue;
-                double d = Phys.GroundDistance(s.Body, v.latitude, v.longitude, s.lat, s.lon);
+                if (s.PartsDone || s.Body != v.mainBody) continue;
+                double d = Phys.GroundDistance(s.Body, v.latitude, v.longitude, s.Lat, s.Lon);
                 if (d < near) { near = d; best = s; }
             }
             return best;
         }
 
         /// <summary>Moves station parts from these canisters into the station. Returns the tonnes used.</summary>
-        public static double Unload(IEnumerable<Part> from, RailSite s)
+        public static double Unload(IEnumerable<Part> from, IBuildSite s)
         {
             double total = 0;
             foreach (Part p in from)
@@ -35,7 +38,7 @@ namespace Megastructures
                 r.amount = Math.Max(0, r.amount - used / Phys.PartsDensity);
                 total += used;
             }
-            Ui.Say(total.ToString("F1") + " t unloaded at " + s.name + ". " + s.StillNeeds());
+            Ui.Say(total.ToString("F1") + " t unloaded at " + s.Name + ". " + s.StillNeeds());
             return total;
         }
 
@@ -44,8 +47,8 @@ namespace Megastructures
         {
             try
             {
-                RailSite s = Dock(part.vessel);
-                if (s == null) Ui.Say("Not close enough to a station that needs parts");
+                IBuildSite s = Dock(part.vessel);
+                if (s == null) Ui.Say("Not close enough to a station or elevator base that needs parts");
                 else Unload(new[] { part }, s);
                 next = 0;
             }
@@ -71,8 +74,8 @@ namespace Megastructures
             try
             {
                 PartResource r = part.Resources[Phys.Parts];
-                RailSite s = r == null || r.amount < 0.01 ? null : Dock(part.vessel);
-                string label = s == null ? "" : "Unload " + (r.amount * Phys.PartsDensity).ToString("F1") + " t at " + s.name;
+                IBuildSite s = r == null || r.amount < 0.01 ? null : Dock(part.vessel);
+                string label = s == null ? "" : "Unload " + (r.amount * Phys.PartsDensity).ToString("F1") + " t at " + s.Name;
                 if (label != shown) Show(label);
             }
             catch (Exception e) { Debug.LogException(e); next = float.MaxValue; }

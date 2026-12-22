@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 - 2026-12-22
+The space elevator, rebuilt to work like the mass driver: you choose a site, deliver the base, fly the counterweight into place and crew it, and then you actually ride the cable.
+- **Choosing a base.** The survey desk marks three flat, dry spots on the equator, plus one a few kilometres from the Space Center on Kerbin. You can also put a base wherever you have landed within 2° of the equator.
+- **Deliveries.** The base is built from station parts in canisters, like a launch station: an 8 t cable anchor, a 6 t climber garage and a 6 t power plant. Each part appears as it arrives.
+- **Placing the counterweight.** It no longer snaps overhead from anywhere. Fly it into the slot above the base, within 1° of longitude and 1% of the altitude. The window shows your altitude, eccentricity, inclination, longitude offset, drift rate and how long until the slot comes round. The slot is a box on the map and a ring with a label in flight. Then lower the cable, which takes 20 minutes of game time.
+- **Crew.** Two climber operators move in for good, like the station workers.
+- **The ride.** The climber leaves through the garage roof with the klaxon going and speeds up to 1 km/s. The full climb to stationary orbit is about 51 minutes of game time. Time warp up to 100× is allowed, and it drops back to normal before you arrive. You can change where it stops on the way, or press LET GO NOW to release with your climb speed, and the window shows the orbit you would get. Riding down brakes all the way into the garage.
+- **Leaving mid-ride.** The ride is saved with the game and picks up where it would have got to when you come back.
+- **New models:** anchor pad, climber garage with a sliding roof, roof leaves and the climber. The cable is drawn as two ribbons near the camera and a line on the map, and it visibly comes down while it is being lowered.
+- **New sound:** the climber's drive hum, which rises in pitch with speed. The klaxon, doors and release clank are shared with the rail.
+- **Where it works.** Elevators only work where stationary orbit is above the air, inside the gravity well and clear of moons. Kerbin, Minmus and Eve qualify. Duna does not, because of Ike.
+- **Contracts.** The elevator is now four contracts instead of one, so there are nine in all. Saves and accepted contracts from 0.2 are renumbered automatically. An elevator already built in 0.2 becomes a finished base, and you carry on from the riding contract.
+- **Retired:** the TA-1 tether anchor part. It is hidden in the editor, and ships that carry it still load.
+
 ## 0.2.28 - 2026-12-22
 - Site search strongly prefers rails that don't drop on the way. The strict search rules out any dip deeper than 40 m (it was only marked down before), and the score now also counts total downhill (so a run of small dips adds up) and how high the rail rides above the ground.
 - The search's last step checks its best few candidates per area at the 50 m spacing the station is built from, so narrow gullies the 150 m scan stepped over no longer slip through.

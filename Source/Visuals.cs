@@ -47,6 +47,7 @@ namespace Megastructures
             foreach (LineRenderer l in far.Values) Kill(l);
             foreach (LineRenderer l in near.Values) Kill(l);
             foreach (LineRenderer l in track) Kill(l);
+            foreach (LineRenderer l in cables.Values) Kill(l);
         }
 
         static Vector3 Scaled(Vector3d p)
@@ -73,6 +74,8 @@ namespace Megastructures
             if (m == null || !(flight || station)) return;
             bool map = station || (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
             foreach (Structure s in m.structures) if (s.Body != null) Draw(s, map, flight);
+            foreach (ElevatorBase e in new List<ElevatorBase>(cables.Keys)) if (!m.bases.Contains(e) || !(e.deployed || e.Deploying)) { Kill(cables[e]); cables.Remove(e); }
+            foreach (ElevatorBase e in m.bases) if (e.Body != null && (e.deployed || e.Deploying) && e.radius > 0) Cable(e, map);
             Track(flight && !map && Ui.ShowTrack && Ui.Driver != null);
         }
 
@@ -101,21 +104,26 @@ namespace Megastructures
                     double a = arc * i / RingPoints;
                     l.SetPosition(i, centre + (Vector3)(x * (r * Math.Cos(a)) + y * (r * Math.Sin(a))));
                 }
-                return;
             }
+        }
 
-            Vector3d foot = b.GetWorldSurfacePosition(s.lat, s.lon, Phys.Terrain(b, s.lat, s.lon));
-            Vector3d top = b.GetWorldSurfacePosition(s.lat, s.lon, s.radius - b.Radius);
-            l.SetPosition(0, Scaled(foot)); l.SetPosition(1, Scaled(top));
+        readonly Dictionary<ElevatorBase, LineRenderer> cables = new Dictionary<ElevatorBase, LineRenderer>();
 
-            LineRenderer c;
-            bool close = flight && !map && FlightGlobals.ActiveVessel != null && Phys.Sub(Phys.Pos(FlightGlobals.ActiveVessel), foot).magnitude < 40000;
-            if (!near.TryGetValue(s, out c) || c == null) { if (!close) return; near[s] = c = Make("MegaCable", 0, 2, CableColour); }
-            c.gameObject.SetActive(close);
-            if (!close) return;
-            c.widthMultiplier = 3f;
-            c.SetPosition(0, foot);
-            c.SetPosition(1, foot + Phys.Norm(Phys.Sub(top, foot)) * 60000);
+        /// <summary>The whole cable in scaled space, from wherever its lower end has got to, up to the top.</summary>
+        void Cable(ElevatorBase e, bool map)
+        {
+            CelestialBody b = e.Body;
+            LineRenderer l;
+            if (!cables.TryGetValue(e, out l) || l == null) cables[e] = l = Make("MegaCable", ScaledLayer, 2, CableColour);
+            Vector3d centreWorld = Phys.Centre(b);
+            Vector3 centre = Scaled(centreWorld);
+            float unit = Vector3.Distance(Scaled(centreWorld + new Vector3d(1000000, 0, 0)), centre) / 1000000f;
+            float width = 40f * unit;
+            if (map) width = Math.Max(width, Vector3.Distance(MapView.MapCamera.transform.position, centre) * 0.0025f);
+            l.widthMultiplier = width;
+            double low = b.Radius + e.Floor, tip = e.radius - e.Lowered(Planetarium.GetUniversalTime()) * (e.radius - low);
+            l.SetPosition(0, Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, tip - b.Radius)));
+            l.SetPosition(1, Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, e.tail - b.Radius)));
         }
 
         void Track(bool show)

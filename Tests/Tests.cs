@@ -168,7 +168,7 @@ static class T {
   { var g1=new MegaGoal("sitechosen"); var g2=new MegaGoal("survey3"); Is("goals made now are not met by old stations",m.sites.Count>0&&!Goals.Met("sitechosen",m.Stat("sitesChosen"))); MegaScenario.Count("sitesChosen"); MegaScenario.Count("linesMapped",2); var gs=typeof(MegaGoal).GetField("start",BindingFlags.NonPublic|BindingFlags.Instance); Is("  but are by a new one",Goals.Met("sitechosen",(double)gs.GetValue(g1))&&!Goals.Met("survey3",(double)gs.GetValue(g2))); }
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
   var ov=new ConfigNode(); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("0.1 save moves to the right step",mo.stage==4); var o2=new ConfigNode(); o2.AddValue("version",2); o2.AddValue("stage",3); var mo2=new MegaScenario(); mo2.OnLoad(o2); Is("0.2 save part way through deliveries",mo2.stage==1); o2=new ConfigNode(); o2.AddValue("version",2); o2.AddValue("stage",6); mo2=new MegaScenario(); mo2.OnLoad(o2); Is("0.2 save at the elevator",mo2.stage==4);
-  foreach(var oc in new[]{new[]{2,-1},new[]{4,2},new[]{6,4},new[]{0,0}}){ var cn5=new ConfigNode(); cn5.AddValue("step",oc[0]); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  old contract step "+oc[0]+(oc[1]<0?" withdrawn":" becomes "+oc[1]),oc[1]<0?c5.Outdated:!c5.Outdated&&c5.StageIndex==oc[1]); }
+  foreach(var oc in new[]{new[]{2,-1,0},new[]{4,2,0},new[]{6,-1,0},new[]{7,7,0},new[]{0,0,0},new[]{4,-1,3},new[]{5,7,3},new[]{3,3,3},new[]{4,4,4}}){ var cn5=new ConfigNode(); cn5.AddValue("step",oc[0]); if(oc[2]>0)cn5.AddValue("plan",oc[2]); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  old contract step "+oc[0]+" plan "+oc[2]+(oc[1]<0?" withdrawn":" becomes "+oc[1]),oc[1]<0?c5.Outdated:!c5.Outdated&&c5.StageIndex==oc[1]); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -185,38 +185,92 @@ static class T {
     press("Shortcut: remove station"); Is("asks first",m.sites.Count==2); press("Really remove"); Is("removed only that one",m.sites.Count==1&&m.sites[0]==st0); wait(); Cfg.Test=false; }
   FlightGlobals.V.Clear();
 
-  // elevator
-  FlightGlobals.V.Clear(); double sync=Phys.Sync(K);
-  var cw=Ship(K,0,-60,30,Phys.CounterPart); cw.Landed=false; cw.loaded=false; cw.protoVessel=new ProtoVessel{protoPartSnapshots=new List<ProtoPartSnapshot>{new ProtoPartSnapshot{partName=Phys.CounterPart,flightID=7}}}; cw.O=new Orbit(.5,.001,sync,0,0,0,0,K);
-  FlightGlobals.A=cw; Is("counterweight counts as stationary",Phys.IsStationary(cw)); cw.loaded=true; MegaScenario.Count("heavyThrowsAway"); tick(); cw.loaded=false; Is("elevator parts unlocked",done()==4&&ResearchAndDevelopment.Exp.Contains(Phys.AnchorPart));
-  var el=new Structure{kind=Structure.Elevator,body="Kerbin",lat=-.1,lon=-74.56,radius=sync}; m.structures.Add(el);
-  Vector3d tp=K.GetWorldSurfacePosition(el.lat,el.lon,sync-K.Radius); Phys.Teleport(cw,tp,K.getRFrmVel(tp));
-  Near("counterweight orbit: ecc",cw.O.eccentricity,0,1e-3); Near("  inc",cw.O.inclination,.1,.01); Near("  sma/sync",cw.O.semiMajorAxis/sync,1,1e-5);
-  var r=Ship(K,-.1,-74.56,20,null); r.landedAt="KSC"; Phys.ReleaseFromElevator(r,el,sync);
-  Is("on rails, held, landed flag cleared",r.rails==1&&OrbitPhysicsManager.held==60&&!r.Landed&&r.landedAt==""&&r.O.inits==1);
-  Near("arrives 300 m from the station",Phys.Sub(r.O.getPositionAtUT(0),cw.O.getPositionAtUT(0)).magnitude,300,1); Near("  same velocity",Phys.Sub(r.O.vel,cw.O.vel).magnitude,0,1e-6);
-  r.Landed=true; Phys.ReleaseFromElevator(r,el,lo); Near("low release periapsis",r.O.semiMajorAxis*(1-r.O.eccentricity)-6e5,75000,200);
-  r.transform.position=tp; r.O=new Orbit(.1,0,sync,0,0,0,0,K); Is("at the top",Phys.AtElevatorTop(r,el));
-  Phys.LowerTo(r,el.lat,el.lon,false); Is("brake attached",r.GetComponent<TetherBrake>()!=null);
-  Near("  starts 300 m up, turning with the ground",Phys.Sub(r.O.getPositionAtUT(0),K.C).magnitude-600000,370,1); 
-  // brake physics
-  var br=r.GetComponent<TetherBrake>(); double h=300,vy=0; r.altitude=370; r.srf_velocity=new Vector3d(0,0,0); r.transform.position=K.GetWorldSurfacePosition(-.1,-74.56,370); Vector3d u=Phys.Up(r); double tt=0;
-  while(h>0&&tt<200){ r.srf_velocity=r.srf_velocity+u*(-Phys.Gravity(r)*.02); r.heightFromTerrain=(float)h; r.altitude=70+h; Call(br,"FixedUpdate"); vy=Vector3d.Dot(r.srf_velocity,u); h+=vy*.02; tt+=.02; }
-  Near("  touchdown speed",-vy,1.2,.3); Console.WriteLine("     descent took "+tt.ToString("F0")+" s");
-  wait(); accept(); m.AddStat("elevatorUp",20); m.AddStat("elevatorDown",20); foreach(var k in new[]{"elevatorsBuilt","elevatorRidesUp","elevatorRidesDown"}) MegaScenario.Count(k); tick(); Is("elevator built",done()==5);
+  // ---- elevator: feasibility and choosing a base ----
+  FlightGlobals.V.Clear(); double sync=Phys.Sync(K); Func<string,object[],object> ucall=(mn,ma)=>{ foreach(var mi in typeof(Ui).GetMethods(BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static)) if(mi.Name==mn&&mi.GetParameters().Length==ma.Length) return mi.Invoke(mi.IsStatic?null:ui,ma); throw new Exception("no "+mn); };
+  Is("Kerbin can hold an elevator",Elevators.Problem(K)==null); Is("the Mun cannot: "+Elevators.Problem(Mun),Elevators.Problem(Mun).Contains("too slowly")); Near("Kerbin cable reaches 1.5 times stationary",Elevators.Tail(K)/sync,1.5,1e-6);
+  { var Duna=new CelestialBody{bodyName="Duna",Radius=320000,rotationPeriod=65517.859,sphereOfInfluence=47921949,Mu=3.0136321e11,atmosphere=true,atmosphereDepth=50000,pqsController=new PQS(),parent=K.parent}; var Ike=new CelestialBody{bodyName="Ike",Radius=130000,Mu=1.8568369e10,parent=Duna}; Ike.Ob=new Orbit(.2,.03,3200000,0,0,0,0,Duna); FlightGlobals.B.Add(Duna); FlightGlobals.B.Add(Ike);
+    Is("Duna cannot: "+Elevators.Problem(Duna),Elevators.Problem(Duna)!=null&&Elevators.Problem(Duna).Contains("Ike")); FlightGlobals.B.Remove(Duna); FlightGlobals.B.Remove(Ike); }
+  desk.BeginBases(K); int gb=0; while(desk.SearchingBases&&gb++<100000) Call(desk,"Work2"); var bc=m.baseCandidates.FindAll(c=>c.Body==K);
+  foreach(var c in bc) Console.WriteLine("     base site "+c.name+" at "+c.lat.ToString("F2")+", "+c.lon.ToString("F2"));
+  Is("three base sites and one by the Space Center",bc.Count==4&&bc[0].name=="Space Center annex"); { double d=Phys.GroundDistance(K,bc[0].lat,bc[0].lon,Elevators.KscLat,Elevators.KscLon); Is("  annex "+(d/1000).ToString("F1")+" km from the pad",d>=4000&&d<=40000); }
+  Is("  all near the equator and spread out",bc.TrueForAll(c=>Math.Abs(c.lat)<=1)&&bc.FindAll(c=>c.name!="Space Center annex").TrueForAll(c=>bc.FindAll(x=>x!=c&&x.name!="Space Center annex").TrueForAll(x=>Math.Abs(MegaMath.WrapDegrees(x.lon-c.lon))>=30)));
+  var cw=Ship(K,0,-60,30,Phys.CounterPart); cw.Landed=false; cw.O=new Orbit(.5,.001,sync,0,0,0,0,K);
+  FlightGlobals.A=cw; Is("counterweight counts as stationary",Phys.IsStationary(cw)); MegaScenario.Count("heavyThrowsAway"); tick(); Is("not done until a base is chosen",done()==3);
+  var eb=bc[0]; ucall("ChooseBase",new object[]{eb}); Is("base chosen, other candidates cleared",m.bases.Count==1&&m.bases[0]==eb&&m.baseCandidates.Count==0);
+  { var close=new ElevatorBase{name="Near",body="Kerbin",lat=0,lon=eb.lon+2}; ucall("ChooseBase",new object[]{close}); Is("  refuses a second base 2° away",m.bases.Count==1); }
+  tick(); Is("feasibility done, counterweight unlocked",done()==4&&ResearchAndDevelopment.Exp.Contains(Phys.CounterPart));
+  t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("base waypoint placed",FinePrint.WaypointManager.On.Exists(x=>x==eb.name+" elevator base"));
+
+  // ---- deliveries ----
+  wait(); accept(); Is("base delivery offered",cs.Contracts[4].Title.Contains("Ground floor"));
+  var tr=Ship(K,eb.lat,eb.lon+.005,25,Phys.BigCanister); tr.parts[0].Resources.parts=new PartResource{amount=2500,maxAmount=2500}; FlightGlobals.A=tr;
+  Is("canister sees the base",MegaCanister.Dock(tr)==(IBuildSite)eb); press("Unload station parts"); Is("all three parts in, 5 t left over",eb.PartsDone&&Math.Abs(tr.parts[0].Resources.parts.amount-500)<1e-6);
+  tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);
+  GameDatabase.Count.Clear(); Call(es,"LateUpdate"); Func<string,int> ec=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
+  Is("anchor, garage, two roof leaves, power, climber drawn",ec("elev_anchor")==1&&ec("elev_garage")==1&&ec("elev_roof")==2&&ec("station_power")==1&&ec("climber")==1&&ec("station_crew")==0);
+
+  // ---- the counterweight ----
+  wait(); accept(); Is("cable contract offered",cs.Contracts[5].Title.Contains("Hang the cable"));
+  FlightGlobals.A=cw; cw.O=new Orbit(.3,.002,sync*1.03,0,0,0,0,K); cw.longitude=eb.lon+10;
+  var sl=Elevators.Slot(cw,eb); Is("too high: drifting west, ten degrees east, not in the slot",!sl.altOk&&sl.drift<0&&!sl.lonOk&&sl.eta>0&&!sl.Ok); Console.WriteLine("     drift "+sl.drift.ToString("F2")+" deg/h, there in "+sl.eta.ToString("F1")+" h");
+  { var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; Is("no lower button out of the slot",!cap.ToString().Contains("LOWER THE CABLE")&&cap.ToString().Contains("Lower the orbit")); }
+  cw.O=new Orbit(.3,.002,sync*1.004,0,0,0,0,K); cw.longitude=eb.lon+.6; sl=Elevators.Slot(cw,eb); Is("in the slot",sl.Ok);
+  var mk=m.gameObject.GetComponent<ElevatorMarkers>(); cw.transform.position=K.GetWorldSurfacePosition(0,eb.lon+3,sync-K.Radius); Call(mk,"LateUpdate"); Event.Now=EventType.Repaint; int gl0=GUI.Labels.Count; Call(mk,"OnGUI"); Event.Now=EventType.Layout;
+  Is("slot ring and label in flight: "+(GUI.Labels.Count>gl0?GUI.Labels[GUI.Labels.Count-1].Replace("\n"," / "):""),GUI.Labels.Count>gl0&&GUI.Labels[GUI.Labels.Count-1].Contains("Counterweight slot")&&GUI.Labels[GUI.Labels.Count-1].Contains("Lower the cable"));
+  press("LOWER THE CABLE"); Is("cable on its way, counterweight pulled overhead",eb.Deploying&&Math.Abs(cw.O.semiMajorAxis/sync-1)<1e-5&&Math.Abs(eb.radius-sync)<1);
+  Planetarium.UT+=Cfg.DeploySeconds/2; Near("  half way down",eb.Lowered(Planetarium.UT),.5,1e-9); wait(); Is("  still lowering",!eb.deployed);
+  Planetarium.UT+=Cfg.DeploySeconds/2+1; wait(); Is("  anchored",eb.deployed); tick(); Is("cable contract done",done()==6);
+
+  // ---- crew and eride ----
+  wait(); accept(); wait(); Is("eride contract offered, two operators hired",cs.Contracts[6].Title.Contains("penthouse")&&m.workers.Count>=2);
+  var r=Ship(K,eb.lat,eb.lon+.004,20,null); foreach(var w in m.workers.ToArray()) r.parts[0].protoModuleCrew.Add(new ProtoCrewMember{name=w,type=ProtoCrewMember.KerbalType.Tourist}); FlightGlobals.A=r;
+  press("Commission: 2 operators"); Is("operators moved in",eb.crewed&&eb.Open&&r.parts[0].protoModuleCrew.Count==0);
+  press("Load into the climber"); var eride=r.GetComponent<ElevatorRide>(); Is("on the climber, on rails",eride!=null&&ElevatorRide.Current==eride&&r.rails==1&&!r.Landed);
+  Near("  deck height above the floor",eride.r-K.Radius-eb.Floor,ElevatorStation.DeckHeight,1e-6);
+  Call(eride,"FixedUpdate"); Is("  held still: turning with the ground",Phys.Sub(r.O.vel,new Vector3d(0,0,0)).magnitude>0&&OrbitPhysicsManager.held>0);
+  press("GO UP"); Is("roof opens first",eride.phase==ElevatorRide.Phase.Doors);
+  double maxV=0,stepT=0; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
+  while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); Call(es,"LateUpdate");
+    if(!warned&&eride.r-K.Radius>500000){ warned=true; TimeWarp.CurrentRate=1000; TimeWarp.CurrentRateIndex=5; Call(eride,"FixedUpdate"); Is("  time warp held to 100x",TimeWarp.Asked==4); TimeWarp.Asked=-1; } }
+  Call(es,"LateUpdate");
+  Console.WriteLine("     climb took "+(stepT/60).ToString("F0")+" min of game time, top speed "+maxV.ToString("F0")+" m/s; sounds: "+string.Join(", ",AudioSource.Log.ToArray()));
+  Is("  warp dropped before arriving",TimeWarp.Asked==0); TimeWarp.CurrentRate=1; TimeWarp.CurrentRateIndex=0;
+  Near("  about 51 minutes",stepT/60,MegaMath.ClimbTime(sync-eb.DeckRadius,Cfg.ClimbSpeed,Cfg.ClimbAccel)/60,1); Near("  never faster than the top speed",maxV,Cfg.ClimbSpeed,1e-6);
+  Near("  arrives 300 m from the counterweight",Phys.Sub(r.O.getPositionAtUT(0),cw.O.getPositionAtUT(0)).magnitude,300,1); Is("  counted",m.Stat("elevatorRidesUp")>=1&&m.Stat("elevatorUp")>=20);
+  Is("  klaxon, roof, hum, clank",string.Join(",",AudioSource.Log.ToArray()).StartsWith("play klaxon,play doors,play climber")&&AudioSource.Log.Contains("stop klaxon")&&AudioSource.Log[AudioSource.Log.Count-1]=="play release");
+  r.transform.position=K.GetWorldSurfacePosition(eb.lat,eb.lon,sync-K.Radius-300); r.O=new Orbit(.1,0,sync,0,0,0,0,K); Is("at the top",Phys.AtElevatorTop(r,eb));
+  press("Board the climber"); eride=r.GetComponent<ElevatorRide>(); Is("boarded for the eride down",eride!=null&&eride.down&&eride.phase==ElevatorRide.Phase.Parked); press("GO DOWN");
+  guard=0; while(eride.phase!=ElevatorRide.Phase.Arrived&&guard++<100000){ Planetarium.UT+=7; Call(eride,"FixedUpdate"); }
+  Is("ground floor reached, gently",eride.phase==ElevatorRide.Phase.Arrived&&Math.Abs(eride.r-eb.DeckRadius)<1e-3&&eride.speed==0&&m.Stat("elevatorRidesDown")>=1);
+  press("Unload"); Is("set down beside the garage",r.GetComponent<ElevatorRide>()==null&&r.GetComponent<TetherBrake>()!=null);
+  tick(); Is("elevator contract done",done()==7);
+  // let go part way up, and the orbit matches what the window promised
+  UnityEngine.Object.Destroy(r.GetComponent<TetherBrake>()); r.Landed=true; press("Load into the climber"); eride=r.GetComponent<ElevatorRide>(); press("GO UP"); guard=0; double lo2=MegaMath.MinReleaseRadius(K.Mu,Phys.Omega(K),Phys.LowestSafe(K),sync);
+  while(eride.r<lo2+300000&&guard++<100000){ Planetarium.UT+=3; Call(eride,"FixedUpdate"); }
+  { var svr=new ConfigNode(); m.OnSave(svr); double hr=eride.r, hs=eride.speed, hstop=eride.stop; GameEvents.onGameSceneLoadRequested.Fire(GameScenes.SPACECENTER); Is("leaving mid-climb parks the ship",r.Landed);
+    UnityEngine.Object.Destroy(eride); Is("  ride gone with the scene",ElevatorRide.Current==null); Planetarium.UT+=600;
+    typeof(MegaScenario).GetField("savedRide",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(m,svr.GetNode("RIDE")); Call(m,"ResumeRide"); eride=r.GetComponent<ElevatorRide>();
+    double hh=hr,ss=hs; MegaMath.Climb(ref hh,ref ss,hstop,Cfg.ClimbSpeed,Cfg.ClimbAccel,600);
+    Is("  back on the climber ten minutes further up",eride!=null&&!r.Landed&&Math.Abs(eride.r-hh)<1&&eride.r>hr+400000); }
+  double fpe,fap; eride.IfLetGo(out fpe,out fap); double spd=eride.speed; press("LET GO NOW"); Is("let go mid-climb",r.GetComponent<ElevatorRide>()==null);
+  Near("  periapsis as forecast (km)",r.O.semiMajorAxis*(1-r.O.eccentricity)/1000,fpe/1000,5); Console.WriteLine("     let go at "+spd.ToString("F0")+" m/s: "+Phys.Km(fpe-K.Radius)+" by "+Phys.Km(fap-K.Radius));
+  { var o4=new ConfigNode(); m.OnSave(o4); var m4=new MegaScenario(); m4.OnLoad(o4); Is("base save round trip",m4.bases.Count==1&&m4.bases[0].deployed&&m4.bases[0].crewed&&m4.bases[0].PartsDone&&Math.Abs(m4.bases[0].radius-sync)<1&&m4.bases[0].name==eb.name); }
+  { var o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",4); var on=o5.AddNode("ELEVATOR"); on.AddValue("body","Kerbin"); on.AddValue("lat","-0.1"); on.AddValue("lon","-74.5"); on.AddValue("radius",sync.ToString("R",System.Globalization.CultureInfo.InvariantCulture)); var m5=new MegaScenario(); m5.OnLoad(o5);
+    Is("0.2 elevator becomes a finished base, progress moves to riding",m5.bases.Count==1&&m5.bases[0].Open&&m5.stage==Stage.ElevRide); o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",5); m5=new MegaScenario(); m5.OnLoad(o5); Is("0.2 save at the ring survey",m5.stage==Stage.RingStudy);
+    typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
 
   // ring
-  var g=Ship(K,0,10,35,null); g.Landed=false; g.O=new Orbit(.3,.002,700000,0,0,0,0,K); FlightGlobals.A=g; wait(); accept(); m.AddStat("elevatorUp",100); tick(); Is("ring part unlocked",done()==6&&ResearchAndDevelopment.Exp.Contains("megaRingSegment"));
+  var g=Ship(K,0,10,35,null); g.Landed=false; g.O=new Orbit(.3,.002,700000,0,0,0,0,K); FlightGlobals.A=g; wait(); accept(); m.AddStat("elevatorUp",100); tick(); Is("ring part unlocked",done()==8&&ResearchAndDevelopment.Exp.Contains("megaRingSegment"));
   Is("ring orbit rejects inclined",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(6,0,700000,0,0,0,0,K)},null)!=null); Is("rejects in atmosphere",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,660000,0,0,0,0,K)},null)!=null);
   var ring=new Structure{kind=Structure.Ring,body="Kerbin",radius=700000}; for(uint i=1;i<=6;i++){Is("  ring complete with "+(i-1)+"?",ring.Complete==false);ring.segments.Add(i);} m.structures.Add(ring); Is("ring complete with 6",ring.Complete);
   Is("rejects mismatched altitude",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,710000,0,0,0,0,K)},ring)!=null);
   g.Landed=true; g.longitude=120; Phys.ToRingOrbit(g,ring); Near("ring lift orbit altitude",g.O.semiMajorAxis-6e5,101000,5); Near("  circular",g.O.eccentricity,0,1e-3); Near("  inclination (prograde)",g.O.inclination,.01,.01); Is("  at ring",Phys.AtRing(g,ring));
   double s0=g.O.vel.magnitude; Phys.Sling(g,900); Near("sling adds",g.O.vel.magnitude-s0,900,1e-3);
-  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==7&&m.stage==7); wait(); Is("no eighth contract",cs.Contracts.Count==7);
+  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==9&&m.stage==9); wait(); Is("no tenth contract",cs.Contracts.Count==9);
 
   // save and load
   var node=new ConfigNode(); m.OnSave(node); var m2=new MegaScenario(); m2.OnLoad(node);
-  Is("save round trip",m2.stage==7&&m2.structures.Count==2&&m2.structures[1].segments.Count==6&&m2.structures[0].lon==el.lon&&m2.structures[0].Body==K&&Math.Abs(m2.Stat("elevatorUp")-120)<1e-9&&m2.Stat("ringsBuilt")>=1);
+  Is("save round trip",m2.stage==9&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
   var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==3&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());

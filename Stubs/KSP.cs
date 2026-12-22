@@ -5,7 +5,7 @@ public enum ScreenMessageStyle{UPPER_CENTER=0}
 public class KSPScenario:Attribute{ public KSPScenario(ScenarioCreationOptions o,params GameScenes[] s){} }
 public delegate void Callback();
 public class ScenarioModule:MonoBehaviour{ public virtual void OnAwake(){} public virtual void OnLoad(ConfigNode n){} public virtual void OnSave(ConfigNode n){} }
-public class ConfigNode{ public string GetValue(string s){return null;} public string[] GetValues(string s){return null;} public bool HasValue(string s){return false;} public void AddValue(string a,string b){} public void AddValue(string a,int b){} public ConfigNode AddNode(string s){return null;} public ConfigNode GetNode(string s){return null;} public ConfigNode[] GetNodes(string s){return null;} }
+public class ConfigNode{ public string GetValue(string s){return null;} public string[] GetValues(string s){return null;} public bool HasValue(string s){return false;} public void AddValue(string a,string b){} public void AddValue(string a,int b){} public ConfigNode AddNode(string s){return null;} public ConfigNode AddNode(string s,ConfigNode n){return null;} public ConfigNode GetNode(string s){return null;} public ConfigNode[] GetNodes(string s){return null;} }
 public struct Vector3d{ public double x,y,z; public Vector3d(double a,double b,double c){x=a;y=b;z=c;} public double magnitude{get{return 0;}} public static double Dot(Vector3d a,Vector3d b){return 0;}
  public static Vector3d operator+(Vector3d a,Vector3d b){return a;} public static Vector3d operator*(Vector3d a,double b){return a;}
  public static implicit operator Vector3d(Vector3 v){return default(Vector3d);} public static implicit operator Vector3(Vector3d v){return default(Vector3);} }
@@ -24,10 +24,10 @@ public class PartResourceList{ public PartResource this[string s]{get{return nul
 public class Part:MonoBehaviour{ public List<ProtoCrewMember> protoModuleCrew; public void RemoveCrewmember(ProtoCrewMember c){} public int CrewCapacity; public float mass; public float GetResourceMass(){return 0;} public Vessel vessel; public AvailablePart partInfo; public uint flightID; public PartResourceList Resources{get{return null;}} }
 public class ProtoPartSnapshot{ public string partName; public uint flightID; }
 public class ProtoVessel{ public List<ProtoPartSnapshot> protoPartSnapshots; }
-public class Vessel:MonoBehaviour{ public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
+public class Vessel:MonoBehaviour{ public System.Guid id; public bool loaded,Landed,Splashed; public string landedAt,vesselName; public double altitude,latitude,longitude,srfSpeed; public float heightFromTerrain; public Vector3d srf_velocity; public List<Part> parts; public ProtoVessel protoVessel;
  public bool LandedOrSplashed{get{return false;}} public bool isEVA{get{return false;}} public CelestialBody mainBody{get{return null;}} public Orbit orbit{get{return null;}} public float GetTotalMass(){return 0;} public int GetCrewCount(){return 0;} }
 public class FlightGlobals:MonoBehaviour{ public static Vessel ActiveVessel{get{return null;}} public static List<CelestialBody> Bodies{get{return null;}} public static List<Vessel> Vessels{get{return null;}} }
-public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{}
+public class OrbitPhysicsManager:MonoBehaviour{} public class ScaledSpace:MonoBehaviour{} public class TimeWarp:MonoBehaviour{}
 public class PlanetariumCamera:MonoBehaviour{} public class MapView:MonoBehaviour{ public static PlanetariumCamera MapCamera{get{return null;}} }
 public class FlightCamera:MonoBehaviour{ public static FlightCamera fetch; }
 public class GameSettings{ public static float SHIP_VOLUME; }
@@ -39,7 +39,7 @@ public class PartLoader{ public static AvailablePart getPartInfoByName(string s)
 public class GameDatabase:MonoBehaviour{ public static GameDatabase Instance{get{return null;}} public Texture2D GetTexture(string s,bool b){return null;} public AudioClip GetAudioClip(string s){return null;} public ConfigNode[] GetConfigNodes(string s){return null;} }
 public class ResearchAndDevelopment:ScenarioModule{ public static ResearchAndDevelopment Instance; public static bool PartTechAvailable(AvailablePart p){return false;} public static bool PartModelPurchased(AvailablePart p){return false;} public static void AddExperimentalPart(AvailablePart p){} }
 public class EventVoid{ public delegate void OnEvent(); public void Fire(){} public void Add(OnEvent e){} public void Remove(OnEvent e){} } public class EventData<T>{ public delegate void OnEvent(T t); public void Add(OnEvent e){} public void Remove(OnEvent e){} }
-public static class GameEvents{ public static class Contract{ public static EventVoid onContractsListChanged, onContractsLoaded; public static EventData<Contracts.Contract> onOffered; } }
+public static class GameEvents{ public static EventData<GameScenes> onGameSceneLoadRequested; public static class Contract{ public static EventVoid onContractsListChanged, onContractsLoaded; public static EventData<Contracts.Contract> onOffered; } }
 public class ProgressNode{ public bool IsComplete{get{return false;}} }
 namespace KSPAchievements{ public class CelestialBodyOrbit:ProgressNode{} public class CelestialBodySubtree:ProgressNode{ public CelestialBodyOrbit orbit; public CelestialBodyReturn returnFromOrbit,returnFromSurface; public CelestialBody Body; } public class CelestialBodyReturn:ProgressNode{} }
 public class ProgressTracking:ScenarioModule{ public static ProgressTracking Instance{get{return null;}} public KSPAchievements.CelestialBodySubtree celestialBodyHome; public KSPAchievements.CelestialBodySubtree[] celestialBodyNodes; }

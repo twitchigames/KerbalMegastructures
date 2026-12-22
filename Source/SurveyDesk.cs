@@ -10,9 +10,10 @@ namespace Megastructures
     public class SurveyDesk : MonoBehaviour
     {
         const float Budget = 0.005f;      // seconds of searching per frame
-        IEnumerator search; List<RailSite> found;
+        IEnumerator search; List<RailSite> found; List<ElevatorBase> foundBases;
         public double Progress { get; private set; }
-        public bool Searching { get { return search != null; } }
+        public bool Searching { get { return search != null && foundBases == null; } }
+        public bool SearchingBases { get { return search != null && foundBases != null; } }
         public bool CameUpEmpty; CelestialBody target;
         readonly List<Waypoint> points = new List<Waypoint>();
         string shown = ""; float next; bool waypointsBroken;
@@ -23,11 +24,20 @@ namespace Megastructures
 
         public void Begin(CelestialBody b)
         {
-            if (b == null || Searching) return;
-            target = b;
+            if (b == null || search != null) return;
+            target = b; foundBases = null;
             M.candidates.RemoveAll(c => c.Body == b && !c.scanned);
             found = new List<RailSite>(); Progress = 0; CameUpEmpty = false;
             search = Survey.Search(b, found).GetEnumerator();
+        }
+
+        /// <summary>Looks for flat places on the equator for an elevator base.</summary>
+        public void BeginBases(CelestialBody b)
+        {
+            if (b == null || search != null) return;
+            target = b; found = null; foundBases = new List<ElevatorBase>(); Progress = 0;
+            M.baseCandidates.RemoveAll(c => c.Body == b);
+            search = Elevators.FindBases(b, foundBases).GetEnumerator();
         }
 
         void Update()
@@ -53,6 +63,14 @@ namespace Megastructures
             {
                 if (search.MoveNext()) { Progress = (double)search.Current; continue; }
                 search = null;
+                if (foundBases != null)
+                {
+                    foreach (ElevatorBase e in foundBases) if (Elevators.Neighbour(e) == null) M.baseCandidates.Add(e);
+                    Debug.Log("[Megastructures] Elevator base search of " + target.bodyName + " finished, sites: " + foundBases.Count);
+                    Ui.Say(foundBases.Count > 0 ? foundBases.Count + " possible elevator bases marked on " + target.bodyName : "No flat dry ground on " + target.bodyName + "'s equator. Land where you want it and mark it from the ship.");
+                    foundBases = null;
+                    return;
+                }
                 foreach (RailSite s in found)
                     if (!M.candidates.Exists(c => c.body == s.body && c.name == s.name) && Survey.Neighbour(s) == null) M.candidates.Add(s);
                 CameUpEmpty = found.Count == 0;
@@ -99,8 +117,11 @@ namespace Megastructures
             bool place = HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
             List<RailSite> want = new List<RailSite>();
             if (place) { want.AddRange(M.sites); if (M.SurveyOpen) want.AddRange(M.candidates); }
+            List<ElevatorBase> elev = new List<ElevatorBase>();
+            if (place) { elev.AddRange(M.bases); elev.AddRange(M.baseCandidates); }
             string key = "";
             foreach (RailSite s in want) key += Label(s) + ";";
+            foreach (ElevatorBase e in elev) key += Label(e) + ";";
             if (key == shown) return;
             try
             {
@@ -116,9 +137,21 @@ namespace Megastructures
                     WaypointManager.AddWaypoint(w);
                     points.Add(w);
                 }
+                foreach (ElevatorBase e in elev)
+                {
+                    if (e.Body == null) continue;
+                    Waypoint w = new Waypoint();
+                    w.celestialName = e.Body.name; w.latitude = e.lat; w.longitude = e.lon; w.altitude = 0; w.height = Phys.Terrain(e.Body, e.lat, e.lon);
+                    w.name = Label(e); bool chosen = M.bases.Contains(e); w.id = chosen ? "vessel" : "report"; w.seed = chosen ? 4410 : 77; w.index = i++;
+                    w.isOnSurface = true; w.isNavigatable = true; w.visible = true;
+                    WaypointManager.AddWaypoint(w);
+                    points.Add(w);
+                }
             }
             catch (Exception e) { waypointsBroken = true; Debug.LogException(e); }
         }
+
+        static string Label(ElevatorBase e) { return M.bases.Contains(e) ? e.name + (e.Open ? " elevator" : " elevator base") : e.name + " (possible elevator base)"; }
 
         static string Label(RailSite s) { return M.sites.Contains(s) ? s.name + (s.Open ? " launch station" : " station site") : s.name + (s.scanned ? " (surveyed)" : " survey line"); }
 

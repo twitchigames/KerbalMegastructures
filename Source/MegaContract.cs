@@ -11,6 +11,7 @@ namespace Megastructures
         public string title, synopsis, description, done, prestige;
         public float advance, funds, science, reputation;
         public string[] goals, unlocks;
+        public const int Survey = 0, Station = 1, FirstThrow = 2, ElevStudy = 3, ElevBase = 4, ElevCable = 5, ElevRide = 6, RingStudy = 7, Ring = 8;
 
         public static readonly Stage[] All =
         {
@@ -31,17 +32,29 @@ namespace Megastructures
                 done = "It left. Spectacularly. The mass driver is open, and there is now a portable version for places without a convenient wall.",
                 advance = 50000, funds = 200000, science = 40, reputation = 25, goals = new[] { "crewed", "railshot" }, unlocks = new[] { Phys.DriverPart } },
             new Stage { title = "Going up: space elevator feasibility", prestige = "Significant",
-                synopsis = "Park 10 t in stationary orbit and fire 10 t off another world.",
-                description = "A space elevator hangs from stationary orbit. Before we order several thousand kilometres of cable, show us you can park real mass up there, and that you can move heavy cargo off another world with a mass driver.",
-                done = "Cable ordered. The tether anchor and counterweight are now available.",
+                synopsis = "Park 10 t in stationary orbit, fire 10 t off another world, and choose a base on the equator.",
+                description = "A space elevator hangs from stationary orbit. Before we order several thousand kilometres of cable, show us you can park real mass up there, and that you can move heavy cargo off another world with a mass driver. Then pick somewhere flat on the equator for the ground floor. Our surveyors have marked a few spots in the Megastructures window.",
+                done = "Cable ordered. The counterweight is now available, and the base site is marked.",
                 advance = 60000, funds = 180000, science = 40, reputation = 20,
-                goals = new[] { "stationary10", "throwoff10" }, unlocks = new[] { Phys.AnchorPart, Phys.CounterPart } },
-            new Stage { title = "The penthouse button: build a space elevator", prestige = "Significant",
-                synopsis = "Link an anchor to a counterweight, then ride up and back down.",
-                description = "Put the counterweight in stationary orbit, land the anchor near the equator below it, and link the two. Then ride the thing. Both ways, please. Last time we forgot to ask for the second half.",
+                goals = new[] { "stationary10", "throwoff10", "elevsite" }, unlocks = new[] { Phys.CounterPart } },
+            new Stage { title = "Ground floor: deliver the elevator base", prestige = "Significant",
+                synopsis = "Land 20 t of station parts at the base: the anchor, the climber garage and the power plant.",
+                description = "The cable has to be tied to something heavy. Bring station parts in canisters, land inside the circle round the base and unload. The anchor goes in first, then the garage the climber parks in, then the power plant that drives it.",
+                done = "The anchor is set, the garage is up, the lights are on. Now we need something to hang from.",
+                advance = 80000, funds = 280000, science = 35, reputation = 30,
+                goals = new[] { "elevanchor", "elevgarage", "elevpower" }, unlocks = new string[0] },
+            new Stage { title = "Hang the cable: place the counterweight", prestige = "Significant",
+                synopsis = "Fly a counterweight into the slot in stationary orbit above the base, then lower the cable.",
+                description = "The counterweight carries the cable. Park it in stationary orbit right over the base, inside the marked slot, and let the cable down. Getting there is the hard part: match the altitude, then drift round to the right longitude. The slot is marked on the map.",
+                done = "Ribbon from the ground to the sky. Engineers report the view from the garage roof is now mostly cable.",
+                advance = 100000, funds = 300000, science = 50, reputation = 30,
+                goals = new[] { "elevbuilt" }, unlocks = new string[0] },
+            new Stage { title = "The penthouse button: crew the elevator and ride it", prestige = "Significant",
+                synopsis = "Fly two climber operators to the base, then ride up the cable and back down.",
+                description = "Two climber operators have signed up. Like the station workers, they live on site for good. Fly them in as passengers and commission the base. Then ride the thing. Both ways, please. Last time we forgot to ask for the second half.",
                 done = "Ground floor to orbit without a rocket. This changes things.",
                 advance = 100000, funds = 300000, science = 60, reputation = 30,
-                goals = new[] { "elevbuilt", "elevup", "elevdown" }, unlocks = new string[0] },
+                goals = new[] { "elevcrewed", "elevup", "elevdown" }, unlocks = new string[0] },
             new Stage { title = "Freight and foundations: orbital ring survey", prestige = "Exceptional",
                 synopsis = "Lift 100 t in total by elevator and place 30 t in low equatorial orbit.",
                 description = "The next idea wraps all the way around a planet. Show us that you can handle the tonnage, and that you can hold a heavy ship in the low, round, equatorial orbit a ring would sit in.",
@@ -114,7 +127,7 @@ namespace Megastructures
         /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
         /// </summary>
         public bool Outdated { get; private set; }
-        const int Plan = 3;      // 0.2.0 to 0.2.13 saved "step" with no plan: three separate delivery contracts
+        const int Plan = 4;      // 0.2.0 to 0.2.13 saved "step" with no plan: three separate delivery contracts. Plan 3: one elevator step
         protected override void OnSave(ConfigNode node)
         {
             node.AddValue(Outdated ? "megaStage" : "step", stage);
@@ -124,9 +137,19 @@ namespace Megastructures
         {
             Outdated = !node.HasValue("step");
             stage = (int)Structure.Num(node, Outdated ? "megaStage" : "step");
-            if (Outdated || node.HasValue("plan")) return;
-            if (stage >= 1 && stage <= 3) Outdated = true;
-            else if (stage >= 4) stage -= 2;
+            if (Outdated) return;
+            int plan = (int)Structure.Num(node, "plan");
+            if (plan == 0)
+            {
+                if (stage >= 1 && stage <= 3) { Outdated = true; return; }
+                if (stage >= 4) stage -= 2;
+                plan = 3;
+            }
+            if (plan == 3)          // the elevator was one step; now it is four
+            {
+                if (stage == 4) Outdated = true;
+                else if (stage >= 5) stage += 2;
+            }
         }
         protected override void OnCompleted()
         {
@@ -180,7 +203,12 @@ namespace Megastructures
                 case "railshot": return "Fire a ship off the end of the rail";
                 case "stationary10": return "Put 10 t in stationary equatorial orbit of the home world";
                 case "throwoff10": return "Fire a ship of 10 t or more from a mass driver on another world";
-                case "elevbuilt": return "Link a tether anchor to a counterweight";
+                case "elevsite": return "Choose an elevator base in the Megastructures window";
+                case "elevanchor": return "Unload " + Cfg.AnchorTonnes + " t of station parts for the cable anchor";
+                case "elevgarage": return "Unload " + Cfg.GarageTonnes + " t of station parts for the climber garage";
+                case "elevpower": return "Unload " + Cfg.ElevPowerTonnes + " t of station parts for the power plant";
+                case "elevbuilt": return "Park a counterweight in the slot over the base and lower the cable";
+                case "elevcrewed": return "Commission the elevator: fly " + Cfg.Crew + " climber operators there to move in";
                 case "elevup": return "Ride a space elevator up";
                 case "elevdown": return "Ride a space elevator down";
                 case "elevtons100": return "Lift 100 t in total by space elevator";
@@ -206,6 +234,11 @@ namespace Megastructures
                 case "crewed": key = "stationsOpened"; return true;
                 case "railshot": key = "railShots"; return true;
                 case "throwoff10": key = "heavyThrowsAway"; return true;
+                case "elevsite": key = "elevSitesChosen"; return true;
+                case "elevanchor": key = "elevAnchors"; return true;
+                case "elevgarage": key = "elevGarages"; return true;
+                case "elevpower": key = "elevPowers"; return true;
+                case "elevcrewed": key = "elevatorsOpened"; return true;
                 case "elevbuilt": key = "elevatorsBuilt"; return true;
                 case "elevup": key = "elevatorRidesUp"; return true;
                 case "elevdown": key = "elevatorRidesDown"; return true;
@@ -252,7 +285,7 @@ namespace Megastructures
                 case "crewed": return m.sites.Exists(s => s.crewed);
                 case "railshot": return m.Stat("railShots") > 0;
                 case "throwoff10": return m.Stat("maxThrowAway") >= 10;
-                case "elevbuilt": return m.structures.Exists(s => s.kind == Structure.Elevator);
+                case "elevbuilt": return m.bases.Exists(s => s.deployed);
                 case "elevup": return m.Stat("elevatorUp") > 0;
                 case "elevdown": return m.Stat("elevatorDown") > 0;
                 case "elevtons100": return m.Stat("elevatorUp") >= 100;

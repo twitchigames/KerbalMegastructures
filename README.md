@@ -1,12 +1,12 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.2.28
+For Kerbal Space Program 1.12. Current version: 0.3.0
 
 ![The Mun launch station and its rail](docs/hall.png)
 
 Mass drivers on the Mun and other airless worlds, then space elevators and orbital rings, all unlocked through career contracts.
 
-**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator and the orbital ring have not, so back up your save first.
+**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator (rebuilt in 0.3) and the orbital ring have not, so back up your save first.
 
 ## Install
 Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
@@ -20,10 +20,12 @@ Contracts appear one at a time in Mission Control, starting once you have come h
 | 1 | Scan three crater walls and choose a site | Survey scanner (on accepting), station parts canisters |
 | 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
 | 3 | Fly two station workers to the station and fire a ship | Portable mass driver |
-| 4 | Put 10 t in stationary orbit; fire 10 t off another world | Tether anchor, counterweight |
-| 5 | Build an elevator, ride it up, ride it down | |
-| 6 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
-| 7 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| 4 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight |
+| 5 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
+| 6 | Fly a counterweight into the slot over the base and lower the cable | |
+| 7 | Fly two climber operators to the base, then ride up and back down | |
+| 8 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
+| 9 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
 Science and sandbox saves have all parts from the start.
 
@@ -49,16 +51,21 @@ Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
 A 10 t ship at 500 m/s takes 12,500 EC. Cost rises with the square of speed.
 
 ## Space elevator
-1. Put a counterweight in stationary orbit: 2,863 km up at Kerbin, circular, equatorial.
-2. Land an anchor within 2° of the equator (the KSC is fine).
-3. On the anchor, press **Link tether**. The counterweight is moved directly overhead.
-4. Park within 2.5 km of the base to ride up. Choose where to let go:
+![An elevator base: the anchor pad, the climber garage with its roof open, power plant and crew quarters](docs/elevator.png)
+
+1. **Choose a base.** Press **Find base sites** in the window. It marks three flat, dry spots on the equator, and on Kerbin one a few kilometres from the Space Center. Or land where you want it, within 2° of the equator, and press **Put the base where this ship is**. Bases need 5° of longitude between them.
+2. **Build.** Bring station parts in canisters and unload them inside the circle, as for a launch station: 8 t for the cable anchor, 6 t for the climber garage, 6 t for the power plant.
+3. **Place the counterweight.** Fly a counterweight to stationary orbit (2,863 km up at Kerbin) and into the slot above the base: within 1° of longitude and 1% of the altitude, near circular and equatorial. The slot is a box on the map and a ring in flight. The window shows how far off you are and which way you are drifting. Sitting a little low drifts you east, a little high drifts you west. Then press **LOWER THE CABLE**. It takes 20 minutes of game time to come down, and time warp is fine.
+4. **Crew.** Fly two climber operators there as passengers and commission the base. In career they come with the contract; more can be hired at the Space Center.
+5. **Ride up.** Land within 2.5 km, press **Load into the climber**, pick where to stop, and press **GO UP**. The roof opens, the klaxon sounds, and the climber speeds up to 1 km/s. The whole way to stationary orbit takes about 51 minutes of game time. Time warp up to 100× is allowed, and it drops back to normal before you arrive. You can change the stop on the way, or press **LET GO NOW** at any moment. The window shows the orbit you would get.
    - at the top, you arrive 300 m from the counterweight, in stationary orbit
    - lower down, you drop into an elliptical orbit. At Kerbin about 1,980 km is the lowest that misses the air
-   - well above the top, you are flung out of Kerbin's gravity
-5. Ride down from near the top. The cable lowers you gently, with no engines or parachutes.
+   - above the top, up to the end of the cable, you are flung away
+6. **Ride down.** Park near the counterweight, press **Board the climber**, then **GO DOWN**. It brakes all the way into the garage. Press **Unload** to be set down outside.
 
-It works only where stationary orbit is inside the world's gravity well. Mun turns too slowly. Minmus works.
+If you leave the flight during a ride, it carries on from where it would have got to when you come back.
+
+It works only where stationary orbit is inside the world's gravity well, above its air, and clear of its moons. Kerbin, Minmus and Eve work. The Mun turns too slowly, and Ike's orbit is in the way at Duna.
 
 ## Orbital ring
 1. Put a ring segment in a circular, equatorial, eastward orbit above the air. The first one sets the altitude.
@@ -67,9 +74,10 @@ It works only where stationary orbit is inside the world's gravity well. Mun tur
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Known limits
-- Elevator and ring trips are instant; you do not watch the climb.
+- Ring trips are instant; you do not watch them.
 - Finished structures are permanent. They are drawn, not solid, so ships pass through them.
-- One launch station per save.
+- The elevator cable is drawn as two ribbons near the camera and one line on the map. The counterweight is a real ship, but the cable holds the elevator up even if you fly it away.
+- The tether anchor part from 0.2 is retired. It is hidden in the editor, and any ships that carry it still load.
 - Removing the mod removes any ship that uses its parts.
 
 ## If something breaks

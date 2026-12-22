@@ -17,7 +17,7 @@ namespace Megastructures
         public static bool ShowTrack;
         public static double Speed = 400, Heading = 90, Elevation = 20, Accel = 15;
         public static Vessel Driver;
-        double release = 1, slingDv = 900, dropLon = -74.9;
+        double slingDv = 900, dropLon = -74.9;
         bool bellyDown;
         DriverList drivers = new DriverList();
         static MegaScenario M { get { return MegaScenario.Instance; } }
@@ -128,14 +128,14 @@ namespace Megastructures
             {
                 CelestialBody b = s.Body;
                 if (b == null) continue;
-                if (s.kind == Structure.Elevator) Row(b.bodyName + " elevator", Phys.Km(s.radius - b.Radius) + " tall");
-                else Row(b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius), s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded);
+                Row(b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius), s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded);
             }
-            if (M.structures.Count == 0 && M.sites.Count == 0) Note("Nothing built yet.");
-            if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && M.sites.Count > 0)
+            if (M.structures.Count == 0 && M.sites.Count == 0 && M.bases.Count == 0) Note("Nothing built yet.");
+            ElevatorStatus();
+            if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && (M.sites.Count > 0 || M.bases.Count > 0))
             {
                 Workers.Tidy();
-                int needed = M.sites.FindAll(x => !x.crewed).Count * Cfg.Crew;
+                int needed = (M.sites.FindAll(x => !x.crewed).Count + M.bases.FindAll(x => !x.crewed).Count) * Cfg.Crew;
                 Row("Station workers waiting", M.workers.Count + (needed > 0 ? ", need " + needed : ""), needed > M.workers.Count ? Rust : Text);
                 if (needed > M.workers.Count && GUILayout.Button("Hire " + Cfg.Crew + " station workers (" + (Workers.Wage * Cfg.Crew).ToString("N0") + " funds)"))
                     Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
@@ -169,12 +169,12 @@ namespace Megastructures
         {
             if (v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null) { Line("In transit..."); return; }
             CelestialBody b = v.mainBody;
-            Structure elev = M.Find(Structure.Elevator, b), ring = M.Find(Structure.Ring, b);
+            Structure ring = M.Find(Structure.Ring, b);
+            if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
             RailPanel(v, b);
             if (v.GetComponent<RailRide>() != null) return;
             DriverPanel(v, b);
-            if (Phys.HasPart(v, Phys.AnchorPart) || Phys.HasPart(v, Phys.CounterPart)) BuildElevator(v, b, elev);
-            if (elev != null) RideElevator(v, b, elev);
+            ElevatorFlight(v, b);
             if (Phys.HasPart(v, Phys.RingPart)) BuildRing(v, b, ring);
             if (ring != null && ring.Complete) RideRing(v, b, ring);
         }
@@ -224,67 +224,6 @@ namespace Megastructures
                     M.MaxStat("maxThrow", t);
                     if (!b.isHomeWorld) { M.MaxStat("maxThrowAway", t); if (t >= 10) MegaScenario.Count("heavyThrowsAway"); }
                 });
-        }
-
-        // ---- elevator ----
-        void BuildElevator(Vessel v, CelestialBody b, Structure elev)
-        {
-            Head("Elevator construction");
-            double sync = Phys.Sync(b);
-            if (elev != null) { Line(b.bodyName + " already has an elevator."); return; }
-            if (sync > b.sphereOfInfluence * 0.95) { Line(b.bodyName + " turns too slowly: its stationary orbit is outside its gravity well. Try another world."); return; }
-            Line("Stationary altitude here: " + Phys.Km(sync - b.Radius));
-            if (!Phys.HasPart(v, Phys.AnchorPart))
-            {
-                Line(Phys.IsStationary(v) ? "Counterweight is in position. Land an anchor near the equator and link from there."
-                    : "Move this counterweight to a stationary orbit: circular, equatorial, at that altitude.");
-                return;
-            }
-            if (!v.LandedOrSplashed) { Line("Land this anchor within " + Phys.ElevatorMaxLat + "° of the equator."); return; }
-            if (Math.Abs(v.latitude) > Phys.ElevatorMaxLat) { Line("Too far from the equator: " + Math.Abs(v.latitude).ToString("F1") + "°, limit " + Phys.ElevatorMaxLat + "°."); return; }
-            Vessel w = null;
-            foreach (Vessel o in FlightGlobals.Vessels) if (o != v && o.mainBody == b && Phys.HasPart(o, Phys.CounterPart) && Phys.IsStationary(o)) w = o;
-            if (w == null) { Line("No counterweight in stationary orbit yet."); return; }
-            Line("Counterweight ready: " + w.vesselName + ". The cable will reel it into place overhead.");
-            if (GUILayout.Button("Link tether"))
-                Do("Linking", () =>
-                {
-                    Structure s = new Structure { kind = Structure.Elevator, body = b.bodyName, lat = v.latitude, lon = v.longitude, radius = sync };
-                    if (!w.loaded)
-                    {
-                        Vector3d p = b.GetWorldSurfacePosition(s.lat, s.lon, sync - b.Radius);
-                        Phys.Teleport(w, p, b.getRFrmVel(p));
-                    }
-                    M.structures.Add(s); MegaScenario.Count("elevatorsBuilt");
-                    Say(b.bodyName + " has a space elevator!");
-                });
-        }
-
-        void RideElevator(Vessel v, CelestialBody b, Structure e)
-        {
-            if (v.LandedOrSplashed)
-            {
-                if (Phys.GroundDistance(b, v.latitude, v.longitude, e.lat, e.lon) > Phys.BoardRange) return;
-                Head("Space elevator: going up");
-                double w = Phys.Omega(b), mu = Phys.Mu(b);
-                double lo = MegaMath.MinReleaseRadius(mu, w, Phys.LowestSafe(b), e.radius), hi = Math.Min(e.radius * 1.5, b.sphereOfInfluence * 0.9);
-                release = Math.Max(lo / e.radius, Math.Min(hi / e.radius, release));
-                double r = Slide("Let go at " + Phys.Km(release * e.radius - b.Radius), release * e.radius, lo, hi, 1000);
-                if (GUILayout.Button("Set to the station at the top") || Math.Abs(r / e.radius - 1) < 0.004) r = e.radius;
-                release = r / e.radius;
-                double pe, ap;
-                MegaMath.Apsides(mu, r, w * r, 0, out pe, out ap);
-                Line("You will be in a " + Phys.Km(pe - b.Radius) + " by " + (double.IsInfinity(ap) || ap > b.sphereOfInfluence ? "escape" : Phys.Km(ap - b.Radius)) + " orbit.");
-                if (GUILayout.Button("Ride up"))
-                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.ReleaseFromElevator(v, e, r); M.AddStat("elevatorUp", t); MegaScenario.Count("elevatorRidesUp"); Say("Doors closing. Going up."); });
-            }
-            else if (Phys.AtElevatorTop(v, e))
-            {
-                Head("Space elevator: going down");
-                bellyDown = GUILayout.Toggle(bellyDown, "Plane or rover: land belly down");
-                if (GUILayout.Button("Ride down"))
-                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.LowerTo(v, e.lat, e.lon + 200 / b.Radius * 180 / Math.PI, bellyDown); M.AddStat("elevatorDown", t); MegaScenario.Count("elevatorRidesDown"); });
-            }
         }
 
         // ---- ring ----

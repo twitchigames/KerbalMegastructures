@@ -1,4 +1,4 @@
-KERBAL MEGASTRUCTURES  0.2.28
+KERBAL MEGASTRUCTURES  0.3.0
 For Kerbal Space Program 1.12  (made and tested on 1.12.5)
 https://github.com/twitchigames/KerbalMegastructures
 
@@ -6,7 +6,8 @@ Mass drivers on the Mun and other airless worlds, then space elevators and
 orbital rings, all unlocked through career contracts.
 
 ALPHA. The Mun survey, station and rail have been flown in the real game.
-The space elevator and orbital ring have not. Back up your save first.
+The space elevator (rebuilt in 0.3) and orbital ring have not. Back up your
+save first.
 
 
 INSTALL
@@ -49,7 +50,7 @@ Parts/                    seven parts: scanner, canisters, mass driver,
                           tether anchor, counterweight, ring segment
 Station/                  launch station buildings, rail and sled
 Agencies/                 the Kerbal Megastructures agency and logo
-Sounds/                   klaxon, doors and rail launch sounds
+Sounds/                   klaxon, doors, rail launch and elevator climber sounds
 Icons/                    toolbar button
 Settings.cfg              settings you can change
 Resources.cfg             the Station Parts resource
