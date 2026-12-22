@@ -27,22 +27,24 @@ def save(name,x,peak=.9):
     print('%-10s %.2f s'%(name,len(x)/R))
     return x
 
-# ---- klaxon: an 80s airlock alarm. Two notes a minor third apart, buzzy and slightly overdriven, seamless loop ----
+# ---- klaxon: an airlock alarm. One harsh blast a second, two voices a little apart so they growl,
+#      through a horn-shaped filter, with a sag in pitch as each blast dies and the ring of a steel room. Seamless loop ----
 def klaxon():
-    cyc=1.0; T=t(cyc); half=T<cyc/2
-    f=np.where(half,440,370)*(1+.012*np.sin(2*np.pi*6*T))          # a little wobble, like a cheap horn
-    ph=phase(f); x=.6*saw(ph)+.4*square(ph,.42)
-    x=np.tanh(2.2*band(x,250,3500,2))
-    gate=np.ones_like(T); k=int(.015*R)
-    for s in(0,len(T)//2):
-        gate[s:s+k]=np.linspace(0,1,k); gate[s+len(T)//2-k:s+len(T)//2]=np.linspace(1,0,k)
-    x*=gate; x=echo(x,loop=True)
+    cyc=1.0; T=t(cyc); n=len(T); on=0.58
+    bend=np.where(T<on-.08,1.0,1-.06*np.clip((T-(on-.08))/.08,0,1))          # pitch sags as the blast cuts off
+    x=np.zeros(n)
+    for f0,g in((174,1.0),(181,.8),(348,.35)):
+        ph=phase(f0*bend); x+=g*(.55*square(ph,.5)+.45*saw(ph))
+    x=band(x,380,2600,2)+.6*band(x,700,1100,2)                                # the horn's nasal honk
+    x=np.tanh(3.5*x)                                                          # driven hard, like a cheap speaker
+    gate=np.clip(np.minimum(T/.012,(on-T)/.03),0,1); x*=gate
+    x=echo(x,((0.045,.4),(0.11,.3),(0.19,.22),(0.29,.15),(0.41,.09)),loop=True)  # long steel echo, wrapped so it loops
     return x
 # ---- doors: hydraulic hiss, a motor grinding under it, a clunk at each end ----
 def doors():
     T=t(3.3); n=len(T)
     hiss=band(rng.normal(size=n),1800,7000)*env(n,.05,.3,.35,.4)
-    grind=np.tanh(3*saw(phase(55+3*np.sin(2*np.pi*.7*T))))*.35; grind=low(grind,900)*env(n,.2,.1,1,.3)
+    grind=np.tanh(3*saw(phase(55+3*np.sin(2*np.pi*.7*T))))*.18; grind=low(grind,900)*env(n,.2,.1,1,.3)
     def clunk(at,g):
         y=np.zeros(n); k=int(at*R); m=int(.35*R); tt=np.arange(m)/R
         m=min(m,n-k); tt=tt[:m]; y[k:k+m]=g*(np.sin(2*np.pi*70*tt)*np.exp(-tt*18)+.5*band(rng.normal(size=m),200,2500)*np.exp(-tt*40)); return y
@@ -81,7 +83,7 @@ for k,f in(('klaxon',klaxon),('doors',doors),('charge',charge),('dump',dump),('m
 # a preview of a whole launch, for listening outside the game
 L=int(R*12); mix=np.zeros(L)
 def put(x,at,g=1): k=int(at*R); m=min(len(x),L-k); mix[k:k+m]+=g*x[:m]
-for i in range(4): put(made['klaxon'],i*1.0,.55)
+for i in range(4): put(made['klaxon'],i*1.0,.75)
 put(made['doors'],0,.6); put(made['charge'],.1,.5); put(made['dump'],3.3,1.0)
 m=made['motor']; seg=np.tile(m,6); speed=np.clip((np.arange(int(R*6.5))/R)/6.5,0,1); pitch=.5+1.5*speed
 pos=np.cumsum(pitch); src=np.interp(pos%len(seg),np.arange(len(seg)),seg); vol=np.minimum(1,np.arange(len(src))/(R*.3))*(.5+.5*speed)
