@@ -215,7 +215,7 @@ namespace Megastructures
                     s.dir = dir; s.speed = Speed; s.accel = a;
                     Phys.Drain(Driver, need);
                     M.MaxStat("maxThrow", t);
-                    if (!b.isHomeWorld) M.MaxStat("maxThrowAway", t);
+                    if (!b.isHomeWorld) { M.MaxStat("maxThrowAway", t); if (t >= 10) MegaScenario.Count("heavyThrowsAway"); }
                 });
         }
 
@@ -248,7 +248,7 @@ namespace Megastructures
                         Vector3d p = b.GetWorldSurfacePosition(s.lat, s.lon, sync - b.Radius);
                         Phys.Teleport(w, p, b.getRFrmVel(p));
                     }
-                    M.structures.Add(s);
+                    M.structures.Add(s); MegaScenario.Count("elevatorsBuilt");
                     Say(b.bodyName + " has a space elevator!");
                 });
         }
@@ -269,14 +269,14 @@ namespace Megastructures
                 MegaMath.Apsides(mu, r, w * r, 0, out pe, out ap);
                 Line("You will be in a " + Phys.Km(pe - b.Radius) + " by " + (double.IsInfinity(ap) || ap > b.sphereOfInfluence ? "escape" : Phys.Km(ap - b.Radius)) + " orbit.");
                 if (GUILayout.Button("Ride up"))
-                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.ReleaseFromElevator(v, e, r); M.AddStat("elevatorUp", t); Say("Doors closing. Going up."); });
+                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.ReleaseFromElevator(v, e, r); M.AddStat("elevatorUp", t); MegaScenario.Count("elevatorRidesUp"); Say("Doors closing. Going up."); });
             }
             else if (Phys.AtElevatorTop(v, e))
             {
                 Head("Space elevator: going down");
                 bellyDown = GUILayout.Toggle(bellyDown, "Plane or rover: land belly down");
                 if (GUILayout.Button("Ride down"))
-                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.LowerTo(v, e.lat, e.lon + 200 / b.Radius * 180 / Math.PI, bellyDown); M.AddStat("elevatorDown", t); });
+                    Do("Ride", () => { double t = v.GetTotalMass(); Phys.LowerTo(v, e.lat, e.lon + 200 / b.Radius * 180 / Math.PI, bellyDown); M.AddStat("elevatorDown", t); MegaScenario.Count("elevatorRidesDown"); });
             }
         }
 
@@ -296,6 +296,7 @@ namespace Megastructures
                 {
                     if (ring == null) M.structures.Add(ring = new Structure { kind = Structure.Ring, body = b.bodyName, radius = v.orbit.semiMajorAxis });
                     ring.segments.Add(part);
+                    if (ring.Complete && ring.segments.Count == Structure.SegmentsNeeded) MegaScenario.Count("ringsBuilt");
                     Say(ring.Complete ? b.bodyName + " has an orbital ring!" : "Segment " + ring.segments.Count + " of " + Structure.SegmentsNeeded + " welded");
                 });
         }
@@ -307,7 +308,7 @@ namespace Megastructures
                 Head("Orbital ring: lift");
                 if (Math.Abs(v.latitude) > Phys.RingMaxLat) { Line("Get within " + Phys.RingMaxLat + "° of the equator to reach a ring tether (now " + Math.Abs(v.latitude).ToString("F1") + "°)."); return; }
                 if (GUILayout.Button("Ride up to the ring"))
-                    Do("Lift", () => { double t = v.GetTotalMass(); Phys.ToRingOrbit(v, ring); M.AddStat("ringLift", t); Say("Welcome to the ring."); });
+                    Do("Lift", () => { double t = v.GetTotalMass(); Phys.ToRingOrbit(v, ring); M.AddStat("ringLift", t); MegaScenario.Count("ringLifts"); Say("Welcome to the ring."); });
                 return;
             }
             if (!Phys.AtRing(v, ring)) return;
@@ -318,7 +319,7 @@ namespace Megastructures
             MegaMath.Apsides(mu, r, s, 0, out pe, out ap);
             Line(ex >= 0 ? "Escapes with " + ex.ToString("N0") + " m/s to spare." : "Apoapsis: " + (ap > b.sphereOfInfluence ? "escape" : Phys.Km(ap - b.Radius)));
             if (GUILayout.Button("Sling"))
-                Do("Sling", () => { Phys.Sling(v, slingDv); M.MaxStat("ringSling", slingDv); Say("Released at +" + slingDv.ToString("N0") + " m/s"); });
+                Do("Sling", () => { Phys.Sling(v, slingDv); M.MaxStat("ringSling", slingDv); if (slingDv >= 500) MegaScenario.Count("ringSlings500"); Say("Released at +" + slingDv.ToString("N0") + " m/s"); });
 
             Head("Orbital ring: drop");
             dropLon = Slide("Longitude: " + dropLon.ToString("F1") + "° (ground at " + Phys.Terrain(b, 0, dropLon).ToString("N0") + " m)", dropLon, -180, 180, 0.1);

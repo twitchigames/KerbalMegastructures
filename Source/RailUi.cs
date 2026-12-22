@@ -28,7 +28,7 @@ namespace Megastructures
             }
             if (!Survey.CanHost(b) && M.sites.Count > 0) return;
             if (M.sites.Count > 0 && GUILayout.Button(surveying ? "Hide the survey" : "Survey for another station")) { surveying = !surveying; if (M.Desk != null) M.Desk.ShowSurvey = surveying; }
-            if (M.sites.Count == 0 || surveying) SurveyPanel(v, b);
+            if (M.SurveyOpen || surveying) SurveyPanel(v, b);
         }
 
         bool surveying;
@@ -108,7 +108,7 @@ namespace Megastructures
             {
                 Graph(s);
                 Line("Fly along the line with the scanner on, within " + Phys.Km(Cfg.ScanSwath) + " either side and below " + Phys.Km(Cfg.ScanCeiling) + ". Several passes are fine. It starts at " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "° and runs " + (s.Path.Length / 1000).ToString("F0") + " km on heading " + s.heading.ToString("F0") + "°.");
-                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; MegaScenario.Count("linesMapped"); Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
             }
             else
             {
@@ -134,7 +134,8 @@ namespace Megastructures
             RailSite near = Survey.Neighbour(s);
             if (near != null) { Say("Too close to " + near.name + ". Stations need 5 km between them."); return; }
             RailSite fine = Survey.Refine(s);
-            fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); graphed = null; looking = null;
+            fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); MegaScenario.Count("sitesChosen");
+            M.candidates.RemoveAll(c => Survey.Neighbour(c) != null);      // nothing else left in that crater graphed = null; looking = null;
             surveying = false; if (M.Desk != null) M.Desk.ShowSurvey = false;      // job done: take the survey markers down
             Say(s.name + " it is! Survey markers cleared, station site marked.");
         }
@@ -191,7 +192,7 @@ namespace Megastructures
             Line(s.crewed ? "<color=#8fe08f>Done</color>  Crew" : "Crew of " + Cfg.Crew + " needed");
             if (MegaScenario.Shortcuts)
             {
-                if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; Say("Station complete. That was quick."); });
+                if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; MegaScenario.Count("stationsOpened"); Say("Station complete. That was quick."); });
             }
             if (!here) return;
             double t = Phys.PartsAboard(v);
@@ -206,7 +207,7 @@ namespace Megastructures
                 if (!MegaScenario.Career)
                 {
                     if (v.GetCrewCount() < Cfg.Crew) Line("Land a ship with at least " + Cfg.Crew + " Kerbals aboard to commission the station.");
-                    else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; Say("The station is open for launches!"); });
+                    else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; MegaScenario.Count("stationsOpened"); Say("The station is open for launches!"); });
                     return;
                 }
                 Workers.Tidy();
@@ -220,7 +221,7 @@ namespace Megastructures
                     Do("Commissioning", () =>
                     {
                         List<string> moved = Workers.MoveIn(v, Cfg.Crew);
-                        s.crewed = true; s.staff.AddRange(moved);
+                        s.crewed = true; s.staff.AddRange(moved); MegaScenario.Count("stationsOpened");
                         Say(string.Join(" and ", moved.ToArray()) + " have moved in. The station is open for launches!");
                     });
             }

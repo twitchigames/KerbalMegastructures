@@ -38,7 +38,7 @@ namespace Megastructures
                 Work();
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + 0.5f;
-                if (MegaScenario.Career && M.stage == 0 && M.sites.Count == 0 && M.candidates.Count == 0 && !Searching && !CameUpEmpty && M.Working(0)) Begin(Survey.Target);
+                if (MegaScenario.Career && M.stage == 0 && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(0)) Begin(Survey.Target);
                 Passes();
                 Waypoints();
             }
@@ -98,7 +98,7 @@ namespace Megastructures
             if (waypointsBroken) return;
             bool place = HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
             List<RailSite> want = new List<RailSite>();
-            if (place) { want.AddRange(M.sites); if (ShowSurvey || M.sites.Count == 0) want.AddRange(M.candidates); }
+            if (place) { want.AddRange(M.sites); if (M.SurveyOpen) want.AddRange(M.candidates); }
             string key = "";
             foreach (RailSite s in want) key += Label(s) + ";";
             if (key == shown) return;

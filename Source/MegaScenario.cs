@@ -50,6 +50,11 @@ namespace Megastructures
         public double Stat(string key) { double d; return stats.TryGetValue(key, out d) ? d : 0; }
         public void AddStat(string key, double v) { stats[key] = Stat(key) + v; }
         public void MaxStat(string key, double v) { stats[key] = Math.Max(Stat(key), v); }
+        /// <summary>Records that something happened, for contract goals.</summary>
+        public static void Count(string key, double amount = 1) { if (Instance != null) Instance.AddStat(key, amount); }
+        static readonly string[] Keys = { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots",
+            "linesMapped", "sitesChosen", "coresBuilt", "powerBuilt", "railsBuilt", "stationsOpened", "heavyThrowsAway",
+            "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
@@ -81,7 +86,7 @@ namespace Megastructures
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
             if (st != null)
-                foreach (string key in new[] { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots" })
+                foreach (string key in Keys)
                     if (st.HasValue(key)) stats[key] = Structure.Num(st, key);
             foreach (string kind in new[] { Structure.Elevator, Structure.Ring })
                 foreach (ConfigNode n in node.GetNodes(kind))
@@ -113,6 +118,7 @@ namespace Megastructures
                     c.Unregister(); cs.Contracts.Remove(c);
                 }
             stage = step; staffed = step > 2; lent = false;
+            if (step == 0) candidates.Clear();      // a fresh survey, which will not offer craters that already have a station
             nextCheck = 0; started = Time.realtimeSinceStartup - 10;
             if (cs != null) GameEvents.Contract.onContractsListChanged.Fire();
             Debug.Log("[Megastructures] Contract progress set to step " + (step + 1));
@@ -239,6 +245,9 @@ namespace Megastructures
         }
 
         /// <summary>Is this step's contract on the go? Outside career everything is.</summary>
+        /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
+        public bool SurveyOpen { get { return sites.Count == 0 || desk != null && desk.ShowSurvey || Career && stage == 0 && Working(0); } }
+
         public bool Working(int step)
         {
             if (!Career || stage > step) return true;

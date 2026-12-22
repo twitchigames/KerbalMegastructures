@@ -137,21 +137,31 @@ namespace Megastructures
         }
     }
 
+    /// <summary>
+    /// One goal. Goals that count things only count what happens after the contract was offered, so a reset,
+    /// or a second station, never finishes a contract by itself.
+    /// </summary>
     public class MegaGoal : ContractParameter
     {
         string goal = "";
+        double start = -1;      // the counter when the contract was made; -1 for contracts from before 0.2.17
         float next;
         public MegaGoal() { }
-        public MegaGoal(string goal) { this.goal = goal; }
+        public MegaGoal(string goal)
+        {
+            this.goal = goal;
+            string key; double need;
+            if (Goals.Counts(goal, out key, out need) && MegaScenario.Instance != null) start = MegaScenario.Instance.Stat(key);
+        }
         protected override string GetHashString() { return "MegaGoal_" + goal; }
         protected override string GetTitle() { return Goals.Title(goal); }
-        protected override void OnSave(ConfigNode node) { node.AddValue("goal", goal); }
-        protected override void OnLoad(ConfigNode node) { goal = node.GetValue("goal") ?? ""; }
+        protected override void OnSave(ConfigNode node) { node.AddValue("goal", goal); node.AddValue("start", start.ToString("R", System.Globalization.CultureInfo.InvariantCulture)); }
+        protected override void OnLoad(ConfigNode node) { goal = node.GetValue("goal") ?? ""; start = node.HasValue("start") ? Structure.Num(node, "start") : -1; }
         protected override void OnUpdate()
         {
             if (State.ToString() != "Incomplete" || UnityEngine.Time.realtimeSinceStartup < next) return;
             next = UnityEngine.Time.realtimeSinceStartup + 0.5f;
-            if (Goals.Met(goal)) SetComplete();
+            if (Goals.Met(goal, start)) SetComplete();
         }
     }
 
@@ -182,10 +192,56 @@ namespace Megastructures
             return g;
         }
 
-        public static bool Met(string g)
+        /// <summary>Goals met by counting events, and the counter for each. Counters only ever go up.</summary>
+        public static bool Counts(string g, out string key, out double need)
+        {
+            need = 1;
+            switch (g)
+            {
+                case "survey3": key = "linesMapped"; need = 3; return true;
+                case "sitechosen": key = "sitesChosen"; return true;
+                case "core": key = "coresBuilt"; return true;
+                case "power": key = "powerBuilt"; return true;
+                case "track": key = "railsBuilt"; return true;
+                case "crewed": key = "stationsOpened"; return true;
+                case "railshot": key = "railShots"; return true;
+                case "throwoff10": key = "heavyThrowsAway"; return true;
+                case "elevbuilt": key = "elevatorsBuilt"; return true;
+                case "elevup": key = "elevatorRidesUp"; return true;
+                case "elevdown": key = "elevatorRidesDown"; return true;
+                case "elevtons100": key = "elevatorUp"; need = 100; return true;
+                case "ringbuilt": key = "ringsBuilt"; return true;
+                case "ringlift": key = "ringLifts"; return true;
+                case "ringsling": key = "ringSlings500"; return true;
+            }
+            key = null; return false;
+        }
+
+        public static bool Met(string g, double start)
         {
             MegaScenario m = MegaScenario.Instance;
             if (m == null) return false;
+            string key; double need;
+            if (Counts(g, out key, out need))
+            {
+                if (start >= 0) return m.Stat(key) - start >= need - 1e-9;
+                return Old(m, g);
+            }
+            if (!HighLogic.LoadedSceneIsFlight) return false;
+            Vessel v = FlightGlobals.ActiveVessel;
+            if (v == null || !v.loaded || v.isEVA) return false;
+            CelestialBody b = v.mainBody;
+            switch (g)
+            {
+                case "stationary10": return b.isHomeWorld && Phys.IsStationary(v) && v.GetTotalMass() >= 10;
+                case "ringorbit30": return v.GetTotalMass() >= 30 && Phys.RingOrbitProblem(v, null) == null;
+            }
+            return false;
+        }
+
+        /// <summary>How goals were judged before 0.2.17, for contracts already accepted in older saves.</summary>
+        static bool Old(MegaScenario m, string g)
+        {
             switch (g)
             {
                 case "survey3": return m.sites.Count > 0 || m.candidates.FindAll(c => c.scanned).Count >= 3;
@@ -203,15 +259,6 @@ namespace Megastructures
                 case "ringbuilt": return m.structures.Exists(s => s.kind == Structure.Ring && s.Complete);
                 case "ringlift": return m.Stat("ringLift") > 0;
                 case "ringsling": return m.Stat("ringSling") >= 500;
-            }
-            if (!HighLogic.LoadedSceneIsFlight) return false;
-            Vessel v = FlightGlobals.ActiveVessel;
-            if (v == null || !v.loaded || v.isEVA) return false;
-            CelestialBody b = v.mainBody;
-            switch (g)
-            {
-                case "stationary10": return b.isHomeWorld && Phys.IsStationary(v) && v.GetTotalMass() >= 10;
-                case "ringorbit30": return v.GetTotalMass() >= 30 && Phys.RingOrbitProblem(v, null) == null;
             }
             return false;
         }

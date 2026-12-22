@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.17 - 2026-12-22
+- Contract goals only count what you do after the contract is offered. A reset, or a station you already had, no longer completes a contract on the spot. Contracts already accepted in older saves keep the old rules.
+- The map search skips craters that already have a station, and anywhere within 5 km of one. Choosing a site removes any other surveyed spots in the same crater.
+- Survey markers and the survey panel show during the survey contract even if you already have stations.
+
 ## 0.2.16 - 2026-12-21
 - Fixed: a delivery contract from before 0.2.14 that completed in flight could skip progress ahead, usually to the space elevator.
 - Test mode: the window at the Space Center can set contract progress to any step. Stations and surveys are kept.

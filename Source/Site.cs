@@ -64,7 +64,7 @@ namespace Megastructures
                 double la, lo; ShotMath.Walk(lat, lon, heading, len * (i + 0.5) / Strips / Body.Radius, out la, out lo);
                 if (Phys.GroundDistance(Body, fromLat, fromLon, la, lo) <= reach) { swept[i] = true; fresh++; }
             }
-            if (Swept == Strips) scanned = true;
+            if (Swept == Strips) { scanned = true; MegaScenario.Count("linesMapped"); }
             return fresh;
         }
 
@@ -116,9 +116,13 @@ namespace Megastructures
         public double Deliver(double tonnes)
         {
             double start = tonnes;
+            bool c = CoreDone, p = PowerDone, t = TrackDone;
             Fill(ref core, Cfg.CoreTonnes, ref tonnes);
             Fill(ref power, Cfg.PowerTonnes, ref tonnes);
             Fill(ref track, Cfg.RailTonnes, ref tonnes);
+            if (!c && CoreDone) MegaScenario.Count("coresBuilt");
+            if (!p && PowerDone) MegaScenario.Count("powerBuilt");
+            if (!t && TrackDone) MegaScenario.Count("railsBuilt");
             return start - tonnes;
         }
         /// <summary>One line on what the station is waiting for.</summary>
@@ -185,10 +189,10 @@ namespace Megastructures
         /// <summary>Rails need solid ground, no air to burn up in, and a world big enough to lay several kilometres of track on.</summary>
         public static bool CanHost(CelestialBody b) { return b != null && b.pqsController != null && !b.atmosphere && b.Radius >= 50000; }
 
-        /// <summary>A station already standing too close to this place, or null.</summary>
+        /// <summary>A station already there: within 5 km, or in the same named crater.</summary>
         public static RailSite Neighbour(RailSite s)
         {
-            return MegaScenario.Instance.sites.Find(x => x.body == s.body && Phys.GroundDistance(s.Body, x.lat, x.lon, s.lat, s.lon) < 5000);
+            return MegaScenario.Instance.sites.Find(x => x.body == s.body && (x.name == s.name || Phys.GroundDistance(s.Body, x.lat, x.lon, s.lat, s.lon) < 5000));
         }
 
         static double Height(CelestialBody b, double lat, double lon) { return Phys.Terrain(b, lat, lon); }
@@ -283,6 +287,7 @@ namespace Megastructures
                 for (int i = 0; i < c.Value.Count; i += skip)
                 {
                     RailSite s = Try(b, c.Key, c.Value[i][0], c.Value[i][1], 90, ScanStep);
+                    if (s != null && Neighbour(s) != null) { s = null; i = c.Value.Count; }      // this crater already has a station
                     if (s != null && (best == null || s.score > best.score)) best = s;
                     yield return (done + i / (double)c.Value.Count) / craters.Count;
                 }
