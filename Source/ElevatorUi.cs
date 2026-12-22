@@ -128,8 +128,9 @@ namespace Megastructures
                 Row("Cable", e.deployed ? "Anchored" : e.Deploying ? "Coming down, " + (e.Lowered(Planetarium.GetUniversalTime()) * 100).ToString("F0") + "%" : "Not yet", e.deployed ? Leaf : Text);
                 Row("Climber operators", e.crewed ? "Moved in" : Cfg.Crew + " needed", e.crewed ? Leaf : Text);
                 Divider();
-                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build it all now"))
-                    Do("Building", () => { e.Deliver(1000); Hang(e); e.deployed = true; e.crewed = true; MegaScenario.Count("elevatorsBuilt"); MegaScenario.Count("elevatorsOpened"); Say("Elevator complete. That was quick."); });
+                // Builds the base only. The cable still has to come down from a counterweight in the slot, and the crew still have to move in.
+                if (MegaScenario.Shortcuts && !e.PartsDone && GUILayout.Button("Shortcut: deliver all the base parts now"))
+                    Do("Building", () => { e.Deliver(1000); Say("Base built. Next: a counterweight with its cable wound on, in the slot overhead."); });
                 if (!here) return;
                 double t = Phys.PartsAboard(v);
                 if (!e.PartsDone)

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.17 - 2026-12-22
+- Fixed: the elevator base's "Shortcut: build it all now" also lowered the cable and moved the crew in, which opened the elevator without any counterweight. It is now "Shortcut: deliver all the base parts now" and only builds the base. The cable still has to come down from a counterweight in the slot with its cable wound on, and the crew still have to move in. The counterweight's own shortcuts (put me in the slot, wind the cable on) are unchanged.
+
 ## 0.3.16 - 2026-12-22
 - **The western annex is chosen by following the land.** The search walks west from the Space Center until it reaches the sea; rivers and lakes don't stop it. It finds the highest ridge on the way (the mountains), then picks the flattest spot just past it, as close behind the ridge as the ground allows, on the Space Center's own land. It no longer ends up hundreds of kilometres away across the water.
 - **Bases on Kerbin now need to be at least 50 km from the Space Center**, down from 150 km, so the annex can sit just over the mountains. This is the elevatorBaseMinKmFromSpaceCenter setting.

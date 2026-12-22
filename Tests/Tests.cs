@@ -238,6 +238,8 @@ static class T {
     Planetarium.UT=0; double cpe=Phys.LowestSafe(K)+25000, csp=Forecast.SpeedForHome(st0,cpe,Cfg.MaxSpeed); var cf=Forecast.Make(st0,csp); Console.WriteLine("     catch-orbit shot: "+csp.ToString("F0")+" m/s gives Kerbin "+Phys.Km(cf.homePe-K.Radius)+" by "+Phys.Km(cf.homeAp-K.Radius));
     Is("  aimed into a Kerbin orbit above the air, to be caught",csp>0&&cf.escapes&&cf.homePe>Phys.LowestSafe(K)&&cf.homePe<cpe+5000&&cf.homeAp<K.sphereOfInfluence);
     casks=new List<Part>(cc.parts); Is("  the base does not want cable: it goes on the counterweight",MegaCanister.Dock(cc)==null); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
+  { var sb=new ElevatorBase{name="Shortcut test",body="Kerbin",lat=0,lon=60}; m.bases.Add(sb); var sv2=Ship(K,0,60.003,5,null); FlightGlobals.A=sv2; bool was=Cfg.Test; Cfg.Test=true; press("Shortcut: deliver all the base parts now"); Cfg.Test=was;
+    Is("the build shortcut builds the base and nothing else",sb.PartsDone&&!sb.deployed&&!sb.Deploying&&!sb.crewed&&!sb.Open); m.bases.Remove(sb); FlightGlobals.V.Remove(sv2); FlightGlobals.A=tr; }
   tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);
   GameDatabase.Count.Clear(); Call(es,"LateUpdate"); Func<string,int> ec=q=>{int z;return GameDatabase.Count.TryGetValue("Megastructures/Station/"+q,out z)?z:0;};
   Is("anchor, garage, two roof leaves, power, climber drawn",ec("elev_anchor")==1&&ec("elev_garage")==1&&ec("elev_roof")==2&&ec("station_power")==1&&ec("climber")==1&&ec("station_crew")==0);
