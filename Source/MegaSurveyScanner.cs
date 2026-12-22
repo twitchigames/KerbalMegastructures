@@ -32,6 +32,14 @@ namespace Megastructures
         [KSPEvent]
         public void ToggleScan() { on = !on; status = on ? "Starting" : "Off"; Label(); }
 
+        // For action groups, so the scanner can go on a key with the solar panels.
+        [KSPAction("Survey scanner: toggle")]
+        public void ToggleAction(KSPActionParam p) { ToggleScan(); }
+        [KSPAction("Survey scanner: switch on")]
+        public void OnAction(KSPActionParam p) { if (!on) ToggleScan(); }
+        [KSPAction("Survey scanner: switch off")]
+        public void OffAction(KSPActionParam p) { if (on) ToggleScan(); }
+
         // Button settings are applied by name, not in the attribute, so they do not depend on how KSP declares them.
         void Label()
         {

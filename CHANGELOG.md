@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8 - 2026-12-22
+- The survey scanner can go in action groups: toggle, switch on and switch off.
+- Station parts canisters have an "Unload station parts" action too. It only does anything when you are landed at a station or elevator base that needs parts.
+
 ## 0.3.7 - 2026-12-22
 - The flag now has no lettering: just the emblem, centred and larger. The agency logo in Mission Control keeps its name.
 

@@ -55,6 +55,9 @@ namespace Megastructures
             catch (Exception e) { Debug.LogException(e); }
         }
 
+        [KSPAction("Unload station parts")]
+        public void UnloadAction(KSPActionParam p) { UnloadParts(); }
+
         public override void OnStart(StartState state) { Show(""); }
 
         void Show(string label)
