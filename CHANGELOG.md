@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.6 - 2026-12-22
+- The Kerbal Megastructures logo is now also a flag, at 512 by 320. Pick it in the flag selector, for the whole game or for a single ship.
+
 ## 0.3.5 - 2026-12-22
 - The mapping beam on the map is now a fixed, flat triangle: its top at the ship, and its bottom corners on the ground at the north and south edges of the strip being mapped. It is attached to the planet's map model, so it no longer turns to face the camera or lags behind when you move the view.
 

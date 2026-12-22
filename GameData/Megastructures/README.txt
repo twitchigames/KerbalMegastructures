@@ -1,4 +1,4 @@
-KERBAL MEGASTRUCTURES  0.3.5
+KERBAL MEGASTRUCTURES  0.3.6
 For Kerbal Space Program 1.12  (made and tested on 1.12.5)
 https://github.com/twitchigames/KerbalMegastructures
 
@@ -51,6 +51,7 @@ Parts/                    seven parts: scanner, canisters, mass driver,
 Station/                  launch station buildings, rail and sled
 Agencies/                 the Kerbal Megastructures agency and logo
 Sounds/                   klaxon, doors, rail launch and elevator climber sounds
+Flags/                    the Kerbal Megastructures flag
 Icons/                    toolbar button
 Settings.cfg              settings you can change
 Resources.cfg             the Station Parts resource

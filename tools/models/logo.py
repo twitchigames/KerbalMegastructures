@@ -36,3 +36,6 @@ def draw(W,H,small):
     return s
 os.makedirs(OUT,exist_ok=True)
 draw(256,160,False).write_to_png(OUT+'megastructures.truecolor'); draw(64,40,True).write_to_png(OUT+'megastructures_scaled.truecolor')
+# The same logo as a flag. KSP finds any picture in a Flags folder; 512x320 keeps it sharp on flagpoles and decals.
+FLAGS=ROOT+'/GameData/Megastructures/Flags/'; os.makedirs(FLAGS,exist_ok=True)
+draw(512,320,False).write_to_png(FLAGS+'megastructures.png')
