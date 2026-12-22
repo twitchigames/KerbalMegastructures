@@ -48,6 +48,8 @@ static class T {
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
   mt.returnFromOrbit.Done=true; wait(); Is("survey offered",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("survey"));
   { var af=typeof(Contract).GetField("agent",BindingFlags.NonPublic|BindingFlags.Instance); var al=Contracts.Agents.AgentList.Instance; Is("contract carries our agency",ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); af.SetValue(cs.Contracts[0],new Contracts.Agents.Agent()); wait(); Is("older contract rebranded",ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); }
+  { var af=typeof(Contract).GetField("agent",BindingFlags.NonPublic|BindingFlags.Instance); var al=Contracts.Agents.AgentList.Instance; var rescue=new Contract(); af.SetValue(rescue,al.Ours); cs.Contracts.Add(rescue); t+=10; UnityEngine.Time.Now=t; Call(m,"Update");
+    Is("a stock contract with our agency is handed back",ReferenceEquals(af.GetValue(rescue),al.Stock)&&ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); cs.Contracts.Remove(rescue); }
   wait(); Is("only one at a time",cs.Contracts.Count==1); Call(desk,"Update"); Is("no search until accepted",!desk.Searching);
   Is("no scanner before accepting",!ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)&&ResearchAndDevelopment.Exp.Count==1); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("search starts",desk.Searching);
   var sw=System.Diagnostics.Stopwatch.StartNew(); int fr=0; while(desk.Searching&&fr<200000){ Call(desk,"Work2"); fr++; } Console.WriteLine("     search took "+sw.ElapsedMilliseconds+" ms");

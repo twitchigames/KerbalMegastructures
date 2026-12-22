@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.19 - 2026-12-22
+- Stock contracts that still end up with the Kerbal Megastructures agency, such as rescues, are handed to a stock agency within a few seconds.
+
 ## 0.2.18 - 2026-12-22
 - If the map search finds fewer than four sites, for example because craters already have stations, it rerolls with looser limits: shorter rails, gentler climbs and taller supports, first in the remaining craters and then on open ground near the equator. These spots score lower.
 

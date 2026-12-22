@@ -20,6 +20,7 @@ namespace Megastructures
         public readonly List<string> workers = new List<string>();      // hired, not yet moved in
         public int stage;                // contract steps finished
         float started, nextCheck;
+        float agencyCheck; bool agencyBroken;
         bool granted, lent, staffed, recruitsBroken; float recruitCheck; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons;
         public SurveyDesk Desk { get { return desk; } }
@@ -183,6 +184,11 @@ namespace Megastructures
                 try { if (Working(0)) { Grant(Phys.ScannerPart, stage == 0); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
+            if (Career && !agencyBroken && Time.realtimeSinceStartup > agencyCheck && Time.realtimeSinceStartup > started + 4)
+            {
+                agencyCheck = Time.realtimeSinceStartup + 3;
+                try { ReturnStockContracts(); } catch (Exception e) { agencyBroken = true; Debug.LogException(e); }
+            }
             if (!recruitsBroken && Time.realtimeSinceStartup > recruitCheck)
             {
                 recruitCheck = Time.realtimeSinceStartup + 5;
@@ -245,6 +251,36 @@ namespace Megastructures
         }
 
         /// <summary>Is this step's contract on the go? Outside career everything is.</summary>
+        static readonly System.Random pick = new System.Random();
+
+        /// <summary>
+        /// Backs up the agency's NoRandomContractMentality: any contract that is not ours but carries our agency
+        /// is given to a stock agency instead. Stock contracts read their agency fresh, so nothing else changes.
+        /// </summary>
+        void ReturnStockContracts()
+        {
+            ContractSystem cs = ContractSystem.Instance; Contracts.Agents.AgentList al = Contracts.Agents.AgentList.Instance;
+            if (cs == null || al == null) return;
+            Contracts.Agents.Agent ours = al.GetAgent(MegaContract.Agency);
+            if (ours == null) return;
+            bool changed = false;
+            foreach (Contract c in cs.Contracts)
+            {
+                if (c is MegaContract || Late.Get(c, "agent") != (object)ours) continue;
+                Contracts.Agents.Agent other = al.GetSuitableAgentForContract(c);
+                if (other == null || other == ours)
+                {
+                    List<Contracts.Agents.Agent> all = al.Agencies.FindAll(a => a != ours);
+                    if (all.Count == 0) return;
+                    other = all[pick.Next(all.Count)];
+                }
+                Late.Set(c, "agent", other);
+                changed = true;
+                Debug.Log("[Megastructures] Handed a stock contract back to " + other.Name + ": " + c.GetType().Name);
+            }
+            if (changed) GameEvents.Contract.onContractsListChanged.Fire();
+        }
+
         /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
         public bool SurveyOpen { get { return sites.Count == 0 || desk != null && desk.ShowSurvey || Career && stage == 0 && Working(0); } }
 
