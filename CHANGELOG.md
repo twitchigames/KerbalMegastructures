@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.27 - 2026-12-22
+- Removed the capacitor charging whine: the banks are already charged, so the launch is now klaxon and doors, then the dump.
+
 ## 0.2.26 - 2026-12-22
 - New capacitor dump: a lightning crack, a sub-bass slam, a flickering high-voltage arc buzz, the rail ringing like struck steel and a long rumble, in place of the zappy sweep.
 

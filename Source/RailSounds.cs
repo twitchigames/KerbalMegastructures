@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Megastructures
 {
     /// <summary>
-    /// The launch sequence's sounds: klaxon, doors and capacitors charging while the hall opens, then the banks dumping,
+    /// The launch sequence's sounds: klaxon and doors while the hall opens, then the banks dumping,
     /// the linear motor howling up in pitch with speed, and a clank at the rim. Each sound has its own object, never the
     /// ship's own, because KSP reuses whatever AudioSource it finds on a vessel for its launch sounds.
     /// </summary>
@@ -12,7 +12,7 @@ namespace Megastructures
     {
         const string Path = "Megastructures/Sounds/";
         GameObject hallSpot, shipSpot;
-        AudioSource klaxon, doors, charge, dump, motor, release;
+        AudioSource klaxon, doors, dump, motor, release;
         bool armed, fired, broken, paused;
         double topSpeed = 1; float fade;
 
@@ -39,7 +39,7 @@ namespace Megastructures
         {
             hallSpot = new GameObject("MegaHallSounds"); hallSpot.transform.SetParent(hall); hallSpot.transform.localPosition = new Vector3(0, 9, 40);
             shipSpot = new GameObject("MegaRailSounds");
-            klaxon = Make(hallSpot, "klaxon", true, 40); doors = Make(hallSpot, "doors", false, 30); charge = Make(hallSpot, "charge", false, 30);
+            klaxon = Make(hallSpot, "klaxon", true, 40); doors = Make(hallSpot, "doors", false, 30);
             dump = Make(shipSpot, "dump", false, 30); motor = Make(shipSpot, "motor", true, 40); release = Make(shipSpot, "release", false, 40);
         }
 
@@ -59,7 +59,7 @@ namespace Megastructures
             if (pause != paused)
             {
                 paused = pause;
-                foreach (AudioSource s in new[] { klaxon, doors, charge, dump, motor, release }) { if (pause) s.Pause(); else s.UnPause(); }
+                foreach (AudioSource s in new[] { klaxon, doors, dump, motor, release }) { if (pause) s.Pause(); else s.UnPause(); }
             }
             if (pause) return;
 
@@ -67,7 +67,7 @@ namespace Megastructures
             if (nowArmed && !armed)
             {
                 topSpeed = Math.Max(1, ride.speed);
-                klaxon.volume = 0.7f * v; klaxon.Play(); doors.volume = 0.6f * v; doors.Play(); charge.volume = 0.55f * v; charge.Play();
+                klaxon.volume = 0.7f * v; klaxon.Play(); doors.volume = 0.6f * v; doors.Play();
             }
             if (ride != null) shipSpot.transform.position = shipAt;
             if (nowFired && !fired) { dump.volume = v; dump.Play(); fade = 0; motor.volume = 0; motor.pitch = 0.5f; motor.Play(); }
@@ -80,7 +80,7 @@ namespace Megastructures
                 if (klaxon.isPlaying && f > 0.15) klaxon.Stop();
             }
             if (fired && ride == null) { motor.Stop(); release.volume = 0.9f * v; release.Play(); }       // off the end
-            if (armed && ride == null && !fired) { klaxon.Stop(); charge.Stop(); }                          // unloaded instead
+            if (armed && ride == null && !fired) { klaxon.Stop(); doors.Stop(); }                          // unloaded instead
             armed = nowArmed; fired = nowFired;
         }
 

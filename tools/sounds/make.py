@@ -49,12 +49,6 @@ def doors():
         y=np.zeros(n); k=int(at*R); m=int(.35*R); tt=np.arange(m)/R
         m=min(m,n-k); tt=tt[:m]; y[k:k+m]=g*(np.sin(2*np.pi*70*tt)*np.exp(-tt*18)+.5*band(rng.normal(size=m),200,2500)*np.exp(-tt*40)); return y
     return echo(hiss+grind+clunk(0.02,1.2)+clunk(3.0,1.5))
-# ---- charge: capacitor banks charging, a rising whine with harmonics, over the three seconds the doors take ----
-def charge():
-    T=t(3.2); n=len(T); f=180*np.exp(np.log(2400/180)*(T/3.2)**1.6)
-    ph=phase(f); x=np.sin(ph)+.35*np.sin(2*ph)+.15*np.sin(3*ph)+.08*saw(ph*.5)
-    x+=.15*band(rng.normal(size=n),3000,9000)*(T/3.2)**2
-    return x*env(n,.3,.1,1,.03)*(.4+.6*T/3.2)
 # ---- dump: the banks let go, a huge high-voltage discharge into the rail. No pitch sweeps (those sound like a toy).
 #      A lightning-crack transient, a sub-bass slam, a violent mains-frequency arc buzz that flickers out, the steel rail
 #      ringing with inharmonic modes, and a long rumble in a big hall ----
@@ -89,12 +83,12 @@ def release():
     return echo(clank+rush+zap)
 
 made={}
-for k,f in(('klaxon',klaxon),('doors',doors),('charge',charge),('dump',dump),('motor',motor),('release',release)): made[k]=save(k,f())
+for k,f in(('klaxon',klaxon),('doors',doors),('dump',dump),('motor',motor),('release',release)): made[k]=save(k,f())
 # a preview of a whole launch, for listening outside the game
 L=int(R*12); mix=np.zeros(L)
 def put(x,at,g=1): k=int(at*R); m=min(len(x),L-k); mix[k:k+m]+=g*x[:m]
 for i in range(4): put(made['klaxon'],i*1.0,.75)
-put(made['doors'],0,.6); put(made['charge'],.1,.5); put(made['dump'],3.3,1.0)
+put(made['doors'],0,.6); put(made['dump'],3.3,1.0)
 m=made['motor']; seg=np.tile(m,6); speed=np.clip((np.arange(int(R*6.5))/R)/6.5,0,1); pitch=.5+1.5*speed
 pos=np.cumsum(pitch); src=np.interp(pos%len(seg),np.arange(len(seg)),seg); vol=np.minimum(1,np.arange(len(src))/(R*.3))*(.5+.5*speed)
 put(src*vol,3.35,.55); put(made['release'],9.85,.9)
