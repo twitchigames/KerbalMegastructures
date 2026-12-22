@@ -81,6 +81,9 @@ It works only where stationary orbit is inside the world's gravity well, above i
 3. When it closes, any ship within 3° of the equator, at any longitude, can ride up.
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
+## Still to come
+Launch loops, skyhooks, mass catchers and space towers. See [ROADMAP.md](ROADMAP.md).
+
 ## Known limits
 - Ring trips are instant; you do not watch them.
 - Finished structures are permanent. They are drawn, not solid, so ships pass through them.
