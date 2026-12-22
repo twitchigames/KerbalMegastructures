@@ -239,20 +239,27 @@ namespace Megastructures
             return t;
         }
 
-        /// <summary>Keeps time warp at a rate the climber can follow, and drops it just before arriving.</summary>
+        /// <summary>
+        /// Keeps time warp at a rate the climber can follow, and eases it down near the stop: the highest rate that still
+        /// leaves a few real seconds of the ride, so it steps down through the rates instead of dropping to normal early.
+        /// </summary>
         void Warp()
         {
             float rate = Convert.ToSingle(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
             if (rate <= 1.01f) return;
-            double left = Math.Abs(stop - r) / Math.Max(1, Math.Abs(speed)) + Math.Abs(speed) / Cfg.ClimbAccel;
+            double s = Math.Abs(stop - r), v = Math.Max(1, Math.Abs(speed));
+            double left = s < v * v / (2 * Cfg.ClimbAccel) ? 2 * s / v : s / v + v / (2 * Cfg.ClimbAccel);     // braking already, or still to come
+            double allowed = Math.Min(Cfg.MaxWarp, Math.Max(1, left / WarpSeconds));
+            if (rate <= allowed + 0.5) return;
             int now = (int)Late.GetStatic(typeof(TimeWarp), "CurrentRateIndex");
-            if (left < 90) { Late.CallStatic(typeof(TimeWarp), "SetRate", 0, true, false); return; }
-            if (rate <= Cfg.MaxWarp + 0.5) return;
-            float[] rates = Late.Get(Late.GetStatic(typeof(TimeWarp), "fetch"), "warpRates") as float[];
+            bool physics = false;
+            try { physics = Late.GetStatic(typeof(TimeWarp), "WarpMode").ToString() == "LOW"; } catch (MissingMemberException) { }
+            float[] rates = Late.Get(Late.GetStatic(typeof(TimeWarp), "fetch"), physics ? "physicsWarpRates" : "warpRates") as float[];
             int best = 0;
-            if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] <= Cfg.MaxWarp + 0.5) best = i;
+            if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] <= allowed + 0.5) best = i;
             Late.CallStatic(typeof(TimeWarp), "SetRate", best, true, false);
         }
+        const double WarpSeconds = 6;     // real seconds of ride the warp always leaves before the stop
 
         /// <summary>The orbit you would be in if you let go right now.</summary>
         public void IfLetGo(out double pe, out double ap)

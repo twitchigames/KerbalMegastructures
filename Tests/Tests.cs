@@ -268,9 +268,10 @@ static class T {
   { var bo=K.GetWorldSurfacePosition(eb.lat,eb.lon,eb.Floor); var bu=Phys.Norm(Phys.Sub(bo,K.C)); var keep=r.transform.position; r.transform.position=bo+bu*40; Call(es,"LateUpdate");
     var cl=(GameObject)typeof(ElevatorStation).GetField("climber",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(es); Near("  climber drawn under the ship where KSP draws it",Vector3d.Dot(Phys.Sub(cl.transform.position,bo),bu),40+eride.Bottom+.15,.05); r.transform.position=keep; }
   press("GO UP"); Is("roof opens first",eride.phase==ElevatorRide.Phase.Doors);
-  double maxV=0,stepT=0; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
+  double maxV=0,stepT=0; bool eased=false; TimeWarp.CurrentRate=1; AudioSource.Log.Clear(); bool warned=false; int guard=0;
   while(r.GetComponent<ElevatorRide>()!=null&&guard++<100000){ double sdt=eride.phase==ElevatorRide.Phase.Doors?.25:7; Planetarium.UT+=sdt; stepT+=sdt; Call(eride,"FixedUpdate"); if(r.GetComponent<ElevatorRide>()==null) break; maxV=Math.Max(maxV,eride.speed); Call(es,"LateUpdate");
-    if(!warned&&eride.r-K.Radius>500000){ warned=true; TimeWarp.CurrentRate=1000; TimeWarp.CurrentRateIndex=5; Call(eride,"FixedUpdate"); Is("  time warp held to 100x",TimeWarp.Asked==4); TimeWarp.Asked=-1; } }
+    if(!warned&&eride.r-K.Radius>500000){ warned=true; TimeWarp.CurrentRate=1000; TimeWarp.CurrentRateIndex=5; Call(eride,"FixedUpdate"); Is("  time warp held to 100x",TimeWarp.Asked==4); TimeWarp.Asked=-1; }
+    if(warned&&eride.speed>0){ double slft=eride.stop-eride.r; if(slft<80000&&slft>60000&&!eased){ eased=true; int ix=TimeWarp.CurrentRateIndex; Is("  eases down near the stop, not straight to normal: "+TimeWarp.CurrentRate+"x with "+(slft/1000).ToString("F0")+" km to go",TimeWarp.CurrentRate>1&&TimeWarp.CurrentRate<100); } } }
   Call(es,"LateUpdate");
   Console.WriteLine("     climb took "+(stepT/60).ToString("F0")+" min of game time, top speed "+maxV.ToString("F0")+" m/s; sounds: "+string.Join(", ",AudioSource.Log.ToArray()));
   Is("  warp dropped before arriving",TimeWarp.Asked==0);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.21 - 2026-12-22
+- Time warp on the climb now eases down near the stop instead of dropping to normal 90 seconds of game time out. It always allows the highest rate that leaves about six real seconds of ride, so it steps down through 100×, 50×, 10× and 5×, and only reaches normal speed in the last few seconds. This also works with physics warp low down.
+
 ## 0.3.20 - 2026-12-22
 - Fixed: the cable ribbons showed wedge and triangle shapes near the climber. Each ribbon was one 120 km line passing right by the camera, and Unity turned it to face the camera using only its far-off ends. Each ribbon is now made of short pieces, a few metres long next to the camera and growing longer with distance.
 
