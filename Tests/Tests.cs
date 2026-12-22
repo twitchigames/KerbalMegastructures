@@ -63,6 +63,10 @@ static class T {
     { var of=typeof(Ui).GetField("open",BindingFlags.NonPublic|BindingFlags.Instance); Call(ui,"Update"); Is("  window opened for the map the first time",(bool)of.GetValue(ui)); of.SetValue(ui,false);
       var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; Is("  map shown once while mapping",System.Text.RegularExpressions.Regex.Matches(cap.ToString(),"Mapped from orbit").Count==1); }
     tick(); Is("  map goal met",cs.Contracts[0].ps[0].State==ParameterState.Complete);
+    { var full=new WorldMap{body="Full"}; for(int i=0;i<full.cells.Length;i++) full.cells[i]=true; var fn=new ConfigNode(); full.Save(fn); string cells=fn.GetValue("cells");
+      Is("  saved map has no // for KSP to take as a comment",!cells.Contains("/")&&!cells.Contains("="));
+      var back=WorldMap.Load(fn); Is("  and loads back whole",Array.TrueForAll(back.cells,c=>c));
+      var old=new ConfigNode(); old.AddValue("body","Old"); old.AddValue("cells",Convert.ToBase64String(new byte[]{1,2,3,4,5,6,7,8,255,255,255}).Substring(0,13)); var ob=WorldMap.Load(old); Is("  a map cut short by an older version keeps what it can",ob!=null&&ob.cells[0]&&ob.cells[9]); }
     var saveMap=new ConfigNode(); m.OnSave(saveMap); var msv=new MegaScenario(); msv.OnLoad(saveMap); Is("  map saved",msv.maps.ContainsKey("Mun")&&Math.Abs(msv.maps["Mun"].Coverage(-45,45)-Mapping.Coverage(Mun,-45,45))<1e-9); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
     // the rest of the tests want the same sites as before: map everything
     foreach(var w in m.maps.Values) for(int i=0;i<w.cells.Length;i++) w.cells[i]=true; FlightGlobals.V.Remove(mv); Planetarium.UT=0; HighLogic.LoadedSceneIsFlight=wasFlight; HighLogic.LoadedScene=wasScene; }

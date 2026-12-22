@@ -54,15 +54,18 @@ namespace Megastructures
         {
             byte[] bits = new byte[(cells.Length + 7) / 8];
             for (int i = 0; i < cells.Length; i++) if (cells[i]) bits[i / 8] |= (byte)(1 << (i % 8));
-            n.AddValue("body", body); n.AddValue("cells", Convert.ToBase64String(bits));
+            // No '/' allowed: KSP reads "//" in a save file as the start of a comment and drops the rest of the line.
+            n.AddValue("body", body); n.AddValue("cells", Convert.ToBase64String(bits).Replace('/', '_').Replace('+', '-').TrimEnd('='));
         }
 
         public static WorldMap Load(ConfigNode n)
         {
             WorldMap m = new WorldMap { body = n.GetValue("body") ?? "" };
+            string text = (n.GetValue("cells") ?? "").Trim().Replace('_', '/').Replace('-', '+').TrimEnd('=');
+            text = text.Substring(0, text.Length - text.Length % 4);       // maps saved before 0.3.23 were cut short at the first "//": keep what is there
             try
             {
-                byte[] bits = Convert.FromBase64String(n.GetValue("cells") ?? "");
+                byte[] bits = Convert.FromBase64String(text);
                 for (int i = 0; i < m.cells.Length && i / 8 < bits.Length; i++) m.cells[i] = (bits[i / 8] & (1 << (i % 8))) != 0;
             }
             catch (FormatException) { }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.23 - 2026-12-22
+- Fixed: maps made from orbit were lost on scene changes and reloads. A well-mapped stretch was saved as text containing "//", which KSP reads as the start of a comment, so the rest of the line was dropped and the map could not be read back at all. Maps are now saved without slashes. A map cut short by an older version keeps the part before the cut, but you will need to map the rest again.
+
 ## 0.3.22 - 2026-12-22
 - The climber now stays below the speed of sound inside an atmosphere, at 250 m/s (the new climbSpeedInAir setting).
   - Coming down, it brakes on the way so it enters the air at that speed.
