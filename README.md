@@ -6,7 +6,7 @@ For Kerbal Space Program 1.12. Current version: 0.3.35
 
 Mass drivers on the Mun and other airless worlds, then space elevators and orbital rings, all unlocked through career contracts.
 
-**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator (rebuilt in 0.3) and the orbital ring have not, so back up your save first.
+**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator (rebuilt in 0.3) and the orbital ring have not, so back up your save first. Saves are not kept compatible between alpha versions: start a new save after updating.
 
 ## Install
 Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
@@ -86,7 +86,7 @@ It works only where stationary orbit is inside the world's gravity well, above i
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-Launch loops, skyhooks, mass catchers and space towers. See [ROADMAP.md](ROADMAP.md).
+Space towers, skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.

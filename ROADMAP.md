@@ -2,20 +2,29 @@
 
 What Kerbal Megastructures has, and what is still to come. Ideas welcome: open an issue.
 
-## Done
-- **Mass driver**: site surveys, a rail built from deliveries, and launches from airless worlds (0.2.x).
+**Alpha: saves are not kept compatible.** Contract stages get renumbered and data changes shape whenever the design calls for it. Start a new save after updating.
 
-## In progress
-- **Space elevator** (0.3.x): an orbital survey, a base, a counterweight placed in its slot, Munar cable, and the climb. Every step works, but it is rough. It needs a full career playthrough and a lot more polish before it counts as done.
+## Career order
+Each structure needs something the one before it gives you, and the cable scales up as you go.
 
-## Next
-- **Orbital ring**: a ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the stock that the other structures deliver.
+| # | When | Megastructure | Status |
+|---|------|---------------|--------|
+| 1 | After first orbit | **Space tower** | To come |
+| 2 | After landing on the Mun and coming home | **Mun mass driver** | Done (0.2.x) |
+| 3 | After the driver | **Skyhook** | To come |
+| 4 | After the skyhook | **Space elevator** | In progress (0.3.x) |
+| 5 | After the elevator | **Mass catcher** | To come |
+| 6 | Late | **Launch loop** | To come |
+| 7 | Capstone | **Orbital ring** | Prototype |
+| — | Endgame | Megastructures on other worlds | Later |
 
-## Still to come
-1. **Launch loop** (asked for by players). A belt about 2,000 km long, running some 80 km up and held aloft by its own speed. Ships ride a magnetic sled along it. It is like the rail, but in the sky. It needs a world with an atmosphere: Kerbin, or Laythe. Steps: a survey for a long east–west run, deliveries for the two end stations, then spinning up the belt over days of time warp.
-2. **Skyhook / rotovator**. A spinning tether in low orbit. Its tip dips down slower than orbital speed: you meet it, it grabs you, and it flings you into a higher orbit. Every catch costs it height, which you top up with engines or by catching incoming cargo.
-3. **Mass catcher**. A station that catches what a mass driver fires, turning the Mun rail into a supply line to Kerbin orbit. It pairs with the skyhook, because catching cargo puts back the height the skyhook loses.
-4. **Space tower**. A compression tower about 20 km tall, built up from the ground from delivered segments. Launching from its top saves a lot of the climb through the air. It is an early, simpler megastructure that leads into the elevator.
+1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
+2. **Mun mass driver.** Site surveys, a station and rail built from deliveries, and launches off the crater wall. It is where Munar cable comes from.
+3. **Skyhook / rotovator.** A spinning tether a few hundred kilometres long in low Kerbin orbit, made of Munar cable. Its tip dips down slower than orbital speed: you meet it, it grabs you, and it flings you higher. The grab window is generous, so this is not a precision wall. Every catch costs it height. Until the mass catcher exists, it gets that back from its own engines, slowly.
+4. **Space elevator.** The same cable, ten times longer, hanging from stationary orbit: an orbital survey, a base, a counterweight placed in its slot, and the climb. Every step works, but it is rough and needs a full career playthrough and polish.
+5. **Mass catcher.** A station that catches what the Mun driver fires, turning the Mun into a supply line to Kerbin orbit. Caught freight also tops up the skyhook's height.
+6. **Launch loop** (asked for by players). A belt about 2,000 km long, running some 80 km up and held aloft by its own speed. Ships ride a magnetic sled along it. It is the rail, but in the sky, and it needs a world with an atmosphere. Steps: a survey for a long east–west run, the two end stations, then spinning up the belt over days of time warp.
+7. **Orbital ring.** A ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the tonnage the elevator and the catcher deliver.
 
 ## Maybe later
 - Elevators on other worlds (Minmus, Duna, Laythe).
