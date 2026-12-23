@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.35 - 2026-12-23
+- **Counterweight posts line up with radial parts.** It now has 12 orange posts, 30° apart and square to the part's axes, where before it had 6 at an odd angle. Radial decouplers and other radial parts placed with angle snap on (C in the editor), in 2, 3, 4, 6 or 12× symmetry, now land on a post.
+
 ## 0.3.34 - 2026-12-23
 - **Fixed: "Shortcut: go there" from orbit sent the ship in red hot.** Above about 750 m/s KSP moves the world past the ship instead of moving the ship, and it remembers that speed. After a teleport from orbit to the ground, the remembered speed was still there when the ship came off rails, so it hit the air at orbital speed. Every teleport now zeroes the remembered speed. This covers the shortcuts, letting go of the elevator and the ride itself.
 - **Backstop for the same problem:** the tether that lowers a teleported ship now takes out any stray speed on its first step, instead of easing it off over many steps. If it ever has to, it says how fast the ship was going.

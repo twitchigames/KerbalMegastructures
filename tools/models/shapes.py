@@ -15,7 +15,8 @@ def anchor():
 def counter():
     b=B(); b.drum(R,R,-2.5,-2.1,'white','grey'); b.side(1.5,1.5,-2.1,1.5,'cable',32); b.drum(R,R,1.5,1.9,'white','grey')
     for z in(-1.3,-.3,.7): b.side(1.62,1.62,z-.07,z+.07,'metal',32); b.disc(1.62,z+.07,'metal',True,32,1.5); b.disc(1.62,z-.07,'metal',False,32,1.5)
-    for a in ring(6,.2): b.box((1.72,0,-.3),(.16,.22,3.6),'orange',a)
+    # 12 posts, 30 degrees apart and square to the part's axes, so radial parts placed with angle snap and 2, 3, 4, 6 or 12x symmetry land on them
+    for a in ring(12): b.box((1.72,0,-.3),(.16,.2,3.6),'orange',a)
     b.drum(1.3,1.1,1.9,2.3,'foil','dark',caps=1); b.torus(1.1,.05,2.3,'glow',24); b.drum(1.0,.95,2.3,2.5,'grey','dark',caps=1)
     return b,[(R,-2.5,1.9),(1.3,1.9,2.5)]
 def segment():
