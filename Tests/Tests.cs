@@ -337,6 +337,9 @@ static class T {
     var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); typeof(Ui).GetMethod("MapPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,new object[]{K,-Phys.ElevatorMaxLat,Phys.ElevatorMaxLat,null}); Console.SetOut(old); GUILayout.Show=false;
     Is("on the Mun, a Kerbin map is not drawn, just where it will show",cap.ToString().Contains("The map of Kerbin shows when you are there")&&!(bool)typeof(Ui).GetField("drewMap",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(ui));
     FlightGlobals.V.Remove(mun); FlightGlobals.A=wasA; }
+  { var tv=Ship(K,0,-80,5,null); tv.Landed=false; tv.altitude=Phys.Terrain(K,0,-80)+300; tv.srf_velocity=new Vector3d(2200,0,0); var tb=tv.gameObject.AddComponent<TetherBrake>(); Call(tb,"FixedUpdate");
+    Is("  a ship put down with orbital speed still on it is caught on the first step, not left to burn: "+tv.srf_velocity.magnitude.ToString("F0")+" m/s left",tv.srf_velocity.magnitude<60);
+    Call(tb,"FixedUpdate"); Is("  then eased down as before",tv.srf_velocity.magnitude<60); FlightGlobals.V.Remove(tv); }
   // ring
   var g=Ship(K,0,10,35,null); g.Landed=false; g.O=new Orbit(.3,.002,700000,0,0,0,0,K); FlightGlobals.A=g; wait(); accept(); m.AddStat("elevatorUp",100); tick(); Is("ring part unlocked",done()==8&&ResearchAndDevelopment.Exp.Contains("megaRingSegment"));
   Is("ring orbit rejects inclined",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(6,0,700000,0,0,0,0,K)},null)!=null); Is("rejects in atmosphere",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,660000,0,0,0,0,K)},null)!=null);

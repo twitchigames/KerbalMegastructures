@@ -199,6 +199,30 @@ namespace Megastructures
                 foreach (Vessel other in FlightGlobals.Vessels.ToArray()) if (other.loaded) Late.Call(other, "GoOnRails");
             }
             SetOrbit(v, n, ut);
+            if (v == FlightGlobals.ActiveVessel) ResetFrame();
+        }
+
+        /// <summary>
+        /// Above about 750 m/s KSP moves the whole world past the active ship instead of moving the ship (Krakensbane),
+        /// and remembers that speed. Teleport a ship that was in orbit down to the ground and the remembered speed is
+        /// still there when it comes off rails: it arrives moving at orbital speed through the air, red hot. So zero it.
+        /// The signature changed in 1.12 (it gained a bool), so it is found by name.
+        /// </summary>
+        public static void ResetFrame()
+        {
+            try
+            {
+                Type k = Type.GetType("Krakensbane, Assembly-CSharp");
+                if (k == null) return;
+                foreach (var m in k.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                {
+                    if (m.Name != "ResetVelocityFrame") continue;
+                    var ps = m.GetParameters();
+                    if (ps.Length == 0) { m.Invoke(null, null); return; }
+                    if (ps.Length == 1 && ps[0].ParameterType == typeof(bool)) { m.Invoke(null, new object[] { true }); return; }
+                }
+            }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         /// <summary>
@@ -314,7 +338,7 @@ namespace Megastructures
     /// <summary>Holds a descending vessel on the cable until it touches down.</summary>
     public class TetherBrake : MonoBehaviour
     {
-        float left = 240;
+        float left = 240; bool first = true;
         void FixedUpdate()
         {
             try
@@ -327,7 +351,10 @@ namespace Megastructures
                 if (v.heightFromTerrain > 0) height = Math.Min(height, v.heightFromTerrain);
                 Vector3d up = Phys.Up(v);
                 Vector3d want = up * -MegaMath.BrakeSpeed(height);
-                Phys.Nudge(v, Phys.Sub(want, v.srf_velocity) * 0.3 + up * (Phys.Gravity(v) * Time.fixedDeltaTime));
+                // The first step off rails takes out whatever speed came with it in one go; after that it eases.
+                if (first && Phys.Sub(want, v.srf_velocity).magnitude > 20) Ui.Say("Tether caught the ship at " + v.srf_velocity.magnitude.ToString("N0") + " m/s.");
+                Phys.Nudge(v, Phys.Sub(want, v.srf_velocity) * (first ? 1.0 : 0.3) + up * (Phys.Gravity(v) * Time.fixedDeltaTime));
+                first = false;
             }
             catch (Exception ex) { Debug.LogException(ex); Destroy(this); }
         }

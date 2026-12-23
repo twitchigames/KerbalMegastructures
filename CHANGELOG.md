@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.34 - 2026-12-23
+- **Fixed: "Shortcut: go there" from orbit sent the ship in red hot.** Above about 750 m/s KSP moves the world past the ship instead of moving the ship, and it remembers that speed. After a teleport from orbit to the ground, the remembered speed was still there when the ship came off rails, so it hit the air at orbital speed. Every teleport now zeroes the remembered speed. This covers the shortcuts, letting go of the elevator and the ride itself.
+- **Backstop for the same problem:** the tether that lowers a teleported ship now takes out any stray speed on its first step, instead of easing it off over many steps. If it ever has to, it says how fast the ship was going.
+
 ## 0.3.33 - 2026-12-22
 - **Picked base sites stand out.** Pick a site from the elevator base survey and its button, its details and the build button now sit together inside one outline. **Build the elevator base here** is now a solid green button with dark bold lettering, so it no longer looks like another site in the list.
 
