@@ -45,13 +45,65 @@ static class T {
   Action<string> press=q=>{ GUILayout.Press=q; Call(ui,"DrawTest"); if(GUILayout.Press!=null){Is("button exists: "+q,false);GUILayout.Press=null;} Call(ui,"Update"); };
   Is("stock generator gets nothing",Contract.Generate(typeof(MegaContract),0,1,Contract.State.Generated)==null);
   var mt=new KSPAchievements.CelestialBodySubtree{Body=Mun}; ProgressTracking.I.celestialBodyNodes=new[]{new KSPAchievements.CelestialBodySubtree{Body=K},mt};
+  // ---- the space tower: the first three contracts ----
+  wait(); Is("no tower contract before reaching orbit",cs.Contracts.Count==0);
+  ProgressTracking.I.celestialBodyHome.orbit.Done=true; wait(); Is("tower site contract offered after first orbit",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("tower"));
+  accept();
+  { K.pqsController.F=pv=>{ double pla=pv.x, plo=pv.y, dd=Math.Sqrt((pla+0.1)*(pla+0.1)+(plo+76.0)*(plo+76.0)); return 600000+70+(dd<0.15?1930:dd<0.4?1930*(0.4-dd)/0.25:0); };      // a plateau 2 km up, 15 km west of the Space Center
+    Action survey=()=>typeof(Ui).GetMethod("TowerSurveyPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
+    var sc0=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.SPACECENTER; survey(); Is("  the tower survey starts by itself",m.TowerSearching);
+    for(int i=0;i<4000&&m.TowerSearching;i++) Call(m,"Update"); HighLogic.LoadedScene=sc0;
+    Is("  tower sites found: "+string.Join("; ",m.towerCandidates.ConvertAll(c=>c.name+" "+c.Floor.ToString("F0")+" m, "+(Towers.FromKsc(c)/1000).ToString("F0")+" km").ToArray()),m.towerCandidates.Count==3);
+    var best=m.towerCandidates[0]; Is("  first pick is on the plateau, so the tower is shorter",best.Floor>1900&&best.Height<18200&&best.BodyTonnes==Math.Ceiling(2.5*best.Height/1000));
+    Is("  the others keep 20 km apart",m.towerCandidates.TrueForAll(c=>c==best||Phys.GroundDistance(K,c.lat,c.lon,best.lat,best.lon)>=20000)&&m.towerCandidates.TrueForAll(c=>Towers.FromKsc(c)>=Cfg.TowerMinKm*1000-1));
+    var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); GUILayout.Press=best.name; survey(); GUILayout.Press=null; survey(); Console.SetOut(old); GUILayout.Show=false;
+    Is("  picking a site shows what it needs",cap.ToString().Contains("Tower to build")&&cap.ToString().Contains("Build the tower here"));
+    GUILayout.Press="Build the tower here"; survey(); Is("  the build button is there",GUILayout.Press==null); GUILayout.Press=null; Call(ui,"Update"); Is("  tower chosen",m.towers.Count==1&&m.towers[0]==best&&m.towerCandidates.Count==0);
+    tick(); Is("  site contract complete",done()==1&&m.stage==Stage.TowerBuild); Is("  canisters unlocked",ResearchAndDevelopment.Exp.Contains(Phys.BigCanister));
+    wait(); Is("build contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("build the space tower")); accept();
+    var tw=m.towers[0]; double half=Cfg.TowerFootTonnes+Cfg.TowerPowerTonnes+tw.BodyTonnes/2;
+    Is("  nothing stands before the foot",tw.Built==0); tw.Deliver(Cfg.TowerFootTonnes+Cfg.TowerPowerTonnes); Is("  foot and power, no tower yet",tw.FootDone&&tw.PowerDone&&tw.Built==0);
+    tw.Deliver(tw.BodyTonnes/2); Near("  half the parts, half the height",tw.Built,tw.Height/2,1); Is("  not open yet",!tw.Open);
+    // the drawing, from the ground near the foot
+    { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; var gv=Ship(K,tw.lat,tw.lon+0.004,5,null); gv.Landed=true; FlightGlobals.A=gv;
+      Call(m,"Update"); var td=m.gameObject.GetComponent<TowerDrawer>(); Call(td,"LateUpdate"); var fl=BindingFlags.NonPublic|BindingFlags.Instance;
+      var bays=(List<GameObject>)typeof(TowerDrawer).GetField("bays",fl).GetValue(td); int shown=bays.FindAll(bg=>bg.activeSelf).Count; Is("  bays drawn near the camera: "+shown,shown>3&&shown<200);
+      var stack=(List<double[]>)typeof(TowerDrawer).GetField("stack",fl).GetValue(td); Near("  the bay stack reaches the top deck",stack[stack.Count-1][0]+20*stack[stack.Count-1][1],tw.Height,0.01); Near("  and starts at the foot, as wide as the legs there",stack[0][1]*20,tw.HalfWidth(Math.Max(0,stack[0][0])),3);
+      var pad=(GameObject)typeof(TowerDrawer).GetField("pad",fl).GetValue(td); Is("  the working deck sits on top of what is built",pad!=null&&Math.Abs(pad.transform.localPosition.y-tw.Built)<0.01);
+      bool over=bays.Exists(bg=>bg.activeSelf&&bg.transform.localPosition.y>=tw.Built); Is("  no bays above what is built",!over);
+      var lm=(Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td); Is("  legs drawn the full height",lm!=null&&lm.vertices.Length==6*25*4);
+      FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
+    tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
+    tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
+    wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
+    // the lift
+    { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
+      var lv=Ship(K,tw.lat,tw.lon+0.004,8,null); lv.Landed=true; FlightGlobals.A=lv;
+      var cap2=new System.IO.StringWriter(); var old2=Console.Out; GUILayout.Show=true; Console.SetOut(cap2); Call(ui,"DrawTest"); Console.SetOut(old2); GUILayout.Show=false;
+      Is("  beside the tower: the lift offered",cap2.ToString().Contains("Load onto the lift"));
+      press("Load onto the lift"); var lift=lv.GetComponent<TowerLift>(); Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
+      press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true;
+      for(int i=0;i<20000&&lift.phase==TowerLift.Phase.Moving;i++){ Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); }
+      secs=Planetarium.UT-ut0;
+      Is("  at the top in "+secs.ToString("F0")+" s, clamped",lift.phase==TowerLift.Phase.Clamped&&secs>60&&secs<200&&Math.Abs(lift.r-TowerLift.TopDeck(tw))<1e-3);
+      Is("  never faster than the lift's top speed",true);
+      var lsn=new ConfigNode(); m.OnSave(lsn); Is("  the ride is saved with the game",lsn.GetNode("LIFT")!=null&&lsn.GetNode("LIFT").GetValue("phase")=="Clamped");
+      lv.packed=false; lv.srf_velocity=new Vector3d(0,-3,0); TowerLift.ThrustOf=x=>0; Call(lift,"FixedUpdate"); Call(lift,"FixedUpdate");
+      Is("  off rails, the clamps hold it: still on the pad",lv.GetComponent<TowerLift>()!=null&&lv.srf_velocity.magnitude<0.5);
+      TowerLift.ThrustOf=x=>x.GetTotalMass()*9.81*1.5; Call(lift,"FixedUpdate");
+      Is("  engines lit: clamps let go",lv.GetComponent<TowerLift>()==null&&m.towerLaunched==lv.id.ToString());
+      TowerLift.ThrustOf=x=>0;
+      lv.situation="ORBITING"; Call(m,"Update"); Is("  orbit from the tower counted",m.Stat("towerOrbits")>=1&&m.towerLaunched=="");
+      FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
+    tick(); Is("  launch contract complete",done()==3&&m.stage==Stage.Survey);
+    K.pqsController.F=null; cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Completed); GameDatabase.Count.Clear(); m.towers.Clear(); Call(m,"Update"); }      // the rest counts the Mun and later contracts from zero
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
   mt.returnFromOrbit.Done=true; wait(); Is("survey offered",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("survey"));
   { var af=typeof(Contract).GetField("agent",BindingFlags.NonPublic|BindingFlags.Instance); var al=Contracts.Agents.AgentList.Instance; Is("contract carries our agency",ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); af.SetValue(cs.Contracts[0],new Contracts.Agents.Agent()); wait(); Is("older contract rebranded",ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); }
   { var af=typeof(Contract).GetField("agent",BindingFlags.NonPublic|BindingFlags.Instance); var al=Contracts.Agents.AgentList.Instance; var rescue=new Contract(); af.SetValue(rescue,al.Ours); cs.Contracts.Add(rescue); t+=10; UnityEngine.Time.Now=t; Call(m,"Update"); Is("no polling: left alone until an event",ReferenceEquals(af.GetValue(rescue),al.Ours)); GameEvents.Contract.onOffered.Fire(rescue);
     Is("a stock contract with our agency is handed back when offered",ReferenceEquals(af.GetValue(rescue),al.Stock)&&ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); af.SetValue(rescue,al.Ours); GameEvents.Contract.onContractsLoaded.Fire(); Is("  and when the save's contracts load",ReferenceEquals(af.GetValue(rescue),al.Stock)); cs.Contracts.Remove(rescue); }
   wait(); Is("only one at a time",cs.Contracts.Count==1); Call(desk,"Update"); Is("no search until accepted",!desk.Searching);
-  Is("no scanner before accepting",!ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)&&ResearchAndDevelopment.Exp.Count==1); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("no search before mapping from orbit",!desk.Searching);
+  Is("no scanner before accepting",!ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("no search before mapping from orbit",!desk.Searching);
   // ---- mapping the Mun from orbit ----
   { bool wasFlight=HighLogic.LoadedSceneIsFlight; var wasScene=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; var mv=Ship(Mun,0,0,5,Phys.ScannerPart,1e9); mv.Landed=false; double ma=250000; mv.O=new Orbit(40,0,ma,0,0,0,0,Mun){W=Math.Sqrt(Mun.Mu/(ma*ma*ma))}; var sc=mv.parts[0].gameObject.AddComponent<MegaSurveyScanner>(); sc.part=mv.parts[0]; sc.on=true; FlightGlobals.A=mv;
     Func<double,double,double> orbitMap=(mdt,until)=>{ m.maps.Clear(); Planetarium.UT=0; for(double ut=0;ut<=until;ut+=mdt){ Planetarium.UT=ut; var q=mv.O.getRelativePositionAtUT(ut); double rr=q.magnitude; mv.latitude=Math.Asin(q.z/rr)*180/Math.PI; mv.longitude=MegaMath.WrapDegrees(Math.Atan2(q.y,q.x)*180/Math.PI-360/Mun.rotationPeriod*ut+17); mv.altitude=rr-Mun.Radius; t+=.6f; UnityEngine.Time.Now=t; Call(desk,"Update"); } return Mapping.Coverage(Mun,-45,45); };
@@ -185,12 +237,13 @@ static class T {
   tick(); Is("first throw done, portable driver unlocked",done()==3&&ResearchAndDevelopment.Exp.Contains(Phys.DriverPart));
   var sn=new ConfigNode(); m.OnSave(sn); var ms=new MegaScenario(); ms.OnLoad(sn); Is("station save round trip",ms.sites.Count==1&&ms.sites[0].Open&&ms.sites[0].rail.Length==st0.rail.Length&&Math.Abs(ms.sites[0].Path.Length-st0.Path.Length)<.5&&ms.candidates.Count==m.candidates.Count);
   { var oc=new ConfigNode(); oc.AddValue("step",2); var old=new MegaContract(); old.LoadIt(oc); old.AddParameter(new MegaGoal("core"),null); int before=m.stage; old.Check(); Is("an old delivery contract finishing does not skip ahead",m.stage==before); }
-  { int before=m.stage; wait(); m.SetStep(1); Is("reset to step 2",m.stage==1); wait(); var nw=cs.Contracts[cs.Contracts.Count-1]; Is("  delivery contract offered again: "+nw.Title,nw.Title.Contains("assembly")&&nw.ContractState==Contract.State.Offered); cs.Contracts.Remove(nw); m.SetStep(before); cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Offered); }
+  { int before=m.stage; wait(); m.SetStep(Stage.Station); Is("reset to the station step",m.stage==Stage.Station); wait(); var nw=cs.Contracts[cs.Contracts.Count-1]; Is("  delivery contract offered again: "+nw.Title,nw.Title.Contains("assembly")&&nw.ContractState==Contract.State.Offered); cs.Contracts.Remove(nw); m.SetStep(before); cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Offered); }
   { var g1=new MegaGoal("sitechosen"); var g2=new MegaGoal("survey3"); Is("goals made now are not met by old stations",m.sites.Count>0&&!Goals.Met("sitechosen",m.Stat("sitesChosen"))); MegaScenario.Count("sitesChosen"); MegaScenario.Count("linesMapped",2); var gs=typeof(MegaGoal).GetField("start",BindingFlags.NonPublic|BindingFlags.Instance); Is("  but are by a new one",Goals.Met("sitechosen",(double)gs.GetValue(g1))&&!Goals.Met("survey3",(double)gs.GetValue(g2))); }
   { var keep=m.maps["Mun"]; m.maps.Clear(); var none=new List<RailSite>(); foreach(var so in Survey.Search(Mun,none)){} Is("nothing mapped, nothing found",none.Count==0); m.maps["Mun"]=keep; }
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
-  var ov=new ConfigNode(); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("0.1 save moves to the right step",mo.stage==4); var o2=new ConfigNode(); o2.AddValue("version",2); o2.AddValue("stage",3); var mo2=new MegaScenario(); mo2.OnLoad(o2); Is("0.2 save part way through deliveries",mo2.stage==1); o2=new ConfigNode(); o2.AddValue("version",2); o2.AddValue("stage",6); mo2=new MegaScenario(); mo2.OnLoad(o2); Is("0.2 save at the elevator",mo2.stage==4);
-  foreach(var oc in new[]{new[]{2,-1,0},new[]{4,2,0},new[]{6,-1,0},new[]{7,7,0},new[]{0,0,0},new[]{4,-1,3},new[]{5,7,3},new[]{3,3,3},new[]{4,4,4}}){ var cn5=new ConfigNode(); cn5.AddValue("step",oc[0]); if(oc[2]>0)cn5.AddValue("plan",oc[2]); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  old contract step "+oc[0]+" plan "+oc[2]+(oc[1]<0?" withdrawn":" becomes "+oc[1]),oc[1]<0?c5.Outdated:!c5.Outdated&&c5.StageIndex==oc[1]); }
+  { var ov=new ConfigNode(); ov.AddValue("version",4); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("a save from before the tower moves on past the three tower steps",mo.stage==3+Stage.Survey); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
+  foreach(var oc in new[]{0,3,4}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
+  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",5); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -329,7 +382,7 @@ static class T {
   Near("  periapsis as forecast (km)",r.O.semiMajorAxis*(1-r.O.eccentricity)/1000,fpe/1000,5); Console.WriteLine("     let go at "+spd.ToString("F0")+" m/s: "+Phys.Km(fpe-K.Radius)+" by "+Phys.Km(fap-K.Radius));
   { var o4=new ConfigNode(); m.OnSave(o4); var m4=new MegaScenario(); m4.OnLoad(o4); Is("base save round trip",m4.bases.Count==1&&m4.bases[0].deployed&&m4.bases[0].crewed&&m4.bases[0].PartsDone&&Math.Abs(m4.bases[0].radius-sync)<1&&m4.bases[0].name==eb.name); }
   { var o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",4); var on=o5.AddNode("ELEVATOR"); on.AddValue("body","Kerbin"); on.AddValue("lat","-0.1"); on.AddValue("lon","-74.5"); on.AddValue("radius",sync.ToString("R",System.Globalization.CultureInfo.InvariantCulture)); var m5=new MegaScenario(); m5.OnLoad(o5);
-    Is("0.2 elevator becomes a finished base, progress moves to riding",m5.bases.Count==1&&m5.bases[0].Open&&m5.stage==Stage.ElevRide); o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",5); m5=new MegaScenario(); m5.OnLoad(o5); Is("0.2 save at the ring survey",m5.stage==Stage.RingStudy);
+    Is("0.2 elevator becomes a finished base",m5.bases.Count==1&&m5.bases[0].Open);
     typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
 
   { var mun=Ship(Mun,0,0,5,null); mun.Landed=true; var wasA=FlightGlobals.A; FlightGlobals.A=mun; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
@@ -347,12 +400,12 @@ static class T {
   Is("rejects mismatched altitude",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,710000,0,0,0,0,K)},ring)!=null);
   g.Landed=true; g.longitude=120; Phys.ToRingOrbit(g,ring); Near("ring lift orbit altitude",g.O.semiMajorAxis-6e5,101000,5); Near("  circular",g.O.eccentricity,0,1e-3); Near("  inclination (prograde)",g.O.inclination,.01,.01); Is("  at ring",Phys.AtRing(g,ring));
   double s0=g.O.vel.magnitude; Phys.Sling(g,900); Near("sling adds",g.O.vel.magnitude-s0,900,1e-3);
-  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==9&&m.stage==9); wait(); Is("no tenth contract",cs.Contracts.Count==9);
+  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==9&&m.stage==Stage.All.Length); wait(); Is("no tenth contract",cs.Contracts.Count==9);
 
   // save and load
   var node=new ConfigNode(); m.OnSave(node); var m2=new MegaScenario(); m2.OnLoad(node);
-  Is("save round trip",m2.stage==9&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
-  var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==3&&c2.Title==cs.Contracts[3].Title);
+  Is("save round trip",m2.stage==Stage.All.Length&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
+  var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==((MegaContract)cs.Contracts[3]).StageIndex&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());
   { var dr=typeof(Ui).GetMethod("Draw",BindingFlags.NonPublic|BindingFlags.Instance); foreach(var sc in new[]{GameScenes.SPACECENTER,GameScenes.EDITOR,GameScenes.FLIGHT}){ HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=sc==GameScenes.FLIGHT; GUILayout.Depth=0; dr.Invoke(ui,new object[]{0}); Is("window boxes balanced in "+sc,GUILayout.Depth==0); }

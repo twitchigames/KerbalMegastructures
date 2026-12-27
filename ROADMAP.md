@@ -9,7 +9,7 @@ Each structure needs something the one before it gives you, and the cable scales
 
 | # | When | Megastructure | Status |
 |---|------|---------------|--------|
-| 1 | After first orbit | **Space tower** | To come |
+| 1 | After first orbit | **Space tower** | First version (0.4.0): pad and lift. The crook comes later |
 | 2 | After landing on the Mun and coming home | **Mun mass driver** | Done (0.2.x) |
 | 3 | After the driver | **Skyhook** | To come |
 | 4 | After the skyhook | **Space elevator** | In progress (0.3.x) |

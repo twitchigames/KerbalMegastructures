@@ -121,19 +121,7 @@ namespace Megastructures
         /// <summary>How far below its root the ship reaches, from its real shape, and how it sits compared with the ground.</summary>
         void Measure(Vessel v, Vector3d up)
         {
-            double low = double.MaxValue; Vector3d c = v.transform.position;
-            foreach (Part p in v.parts)
-                foreach (MeshFilter f in p.GetComponentsInChildren<MeshFilter>())
-                {
-                    Mesh m = f.sharedMesh; Renderer rr = f.GetComponent<Renderer>();
-                    if (m == null || rr == null || !rr.enabled || !f.gameObject.activeInHierarchy || f.gameObject.layer != 0) continue;
-                    Transform q = f.transform;
-                    if (m.isReadable) { foreach (Vector3 k in m.vertices) low = Math.Min(low, Vector3d.Dot(Phys.Sub(q.TransformPoint(k), c), up)); continue; }
-                    Bounds b = m.bounds;
-                    for (int i = 0; i < 8; i++)
-                        low = Math.Min(low, Vector3d.Dot(Phys.Sub(q.TransformPoint(new Vector3(b.center.x + ((i & 1) == 0 ? -1 : 1) * b.extents.x, b.center.y + ((i & 2) == 0 ? -1 : 1) * b.extents.y, b.center.z + ((i & 4) == 0 ? -1 : 1) * b.extents.z)), c), up));
-                }
-            bottom = low == double.MaxValue ? -2 : Math.Max(-60, Math.Min(0, low)) - 0.15;
+            bottom = Phys.Underside(v, up);
             // The ship keeps whatever way up it was, relative to the ground below it.
             Quaternion g = Ground(), to = Quaternion.FromToRotation((Vector3)up, (Vector3)Up());
             attitude = Quaternion.Inverse(g) * (to * v.transform.rotation);

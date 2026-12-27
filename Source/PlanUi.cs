@@ -64,7 +64,14 @@ namespace Megastructures
             if (got != "") Note(got);
         }
 
-        static int JobFor(int step) { return step <= 0 ? 0 : step == 1 ? 1 : step == 2 ? 2 : step <= 4 ? 4 : 5; }
+        static int JobFor(int step)
+        {
+            if (step < Stage.Survey) return 1;          // the tower is all station parts deliveries
+            if (step == Stage.Survey) return 0;
+            if (step == Stage.Station) return 1;
+            if (step == Stage.FirstThrow) return 2;
+            return step <= Stage.ElevBase ? 4 : 5;
+        }
 
         void PlanPanel()
         {

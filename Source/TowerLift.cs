@@ -1,0 +1,234 @@
+using System;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>
+    /// The lift up the middle of a space tower. Like the elevator's climber, the ship is held on rails while it moves,
+    /// its orbit rewritten every step so it rides the lift deck straight up, turning with the planet. At the top the
+    /// pad's clamps take over: the ship comes off rails and is held still in the air until its own engines can lift
+    /// it, then let go, like the stock launch clamps. It can also ride back down.
+    /// </summary>
+    public class TowerLift : MonoBehaviour
+    {
+        public enum Phase { Parked, Moving, Clamped, Arrived }
+        public static TowerLift Current;
+        public TowerSite site;
+        public Phase phase;
+        public bool down;
+        public double r, speed, stop;          // radius of the lift deck, speed upwards, where it stops
+        double lastUT = double.NaN, bottom;
+        double holdLat, holdLon, holdAlt = double.NaN;    // where the clamps hold the ship's centre of mass
+        Quaternion attitude = Quaternion.identity;
+        /// <summary>Thrust in kN the ship's engines are making now. Swappable so tests can light engines.</summary>
+        public static Func<Vessel, double> ThrustOf = Thrust;
+
+        Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
+        CelestialBody B { get { return site.Body; } }
+        public double Bottom { get { return bottom; } }
+        public double Height { get { return r - B.Radius - site.Floor; } }
+
+        public static double FootDeck(TowerSite s) { return s.Body.Radius + s.Floor + TowerDrawer.LiftDeck; }
+        public static double TopDeck(TowerSite s) { return s.Body.Radius + s.Floor + s.Built + TowerDrawer.PadDeck; }
+
+        /// <summary>Puts a landed ship on the lift deck at the foot.</summary>
+        public static TowerLift Load(Vessel v, TowerSite s)
+        {
+            TowerLift e = Attach(v, s);
+            e.r = FootDeck(s); e.stop = TopDeck(s); e.down = false;
+            e.Measure(v, Phys.Up(v));
+            Phys.Teleport(v, e.Where(), e.Velocity());
+            e.Turn(v);
+            return e;
+        }
+
+        static TowerLift Attach(Vessel v, TowerSite s)
+        {
+            TowerLift e = v.gameObject.AddComponent<TowerLift>();
+            e.site = s; e.phase = Phase.Parked; Current = e;
+            return e;
+        }
+
+        public void Save(ConfigNode n)
+        {
+            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
+            n.AddValue("vessel", V.id.ToString()); n.AddValue("tower", site.name); n.AddValue("phase", phase.ToString()); n.AddValue("down", down ? 1 : 0);
+            n.AddValue("r", r.ToString("R", c)); n.AddValue("speed", speed.ToString("R", c)); n.AddValue("stop", stop.ToString("R", c));
+            n.AddValue("ut", Planetarium.GetUniversalTime().ToString("R", c));
+        }
+
+        /// <summary>Puts a saved ride back on the lift, moved on by the game time that has passed.</summary>
+        public static TowerLift Resume(Vessel v, TowerSite s, ConfigNode n)
+        {
+            TowerLift e = Attach(v, s);
+            e.down = Structure.Num(n, "down") > 0; e.r = Structure.Num(n, "r"); e.speed = Structure.Num(n, "speed"); e.stop = Structure.Num(n, "stop");
+            try { e.phase = (Phase)Enum.Parse(typeof(Phase), n.GetValue("phase") ?? "Parked"); } catch (ArgumentException) { e.phase = Phase.Parked; }
+            e.Measure(v, Phys.Up(v));
+            double away = Math.Max(0, Planetarium.GetUniversalTime() - Structure.Num(n, "ut"));
+            if (e.phase == Phase.Moving && MegaMath.Climb(ref e.r, ref e.speed, e.stop, Cfg.LiftSpeed, Cfg.ClimbAccel, away)) e.Arrive();
+            if (e.phase == Phase.Clamped) e.r = TopDeck(s);
+            Phys.Teleport(v, e.Where(), e.Velocity());
+            e.Turn(v);
+            return e;
+        }
+
+        /// <summary>Leaving the flight scene: count the ship as parked, so it is not left to fall while nobody watches.</summary>
+        public void Park() { Vessel v = V; v.Landed = true; v.landedAt = "Megastructures tower"; }
+
+        Vector3d Up() { return Phys.Norm(Phys.Sub(B.GetWorldSurfacePosition(site.lat, site.lon, 0), Phys.Centre(B))); }
+        Quaternion Ground()
+        {
+            Vector3d up = Up(), north = Phys.North(B);
+            north = Phys.Norm(Phys.Sub(north, up * Vector3d.Dot(north, up)));
+            return Quaternion.LookRotation((Vector3)north, (Vector3)up);
+        }
+        Vector3d Where() { return B.GetWorldSurfacePosition(site.lat, site.lon, r - B.Radius) + Up() * -bottom; }
+        Vector3d Velocity() { return B.getRFrmVel(Where()) + Up() * speed; }
+
+        void Measure(Vessel v, Vector3d up)
+        {
+            bottom = Phys.Underside(v, up);
+            Quaternion g = Ground(), to = Quaternion.FromToRotation((Vector3)up, (Vector3)Up());
+            attitude = Quaternion.Inverse(g) * (to * v.transform.rotation);
+        }
+        void Turn(Vessel v) { Late.Call(v, "SetRotation", Ground() * attitude); }
+
+        /// <summary>Starts moving: up from the foot, or down from the pad.</summary>
+        public void Go()
+        {
+            if (phase == Phase.Parked) { phase = Phase.Moving; lastUT = double.NaN; }
+        }
+
+        /// <summary>From the pad: back onto rails and down to the foot.</summary>
+        public void RideDown()
+        {
+            if (phase != Phase.Clamped) return;
+            Vessel v = V;
+            r = TopDeck(site); stop = FootDeck(site); speed = 0; down = true; holdAlt = double.NaN;
+            Measure(v, Phys.Up(v));
+            Phys.Teleport(v, Where(), Velocity());
+            Turn(v);
+            phase = Phase.Moving; lastUT = double.NaN;
+        }
+
+        /// <summary>Opens the clamps now, whatever the engines are doing.</summary>
+        public void Release(string why)
+        {
+            Vessel v = V;
+            MegaScenario.Instance.towerLaunched = v.id.ToString();
+            Finish();
+            Ui.Say(why);
+        }
+
+        /// <summary>Takes the ship off the lift at the foot and sets it down beside the tower.</summary>
+        public void Unload()
+        {
+            Vessel v = V;
+            Finish();
+            double la, lo; TowerDrawer.Parking(site, out la, out lo);
+            Phys.LowerTo(v, la, lo, false);
+        }
+
+        void Arrive()
+        {
+            speed = 0;
+            if (down) { phase = Phase.Arrived; Ui.Say("Ground floor. Unload when ready."); return; }
+            phase = Phase.Clamped; holdAlt = double.NaN;
+            MegaScenario.Count("towerRidesUp");
+            Ui.Say("On the pad, " + Phys.Km(r - B.Radius) + " up. The clamps let go when your engines can lift the ship: stage when ready.");
+        }
+
+        void Finish() { if (Current == this) Current = null; Destroy(this); }
+        void OnDestroy() { if (Current == this) Current = null; }
+
+        void FixedUpdate()
+        {
+            try { Step(); }
+            catch (Exception e) { Debug.LogException(e); Ui.Say("The tower lift let go: " + e.Message); Finish(); }
+        }
+
+        void Step()
+        {
+            Vessel v = V;
+            if (v == null || site == null || v.mainBody != site.Body) { Finish(); return; }
+            if (phase == Phase.Clamped && !(bool)Late.Get(v, "packed")) { Hold(v); return; }
+            if (phase != Phase.Clamped) Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);      // on rails while the lift carries it
+            double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);
+            lastUT = ut;
+            if (phase == Phase.Moving)
+            {
+                bool there = false;
+                for (double left = dt; left > 1e-9 && !there; )
+                {
+                    double chunk = Math.Min(left, 1.0);
+                    there = MegaMath.Climb(ref r, ref speed, stop, Cfg.LiftSpeed, Cfg.ClimbAccel, chunk);
+                    left -= chunk;
+                }
+                Warp();
+                if (there) Arrive();
+            }
+            Phys.Move(v, Where(), Velocity());
+            Turn(v);
+        }
+
+        /// <summary>
+        /// Off rails on the pad: hold the ship where it stands, against gravity and drift, until its engines make more
+        /// thrust than it weighs.
+        /// </summary>
+        void Hold(Vessel v)
+        {
+            if (double.IsNaN(holdAlt)) { holdLat = v.latitude; holdLon = v.longitude; holdAlt = v.altitude; }
+            double weight = v.GetTotalMass() * Phys.Gravity(v), thrust = ThrustOf(v);
+            if (thrust > weight * 1.02)
+            {
+                Release("Clamps released at " + Phys.Km(holdAlt) + ". " + (thrust / weight).ToString("F1") + " times its weight in thrust. Good luck.");
+                return;
+            }
+            Vector3d target = B.GetWorldSurfacePosition(holdLat, holdLon, holdAlt), err = Phys.Sub(target, Phys.Pos(v));
+            if (err.magnitude > 200) { Release("The clamps lost hold of the ship."); return; }
+            Vector3d want = err * 1.0;      // drift back towards the clamps at up to a metre a second for every metre out
+            Phys.Nudge(v, Phys.Sub(want, v.srf_velocity) + Phys.Up(v) * (Phys.Gravity(v) * Time.fixedDeltaTime));
+        }
+
+        /// <summary>Total thrust of the ship's running engines, kN.</summary>
+        static double Thrust(Vessel v)
+        {
+            double t = 0;
+            foreach (Part p in v.parts)
+            {
+                System.Collections.IEnumerable ms = Late.Get(p, "Modules") as System.Collections.IEnumerable;
+                if (ms == null) continue;
+                foreach (object m in ms)
+                {
+                    if (m == null || !m.GetType().Name.StartsWith("ModuleEngines")) continue;
+                    try { t += Convert.ToDouble(Late.Get(m, "finalThrust")); } catch (Exception) { }
+                }
+            }
+            return t;
+        }
+
+        /// <summary>Seconds of game time until the lift stops.</summary>
+        public double TimeLeft()
+        {
+            double h = r, s = speed, t = 0;
+            while (t < 1e5 && !MegaMath.Climb(ref h, ref s, stop, Cfg.LiftSpeed, Cfg.ClimbAccel, 1)) t += 1;
+            return t;
+        }
+
+        /// <summary>Keeps time warp to a rate the lift can follow, stepping it down near the stop.</summary>
+        void Warp()
+        {
+            float rate = Convert.ToSingle(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
+            if (rate <= 1.01f) return;
+            double allowed = Math.Min(Cfg.MaxWarp, Math.Max(1, TimeLeft() / 6));
+            if (rate <= allowed + 0.5) return;
+            int now = (int)Late.GetStatic(typeof(TimeWarp), "CurrentRateIndex");
+            bool physics = false;
+            try { physics = Late.GetStatic(typeof(TimeWarp), "WarpMode").ToString() == "LOW"; } catch (MissingMemberException) { }
+            float[] rates = Late.Get(Late.GetStatic(typeof(TimeWarp), "fetch"), physics ? "physicsWarpRates" : "warpRates") as float[];
+            int best = 0;
+            if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] <= allowed + 0.5) best = i;
+            Late.CallStatic(typeof(TimeWarp), "SetRate", best, true, false);
+        }
+    }
+}

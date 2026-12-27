@@ -11,10 +11,28 @@ namespace Megastructures
         public string title, synopsis, description, done, prestige;
         public float advance, funds, science, reputation;
         public string[] goals, unlocks;
-        public const int Survey = 0, Station = 1, FirstThrow = 2, ElevStudy = 3, ElevBase = 4, ElevCable = 5, ElevRide = 6, RingStudy = 7, Ring = 8;
+        public const int TowerSite = 0, TowerBuild = 1, TowerRide = 2, Survey = 3, Station = 4, FirstThrow = 5, ElevStudy = 6, ElevBase = 7, ElevCable = 8, ElevRide = 9, RingStudy = 10, Ring = 11;
 
         public static readonly Stage[] All =
         {
+            new Stage { title = "Tall order: choose a space tower site", prestige = "Trivial",
+                synopsis = "Pick a place near the Space Center for a 20 km tower.",
+                description = "Now that you have reached orbit, the engineers would like to point out that most of the trouble was the first 20 kilometres of air. Their proposal: skip them. Build a tower, put a pad on top, and launch from up there. A site on high ground needs less tower. Look at the places the engineers found in the Megastructures window and choose one.",
+                done = "Site chosen. Station parts canisters are now available: you will need a lot of them.",
+                advance = 8000, funds = 30000, science = 10, reputation = 5,
+                goals = new[] { "towersite" }, unlocks = new[] { Phys.BigCanister, Phys.SmallCanister } },
+            new Stage { title = "Up and up: build the space tower", prestige = "Significant",
+                synopsis = "Deliver station parts to the tower site: the foot, the power plant, then the tower itself, a little taller with every load.",
+                description = "Load station parts into canisters, fly or drive them to the tower site and unload inside the circle. The foot goes in first, then the power plant, then the lattice, which rises with every delivery until its top deck reaches 20 kilometres. Planes, rovers and suborbital hops all count. Nobody said it would be quick.",
+                done = "The top deck is at 20 km and the lift is running. Mind the step.",
+                advance = 40000, funds = 160000, science = 25, reputation = 20,
+                goals = new[] { "towerfoot", "towerpower", "towerbuilt" }, unlocks = new string[0] },
+            new Stage { title = "Top floor: launch from the tower", prestige = "Significant",
+                synopsis = "Ride the tower lift to the pad, then launch from there into orbit.",
+                description = "Drive a rocket to the foot of the tower, load it onto the lift and ride to the top. The pad's clamps hold it until its engines can lift it. From there it is only the last 50 km to space, through air a few percent as thick as at the bottom.",
+                done = "Orbit, from the top of a tower. The engineers are already talking about the Mun.",
+                advance = 30000, funds = 140000, science = 30, reputation = 20,
+                goals = new[] { "towerup", "towerorbit" }, unlocks = new string[0] },
             new Stage { title = "Wall to wall: survey launch sites on the Mun", prestige = "Trivial",
                 synopsis = "Map the Mun from orbit, scan the east walls of three big craters up close, then pick one.",
                 description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. We are lending you a survey scanner. Bolt it to a ship and switch it on in orbit to map the ground: about half of the Mun will do, and time warp is fine. The likeliest craters are then marked. Fly along each marked line, low enough for a good look, and choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
@@ -127,7 +145,7 @@ namespace Megastructures
         /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
         /// </summary>
         public bool Outdated { get; private set; }
-        const int Plan = 4;      // 0.2.0 to 0.2.13 saved "step" with no plan: three separate delivery contracts. Plan 3: one elevator step
+        const int Plan = 5;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
         protected override void OnSave(ConfigNode node)
         {
             node.AddValue(Outdated ? "megaStage" : "step", stage);
@@ -138,18 +156,7 @@ namespace Megastructures
             Outdated = !node.HasValue("step");
             stage = (int)Structure.Num(node, Outdated ? "megaStage" : "step");
             if (Outdated) return;
-            int plan = (int)Structure.Num(node, "plan");
-            if (plan == 0)
-            {
-                if (stage >= 1 && stage <= 3) { Outdated = true; return; }
-                if (stage >= 4) stage -= 2;
-                plan = 3;
-            }
-            if (plan == 3)          // the elevator was one step; now it is four
-            {
-                if (stage == 4) Outdated = true;
-                else if (stage >= 5) stage += 2;
-            }
+            if ((int)Structure.Num(node, "plan") != Plan) Outdated = true;
         }
         protected override void OnCompleted()
         {
@@ -194,6 +201,12 @@ namespace Megastructures
         {
             switch (g)
             {
+                case "towersite": return "Choose a space tower site in the Megastructures window";
+                case "towerfoot": return "Unload " + Cfg.TowerFootTonnes + " t of station parts for the tower's foot";
+                case "towerpower": return "Unload " + Cfg.TowerPowerTonnes + " t of station parts for its power plant";
+                case "towerbuilt": return "Deliver the rest of the tower, until its top deck reaches " + Phys.Km(Cfg.TowerTop);
+                case "towerup": return "Ride the tower lift to the pad on top";
+                case "towerorbit": return "Launch from the tower pad into orbit";
                 case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun between " + Mapping.CraterBand + "° north and south from orbit, with the survey scanner";
                 case "survey3": return "Map three possible launch sites up close with a survey scanner";
                 case "sitechosen": return "Choose the launch site in the Megastructures window";
@@ -228,6 +241,12 @@ namespace Megastructures
             need = 1;
             switch (g)
             {
+                case "towersite": key = "towerSitesChosen"; return true;
+                case "towerfoot": key = "towerFeet"; return true;
+                case "towerpower": key = "towerPowers"; return true;
+                case "towerbuilt": key = "towersBuilt"; return true;
+                case "towerup": key = "towerRidesUp"; return true;
+                case "towerorbit": key = "towerOrbits"; return true;
                 case "survey3": key = "linesMapped"; need = 3; return true;
                 case "sitechosen": key = "sitesChosen"; return true;
                 case "core": key = "coresBuilt"; return true;

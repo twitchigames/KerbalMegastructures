@@ -135,7 +135,8 @@ namespace Megastructures
                 if (b == null) continue;
                 Row(b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius), s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded);
             }
-            if (M.structures.Count == 0 && M.sites.Count == 0 && M.bases.Count == 0) Note("Nothing built yet.");
+            if (M.structures.Count == 0 && M.sites.Count == 0 && M.bases.Count == 0 && M.towers.Count == 0) Note("Nothing built yet.");
+            TowerStatus();
             ElevatorStatus();
             if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && (M.sites.Count > 0 || M.bases.Count > 0))
             {
@@ -176,6 +177,7 @@ namespace Megastructures
             CelestialBody b = v.mainBody;
             Structure ring = M.Find(Structure.Ring, b);
             if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
+            if (TowerFlight(v, b)) return;
             RailPanel(v, b);
             if (v.GetComponent<RailRide>() != null) return;
             DriverPanel(v, b);

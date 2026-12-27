@@ -320,6 +320,32 @@ namespace Megastructures
         }
 
         public static bool Packed(Vessel v) { return (bool)Late.Get(v, "packed"); }
+        /// <summary>How far below its root the ship reaches along this direction, from its real shape, as a negative number.</summary>
+        public static double Underside(Vessel v, Vector3d up)
+        {
+            double low = double.MaxValue; Vector3d c = v.transform.position;
+            foreach (Part p in v.parts)
+                foreach (MeshFilter f in p.GetComponentsInChildren<MeshFilter>())
+                {
+                    Mesh m = f.sharedMesh; Renderer rr = f.GetComponent<Renderer>();
+                    if (m == null || rr == null || !rr.enabled || !f.gameObject.activeInHierarchy || f.gameObject.layer != 0) continue;
+                    Transform q = f.transform;
+                    if (m.isReadable) { foreach (Vector3 k in m.vertices) low = Math.Min(low, Vector3d.Dot(Sub(q.TransformPoint(k), c), up)); continue; }
+                    Bounds b = m.bounds;
+                    for (int i = 0; i < 8; i++)
+                        low = Math.Min(low, Vector3d.Dot(Sub(q.TransformPoint(new Vector3(b.center.x + ((i & 1) == 0 ? -1 : 1) * b.extents.x, b.center.y + ((i & 2) == 0 ? -1 : 1) * b.extents.y, b.center.z + ((i & 4) == 0 ? -1 : 1) * b.extents.z)), c), up));
+                }
+            return low == double.MaxValue ? -2 : Math.Max(-60, Math.Min(0, low)) - 0.15;
+        }
+
+        /// <summary>Compass bearing in degrees from one place to another on the same world.</summary>
+        public static double Bearing(CelestialBody b, double lat0, double lon0, double lat1, double lon1)
+        {
+            Vector3d d = Sub(b.GetWorldSurfacePosition(lat1, lon1, 0), b.GetWorldSurfacePosition(lat0, lon0, 0));
+            double a = Math.Atan2(Vector3d.Dot(d, Aim(b, lat0, lon0, 90, 0)), Vector3d.Dot(d, Aim(b, lat0, lon0, 0, 0))) * 180 / Math.PI;
+            return (a + 360) % 360;
+        }
+
         public static void Nudge(Vessel v, Vector3d dv) { Late.Call(v, "ChangeWorldVelocity", dv); }
         public static Vector3d Up(Vessel v) { return Norm(Sub(Pos(v), Centre(v.mainBody))); }
         public static double Gravity(Vessel v) { double r = Sub(Pos(v), Centre(v.mainBody)).magnitude; return Mu(v.mainBody) / (r * r); }

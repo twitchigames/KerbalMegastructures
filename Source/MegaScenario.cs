@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using Contracts;
@@ -22,6 +23,12 @@ namespace Megastructures
         public readonly List<ElevatorBase> baseCandidates = new List<ElevatorBase>(); // places the base search found
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
+        public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
+        public string towerLaunched = "";    // the ship last let go from a tower pad, until it reaches orbit
+        IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
+        public double TowerSearchProgress { get; private set; }
+        ConfigNode savedLift;
+        readonly List<TowerDrawer> towerDrawers = new List<TowerDrawer>();
         public int stage;                // contract steps finished
         ConfigNode savedRide; float beaconCheck;            // an elevator ride in progress when the game was saved
         float started, nextCheck;
@@ -62,7 +69,7 @@ namespace Megastructures
             }
             catch (Exception e) { Debug.LogException(e); }
         }
-        void Leaving(GameScenes to) { try { if (ElevatorRide.Current != null) ElevatorRide.Current.Park(); } catch (Exception e) { Debug.LogException(e); } }
+        void Leaving(GameScenes to) { try { if (ElevatorRide.Current != null) ElevatorRide.Current.Park(); if (TowerLift.Current != null) TowerLift.Current.Park(); } catch (Exception e) { Debug.LogException(e); } }
 
         void Offered(Contract c) { if (!(c is MegaContract)) CheckAgencies(); }
         void CheckAgencies()
@@ -93,7 +100,8 @@ namespace Megastructures
         static readonly string[] Keys = { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots",
             "linesMapped", "sitesChosen", "coresBuilt", "powerBuilt", "railsBuilt", "stationsOpened", "heavyThrowsAway",
             "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500",
-            "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired" };
+            "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
+            "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
@@ -103,7 +111,9 @@ namespace Megastructures
         /// </summary>
         public override void OnSave(ConfigNode node)
         {
-            Safe("progress", () => { node.AddValue("version", 4); node.AddValue("stage", stage); });
+            Safe("progress", () => { node.AddValue("version", 5); node.AddValue("stage", stage); });
+            Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); });
+            Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
             Safe("rings", () => { foreach (Structure s in structures) s.Save(node.AddNode(s.kind)); });
@@ -133,8 +143,13 @@ namespace Megastructures
             // 0.1 had two steps before the elevator study where there are now five.
             // 0.1 had two steps before the elevator study, 0.2 had four deliveries-and-crew steps, now there are two.
             int saved = (int)Structure.Num(node, "version");
-            if (saved == 0 && stage > 0) stage = stage <= 2 ? 0 : stage + 1;
-            else if (saved == 2 && stage > 1) stage = stage <= 3 ? 1 : stage - 2;
+            // Alpha: saves are not kept compatible. Before 0.4 there was no tower; its three steps now come first.
+            if (saved < 5 && stage > 0) stage += Stage.Survey;
+            towers.Clear(); towerCandidates.Clear(); towerSearch = null;
+            foreach (ConfigNode n in node.GetNodes("TOWER")) { TowerSite t = TowerSite.Load(n); if (t != null) towers.Add(t); }
+            foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
+            towerLaunched = node.GetValue("towerLaunched") ?? "";
+            savedLift = node.GetNode("LIFT");
             candidates.Clear(); sites.Clear(); workers.Clear(); bases.Clear(); baseCandidates.Clear();
             workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed");
             foreach (ConfigNode n in node.GetNodes("ELEVATOR_BASE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) bases.Add(b); }
@@ -146,7 +161,6 @@ namespace Megastructures
             // Before 0.3 an elevator was an anchor part linked straight to a counterweight. Those become finished bases,
             // and the elevator now takes four steps where it took one.
             foreach (ConfigNode n in node.GetNodes(Structure.Elevator)) { Structure s = Structure.Load(n, Structure.Elevator); if (s != null) bases.Add(ElevatorBase.FromOld(s)); }
-            if (saved < 4 && stage >= 4) stage = stage == 4 ? (bases.Count > 0 ? Stage.ElevRide : Stage.ElevBase) : stage + 2;
             foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
@@ -214,6 +228,13 @@ namespace Megastructures
         /// <summary>One Station draws each site, one ElevatorStation each base. Keeps the lists in step.</summary>
         void Yard()
         {
+            for (int i = towerDrawers.Count - 1; i >= 0; i--)
+                if (!towers.Contains(towerDrawers[i].Site)) { Destroy(towerDrawers[i]); towerDrawers.RemoveAt(i); }
+            foreach (TowerSite t in towers)
+            {
+                if (towerDrawers.Exists(x => x.Site == t)) continue;
+                TowerDrawer d = gameObject.AddComponent<TowerDrawer>(); d.Site = t; towerDrawers.Add(d);
+            }
             for (int i = elevators.Count - 1; i >= 0; i--)
                 if (!bases.Contains(elevators[i].Site)) { Destroy(elevators[i]); elevators.RemoveAt(i); }
             foreach (ElevatorBase b in bases)
@@ -245,6 +266,8 @@ namespace Megastructures
             Yard();
             Cables();
             if (savedRide != null && HighLogic.LoadedSceneIsFlight && ElevatorRide.Current == null) ResumeRide();
+            if (savedLift != null && HighLogic.LoadedSceneIsFlight && TowerLift.Current == null) ResumeLift();
+            TowerWork();
             if ((HighLogic.LoadedSceneIsFlight || HighLogic.LoadedScene == GameScenes.TRACKSTATION) && Time.realtimeSinceStartup > beaconCheck && Time.realtimeSinceStartup > started + 3)
             {
                 beaconCheck = Time.realtimeSinceStartup + 2;
@@ -259,7 +282,7 @@ namespace Megastructures
             if (Career && !lent && Time.realtimeSinceStartup > started + 3 && Time.realtimeSinceStartup > lendCheck)
             {
                 lendCheck = Time.realtimeSinceStartup + 1;
-                try { if (Working(0)) { Grant(Phys.ScannerPart, stage == 0); lent = true; } }
+                try { if (Working(Stage.Survey)) { Grant(Phys.ScannerPart, stage == Stage.Survey); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
             if (Career && !agencyChecked && Time.realtimeSinceStartup > started + 4) { agencyChecked = true; CheckAgencies(); }    // once per scene
@@ -276,7 +299,7 @@ namespace Megastructures
                 catch (Exception e) { Debug.LogException(e); }
             }
             // The first two workers come with the commissioning contract.
-            if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(2) && stage <= 2)
+            if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.FirstThrow) && stage <= Stage.FirstThrow)
             {
                 staffed = true;
                 try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " station workers have joined. Fly them to the station as passengers."); }
@@ -287,6 +310,64 @@ namespace Megastructures
             if (now < started + 6 || now < nextCheck) return;      // give the contract system time to load
             nextCheck = now + 5;
             try { OfferNext(); } catch (Exception e) { Debug.LogException(e); nextCheck = now + 120; }
+        }
+
+        /// <summary>
+        /// The tower site search, a few milliseconds a frame, and the check for a ship launched off a tower pad
+        /// reaching orbit.
+        /// </summary>
+        void TowerWork()
+        {
+            if (towerSearch != null)
+            {
+                System.Diagnostics.Stopwatch w = System.Diagnostics.Stopwatch.StartNew();
+                try
+                {
+                    while (w.ElapsedMilliseconds < 6)
+                    {
+                        if (!towerSearch.MoveNext()) { towerSearch = null; Ui.Say(towerCandidates.Count > 0 ? "Found " + towerCandidates.Count + " places for a tower." : "No flat high ground found near the Space Center."); break; }
+                        if (towerSearch.Current is double) TowerSearchProgress = (double)towerSearch.Current;
+                    }
+                }
+                catch (Exception e) { Debug.LogException(e); towerSearch = null; }
+            }
+            if (towerLaunched != "" && HighLogic.LoadedSceneIsFlight)
+            {
+                Vessel v = FlightGlobals.ActiveVessel;
+                if (v != null && v.id.ToString() == towerLaunched && Convert.ToString(Late.Get(v, "situation")) == "ORBITING")
+                {
+                    towerLaunched = ""; Count("towerOrbits");
+                    Ui.Say("In orbit, from the top of the tower.");
+                }
+            }
+        }
+
+        /// <summary>Starts looking for tower sites on the home world, replacing any found before.</summary>
+        public void FindTowerSites()
+        {
+            CelestialBody home = null;
+            foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) home = c;
+            if (home == null) return;
+            towerCandidates.Clear(); TowerSearchProgress = 0;
+            towerSearch = Towers.Find(home, towerCandidates).GetEnumerator();
+        }
+
+        /// <summary>Puts the saved lift ride back once its ship is loaded.</summary>
+        void ResumeLift()
+        {
+            try
+            {
+                TowerSite t = towers.Find(x => x.name == savedLift.GetValue("tower") && x.Open);
+                if (t == null) { savedLift = null; return; }
+                foreach (Vessel v in FlightGlobals.Vessels)
+                {
+                    if (!v.loaded || v.id.ToString() != savedLift.GetValue("vessel")) continue;
+                    ConfigNode n = savedLift; savedLift = null;
+                    TowerLift.Resume(v, t, n);
+                    return;
+                }
+            }
+            catch (Exception e) { Debug.LogException(e); savedLift = null; }
         }
 
         /// <summary>Puts the saved ride's ship back on its climber once that ship is loaded.</summary>
@@ -334,7 +415,8 @@ namespace Megastructures
                 string s = c.ContractState.ToString();
                 if (s == "Offered" || s == "Active") return;
             }
-            if (stage == 0 && !Cfg.Test && !BackFromMoon()) return;
+            if (stage == Stage.TowerSite && !Cfg.Test && !ReachedOrbit()) return;
+            if (stage == Stage.Survey && !Cfg.Test && !BackFromMoon()) return;
 
             MegaContract.Offering = stage;
             MegaContract made;
@@ -349,6 +431,13 @@ namespace Megastructures
             made.EnsureOffered();
             GameEvents.Contract.onContractsListChanged.Fire();
             Ui.Say("New megastructure contract at Mission Control");
+        }
+
+        /// <summary>True once a ship has made orbit of the home world.</summary>
+        public static bool ReachedOrbit()
+        {
+            ProgressTracking t = ProgressTracking.Instance;
+            return t != null && t.celestialBodyHome != null && t.celestialBodyHome.orbit != null && t.celestialBodyHome.orbit.IsComplete;
         }
 
         /// <summary>True once a ship has come home from orbit of, or a landing on, the survey target.</summary>
@@ -393,7 +482,7 @@ namespace Megastructures
         }
 
         /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
-        public bool SurveyOpen { get { return sites.Count == 0 || desk != null && desk.ShowSurvey || Career && stage == 0 && Working(0); } }
+        public bool SurveyOpen { get { return (!Career || stage >= Stage.Survey) && (sites.Count == 0 || desk != null && desk.ShowSurvey || Career && stage == Stage.Survey && Working(Stage.Survey)); } }
 
         public bool Working(int step)
         {

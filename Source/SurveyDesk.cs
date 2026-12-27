@@ -50,7 +50,7 @@ namespace Megastructures
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + 0.5f;
                 // In career the crater search starts by itself once enough of the Mun is mapped from orbit.
-                if (MegaScenario.Career && M.stage == 0 && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(0)
+                if (MegaScenario.Career && M.stage == Stage.Survey && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(Stage.Survey)
                     && Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed) Begin(Survey.Target);
                 Passes();
                 Waypoints();
@@ -143,7 +143,7 @@ namespace Megastructures
                 return;
             }
             s.strip = Cfg.ScanSwath;
-            if (!M.Working(0)) { s.status = "Waiting for the survey contract"; return; }
+            if (!M.Working(Stage.Survey)) { s.status = "Waiting for the survey contract"; return; }
             s.status = "Scanning: close survey, fly along a marked line";
             foreach (RailSite c in M.candidates)
             {

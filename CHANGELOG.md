@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 - 2026-12-27
+**New: the space tower.** Start a new save: the contract steps are renumbered.
+- **Three new contracts come first**, once you have reached orbit. Choose a tower site, build the tower, then ride up and launch from its pad into orbit. The Mun survey now comes fourth, still once you have been to the Mun and back. Station parts canisters unlock with the first tower contract.
+- **Site survey near the Space Center.** No scanner needed: the window finds three flat places within 150 km. They are the best trade between height and distance, the highest, and the nearest. The top deck is always 20 km above sea level, so higher ground means less tower to build. You can also put the tower wherever your ship is landed.
+- **Built by delivery.** 8 t for the foot, 4 t for the power plant, then 2.5 t for every kilometre of tower, unloaded from canisters as at the launch stations. The lattice rises with every load.
+- **The look.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 180 m across at the foot to 40 m at the top. It is made of bays, each a scaled copy of the one above. The bays near the camera are drawn in full. The whole height is drawn as six thin legs that stay visible far away, so it shows as a needle from the Space Center.
+- **The lift and the pad.** The lift carries a landed ship up the middle at up to 250 m/s, and time warp is fine. At the top the clamps hold the ship off rails until its engines make more thrust than it weighs, then let go: just stage. The pad also has buttons to release the clamps by hand or ride back down. A ride in progress is saved with the game.
+- Changed: the ship check in the editor starts on the Station parts job during the tower contracts.
+- Removed: the code that renumbered contracts from older saves. Saves are not kept compatible during the alpha.
+
 ## 0.3.35 - 2026-12-23
 - **Counterweight posts line up with radial parts.** It now has 12 orange posts, 30° apart and square to the part's axes, where before it had 6 at an odd angle. Radial decouplers and other radial parts placed with angle snap on (C in the editor), in 2, 3, 4, 6 or 12× symmetry, now land on a post.
 

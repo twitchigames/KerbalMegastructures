@@ -204,6 +204,50 @@ def elev_tail():   # the weight at the very top of the cable, far above stationa
     for s in(-1,1): b.box((s*8,0,-8),(3.4,3.4,8),'orange'); b.drum(.3,.3,26,27,'metal','lamp',n=10,c=(s*6,0),caps=1)
     b.torus(10.2,.2,26,'glow',48,6)
     return b
+K_BAY=1-0.009
+def tower_bay():   # one bay of the space tower lattice: legs 20 m out at the bottom, 20 m tall, a scaled copy of the bay above
+    b=B(); A=[math.radians(30+60*i) for i in range(6)]; r0,r1=20,20*K_BAY
+    P=lambda a,r,z:(r*math.cos(a),r*math.sin(a),z)
+    for i,a in enumerate(A):
+        a2=A[(i+1)%6]
+        b.tube(P(a,r0,0),P(a,r1,20),.9,'white',10)
+        b.tube(P(a,r0,0),P(a2,r0,0),.45,'white',8)
+        b.tube(P(a,r0,0),P(a2,r1,20),.3,'orange',6); b.tube(P(a2,r0,0),P(a,r1,20),.3,'orange',6)
+        b.box(P(a,r0+.2,10),(.25,1.4,.25),'hazard',a)          # a marker band on each leg
+    return b
+def tower_rail():  # the lift's four guide rails, 20 m of them, the same size all the way up
+    b=B()
+    for a in ring(4): x,y=7.4*math.cos(a),7.4*math.sin(a); b.tube((x,y,0),(x,y,20),.3,'metal',8); b.box((x*1.04,y*1.04,10),(.5,.5,1.2),'grey',a)
+    return b
+def tower_liftdeck():   # the lift platform: its top is the ship's floor, z = 0
+    b=B(); b.drum(6.6,6.6,-1,0,'grey','grey',n=6,rot=math.pi/6); b.side(6.62,6.62,-.9,-.1,'orange',6,rot=math.pi/6)
+    for a in ring(4): b.box((7*math.cos(a),7*math.sin(a),-.5),(.9,.9,1.6),'metal',a)
+    return b
+def tower_pad():   # the deck on top, its surface at z = 2, a square hole in the middle for the lift
+    b=B()
+    for c,sz in(((0,15.5,1),(48,17,2)),((0,-15.5,1),(48,17,2)),((15.5,0,1),(17,14,2)),((-15.5,0,1),(17,14,2))): b.box(c,sz,'grey',top='concrete')
+    for c,sz in(((0,7.2,2.02),(14.8,.4,.05)),((0,-7.2,2.02),(14.8,.4,.05)),((7.2,0,2.02),(.4,14.8,.05)),((-7.2,0,2.02),(.4,14.8,.05))): b.box(c,sz,'hazard')
+    for x in(-8.6,8.6):
+        for y in(-8.6,8.6): b.box((x,y,6),(1.4,1.4,8),'orange',top='dark'); b.box((x*.93,y*.93,8.5),(1.6,1.6,.8),'metal')
+    for x,y in((-23.4,0),(23.4,0)): b.box((x,y,2.5),(.15,48,1),'metal')
+    for x,y in((0,-23.4),(0,23.4)): b.box((x,y,2.5),(48,.15,1),'metal')
+    for x in(-23,23):
+        for y in(-23,23): b.drum(.35,.35,2,3,'metal','lamp',n=8,c=(x,y),caps=1)
+    b.tube((22,-22,2),(22,-22,14),.25,'metal',8); b.drum(.5,.5,14,15,'metal','lamp',n=10,c=(22,-22),caps=1)
+    return b
+def tower_foot():  # the lift house at the bottom: a platform at lift height (z = 1.5) inside low walls
+    b=B(); b.drum(16,16,0,1.5,'concrete','concrete',n=6,rot=math.pi/6,flat=True)
+    for i in range(6):
+        a=math.radians(60*i); 
+        if i==0: continue                                   # open to the east, where ships come in
+        b.box((13.5*math.cos(a),13.5*math.sin(a),5),(1.2,13,7),'white',a,top='grey')
+    for i in range(6):
+        a=math.radians(30+60*i); b.box((15.6*math.cos(a),15.6*math.sin(a),5.5),(1.6,1.6,8),'orange',a,top='dark')
+    for a in(math.radians(-30),math.radians(30)): b.drum(.3,.3,9.5,10.4,'metal','lamp',n=8,c=(15.6*math.cos(a),15.6*math.sin(a)),caps=1)
+    b.box((14,0,.8),(4,10,.6),'hazard')
+    return b
+def tower_shoe():   # the block each leg stands on; stacked down to the ground on a slope. Top at z = 0
+    b=B(); b.box((0,0,-3),(8,8,6),'concrete'); b.box((0,0,-.6),(8.1,8.1,.5),'hazard'); return b
 def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top
     r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'white',28)
     for z in(-.62,.02,.66): b.side(r*1.006,r*1.006,z-.2,z+.2,'cable',28); b.side(r*1.012,r*1.012,z-.24,z-.2,'grey',28); b.side(r*1.012,r*1.012,z+.2,z+.24,'grey',28)

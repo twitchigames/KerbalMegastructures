@@ -25,7 +25,7 @@ namespace Megastructures
         ElevatorBase built; int errors;
         static Material mat;
 
-        static GameObject Model(string name)
+        internal static GameObject Model(string name)
         {
             GameObject g = Late.Call(GameDatabase.Instance, "GetModel", Models + name) as GameObject;
             if (g == null) throw new InvalidOperationException("Model missing: " + name);

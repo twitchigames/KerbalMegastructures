@@ -1,12 +1,12 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.3.35
+For Kerbal Space Program 1.12. Current version: 0.4.0
 
 ![The Mun launch station and its rail](docs/hall.png)
 
-Mass drivers on the Mun and other airless worlds, then space elevators and orbital rings, all unlocked through career contracts.
+A space tower beside the Space Center, mass drivers on the Mun and other airless worlds, then space elevators and orbital rings, all unlocked through career contracts.
 
-**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, stations on other worlds, the space elevator (rebuilt in 0.3) and the orbital ring have not, so back up your save first. Saves are not kept compatible between alpha versions: start a new save after updating.
+**Alpha.** The Mun survey, station and rail have been flown in the real game in sandbox. The career contracts, the space tower (new in 0.4), stations on other worlds, the space elevator (rebuilt in 0.3) and the orbital ring have not, so back up your save first. Saves are not kept compatible between alpha versions: start a new save after updating.
 
 ## Install
 Download a zip from the [Releases page](https://github.com/twitchigames/KerbalMegastructures/releases), or press **Code > Download ZIP** here. Either one has the ready-to-play mod inside. Delete the old `GameData/Megastructures` folder, then copy in the new one. No other mods needed.
@@ -15,21 +15,35 @@ The mod comes with a Kerbal Megastructures flag, which you can pick in the flag 
 Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
-Contracts appear one at a time in Mission Control, starting once you have come home from Mun orbit or a landing.
+Contracts appear one at a time in Mission Control, starting once you have reached orbit. The Mun contracts start once you have also come home from Mun orbit or a landing.
 
 | # | Do this | Unlocks |
 |---|---|---|
-| 1 | Map half the Mun from orbit, scan three crater walls up close, and choose a site | Survey scanner (on accepting), station parts canisters |
-| 2 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
-| 3 | Fly two station workers to the station and fire a ship | Portable mass driver |
-| 4 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight, cable cask |
-| 5 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
-| 6 | Wind 10 t of Munar cable, fired from the Mun, onto a counterweight; fly it into the slot over the base and lower the cable | |
-| 7 | Fly two climber operators to the base, then ride up and back down | |
-| 8 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
-| 9 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| 1 | Choose a space tower site near the Space Center | Station parts canisters |
+| 2 | Deliver station parts to the tower: foot, power plant, then the tower itself, until its top deck reaches 20 km | |
+| 3 | Ride the lift to the top and launch from the pad into orbit | |
+| 4 | Map half the Mun from orbit, scan three crater walls up close, and choose a site | Survey scanner (on accepting) |
+| 5 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
+| 6 | Fly two station workers to the station and fire a ship | Portable mass driver |
+| 7 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight, cable cask |
+| 8 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
+| 9 | Wind 10 t of Munar cable, fired from the Mun, onto a counterweight; fly it into the slot over the base and lower the cable | |
+| 10 | Fly two climber operators to the base, then ride up and back down | |
+| 11 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
+| 12 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
 Science and sandbox saves have all parts from the start.
+
+## Space tower
+A lattice tower near the Space Center, with a lift up the middle and a launch pad on top, 20 km above sea level. Launching from there skips the thickest air: the pressure on the pad is a few percent of sea level.
+
+![The top of the space tower, and its foot](docs/tower.png)
+
+1. **Choose a site.** The window lists three places within 150 km of the Space Center: the best trade between height and distance, the highest, and the nearest. The higher the ground, the less tower there is to build. You can also put it wherever your ship is landed.
+2. **Build it.** Bring station parts in canisters and land inside the circle: 8 t for the foot, 4 t for the power plant, then 2.5 t for every kilometre of tower. The tower rises with every load, so you can watch it grow. Planes, rovers and suborbital hops all work.
+3. **Ride up.** Land beside the tower and press **Load onto the lift**, then **Go up**. The lift climbs at up to 250 m/s, and time warp is fine. At the top the pad's clamps hold your ship until its engines make more thrust than it weighs, then let go, like stock launch clamps: just stage. You can also release the clamps by hand, or ride back down.
+
+From far away it is drawn as a thin needle, so you can see it from the Space Center. Up close you see the full lattice.
 
 ## Launch stations
 Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Survey for another station** while you are there.

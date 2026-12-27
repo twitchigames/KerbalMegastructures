@@ -17,6 +17,7 @@ namespace Megastructures
             List<IBuildSite> all = new List<IBuildSite>();
             foreach (RailSite s in MegaScenario.Instance.sites) all.Add(s);
             foreach (ElevatorBase s in MegaScenario.Instance.bases) all.Add(s);
+            foreach (TowerSite s in MegaScenario.Instance.towers) all.Add(s);
             bool parts = Phys.PartsAboard(v) > 0.001, cable = Phys.CableAboard(v) > 0.001;
             foreach (IBuildSite s in all)
             {
@@ -58,7 +59,7 @@ namespace Megastructures
             try
             {
                 IBuildSite s = Dock(part.vessel);
-                if (s == null) Ui.Say("Not close enough to a station or elevator base that needs parts");
+                if (s == null) Ui.Say("Not close enough to a station, elevator base or tower that needs parts");
                 else Unload(new[] { part }, s);
                 next = 0;
             }

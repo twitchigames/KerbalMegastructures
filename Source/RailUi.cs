@@ -61,9 +61,9 @@ namespace Megastructures
             if (t == null) return;
             List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
-            if (!M.Working(0))
+            if (!M.Working(Stage.Survey))
             {
-                bool offered = !MegaScenario.Career || M.stage > 0 || Cfg.Test || MegaScenario.BackFromMoon();
+                bool offered = !MegaScenario.Career || M.stage > Stage.Survey || Cfg.Test || MegaScenario.BackFromMoon();
                 Line(offered ? "Accept the survey contract at Mission Control to begin." : "The survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
                 return;
             }
@@ -80,7 +80,7 @@ namespace Megastructures
             else
             {
                 double lo, hi; Mapping.Band(t, out lo, out hi);
-                if (cov < Cfg.MapNeed) Note("Map " + t.bodyName + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == 0 ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
+                if (cov < Cfg.MapNeed) Note("Map " + t.bodyName + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == Stage.Survey ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
                 if (cov > 0 && GUILayout.Button(list.Count == 0 ? "Search the mapped ground of " + t.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% mapped")) Do("Search", () => M.Desk.Begin(t));
                 if (list.Count == 0 && cov > 0) Line("No sites yet.");
             }
