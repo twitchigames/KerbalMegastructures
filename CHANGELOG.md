@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.14 - 2026-12-28
+- **Fixed: the crook's girder and struts looked filled in with grey.** The thin line that draws the crook from far away ran down the middle of the girder at the full girder's width, so up close it showed as a solid grey panel inside the lattice. It now runs along the girder's bottom chord, thinner than the chord itself, so up close it hides inside it, like the tower's far-away legs do.
+
+
 ## 0.4.13 - 2026-12-28
 - **Fixed: fast crook throws tumbled and stalled.** The sled steered the ship with physics, as on the Mun, but on Kerbin it climbs through thick air. At 1,200 m/s the air turned the ship over on the rail, and its drag then outweighed the sled's push, so it slowed to a crawl part way up. The crook now carries the ship on rails the whole way, like the tower lift: it follows the rail exactly at the sled's speed, nose along the rail, with no drag, heating or tumbling, and comes off rails as it leaves the top. The mass driver on airless worlds is unchanged.
 - The throw panel no longer shows a g load for the crook, since the ride is on rails.

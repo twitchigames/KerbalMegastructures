@@ -118,7 +118,7 @@ namespace Megastructures
     /// </summary>
     public class CrookDrawing
     {
-        public const double Piece = 40, Depth = 10;
+        public const double Piece = 40, Depth = 10, Chord = 0.5;      // the girder's bottom chord has a radius of 0.6 m
         class Slot { public string model; public Vector3 at; public Quaternion turn; public float stretch; public double near; }
         GameObject root, lines, sled, hall;
         Mesh lineMesh; Material mat; MaterialPropertyBlock fade;
@@ -282,11 +282,12 @@ namespace Megastructures
             for (double d = 0; ; d += 250)
             {
                 double pf, pu, df, du; p.At(Math.Min(d, p.Length), out pf, out pu, out df, out du);
-                girder.Add(new[] { pu - df * t.RideSide * Depth / 2, pf + du * t.RideSide * Depth / 2 });
+                girder.Add(new[] { pu - df * t.RideSide * Depth, pf + du * t.RideSide * Depth });      // along the bottom chord
                 if (d >= p.Length) break;
             }
-            Strip(girder, eye, Depth / 2, vs, cs, ts, c);
-            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1], e[0] }, new[] { e[3], e[2] } }, eye, Depth / 2, vs, cs, ts, c);
+            // Up close the strips are thinner than the chords they run along, so they hide inside them, like the tower's legs.
+            Strip(girder, eye, Chord, vs, cs, ts, c);
+            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1] - Depth / 2, e[0] }, new[] { e[3] - Depth / 2, e[2] } }, eye, Chord, vs, cs, ts, c);
             lineMesh.Clear();
             lineMesh.vertices = vs.ToArray(); lineMesh.colors = cs.ToArray(); lineMesh.triangles = ts.ToArray();
             lineMesh.RecalculateBounds();
@@ -301,7 +302,7 @@ namespace Megastructures
                 double[] a = at[k], b = at[Math.Min(at.Count - 1, k + 1)], z = at[Math.Max(0, k - 1)];
                 double ay = b[0] - z[0], az = b[1] - z[1], al = Math.Sqrt(ay * ay + az * az), ny = az / al, nz = -ay / al;      // across the line, in the plane
                 double ex = eye.x, ey = eye.y - a[0], ez = eye.z - a[1];
-                double h = Math.Max(w * 0.85, Math.Sqrt(ex * ex + ey * ey + ez * ez) * 0.0006);
+                double h = Math.Max(w, Math.Sqrt(ex * ex + ey * ey + ez * ez) * 0.0006);
                 vs.Add(new Vector3((float)h, (float)a[0], (float)a[1])); vs.Add(new Vector3((float)-h, (float)a[0], (float)a[1]));
                 vs.Add(new Vector3(0, (float)(a[0] + ny * h), (float)(a[1] + nz * h))); vs.Add(new Vector3(0, (float)(a[0] - ny * h), (float)(a[1] - nz * h)));
                 for (int j = 0; j < 4; j++) cs.Add(c);
