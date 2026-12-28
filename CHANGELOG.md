@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8 - 2026-12-28
+- **With Making History, the tower is a real launch site**, made the same way as the Desert and Woomerang sites. A `LaunchSite` stands on a `PQSCity2` object at the tower's foot, added with the game's own `AddLaunchSite`, as Squad's notes for modders describe. Pick **Space tower** in the editor's launch site list, or press **Launch from the tower** in the Megastructures window, and the game launches the ship at the foot of the tower itself.
+- **Without Making History** the game takes no new launch sites, so the ship launches from the pad and is moved to the tower lift.
+- **Fixed: the ship stayed on the pad** (0.4.7). It was taken in its very first moments, while the game was still placing it, so the game put it straight back. The mod now waits until the ship is off rails and has had two seconds to settle, then moves it onto the lift. This applies at the tower's own launch site too.
+- **Removed: the tower as a "Space Center facility"** (0.4.5 to 0.4.6). The game's launch code only accepts its own facilities there, and disguising the tower as the launch pad sent ships to the real pad.
+
 ## 0.4.7 - 2026-12-28
 - **Launching from the tower no longer goes through the game's launch code at all.** Choose the tower in the VAB: with **Launch from the tower** in the Megastructures window, or by picking **Space tower** in the editor's own launch site list. Then press Launch as usual. The ship rolls out on the launch pad, and as soon as it appears the mod carries it to the lift deck at the foot of the tower. The game only ever launches from its own pad, so there is nothing for it to refuse, and it works without Making History. The choice is remembered with the game until you switch back to **Launch from the Space Center**.
 - Fixed: a ship with no recorded landing place could stop the tower's launch check with an error.

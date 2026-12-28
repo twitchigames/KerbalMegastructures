@@ -25,7 +25,7 @@ namespace Megastructures
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
         public bool launchToTower;          // ships launched from the VAB go to the tower lift
-        public string towerLaunched = ""; string liftedAtLaunch = ""; float siteCheck;    // the ship last let go from a tower pad, until it reaches orbit
+        public string towerLaunched = ""; string liftedAtLaunch = "", settleFor = ""; float siteCheck, settleAt;    // the ship last let go from a tower pad, until it reaches orbit
         IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
         public double TowerSearchProgress { get; private set; }
         ConfigNode savedLift;
@@ -341,21 +341,21 @@ namespace Megastructures
             else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
             // Picking the tower in the editor's own launch site list chooses it too, but the launch itself always goes
             // from the pad: the game's launch code only knows its own facilities.
-            if (openTower != null && HighLogic.LoadedScene == GameScenes.EDITOR && TowerLaunchSite.Selected == TowerLaunchSite.Facility)
-            {
-                TowerLaunchSite.Select(false); launchToTower = true;
-                Ui.Say("Launching from the tower: the ship rolls out on the pad and is carried straight to the tower lift.");
-            }
             if (openTower != null && HighLogic.LoadedSceneIsFlight && TowerLift.Current == null)
             {
                 Vessel lv = FlightGlobals.ActiveVessel;
                 if (lv != null && lv.loaded && lv.id.ToString() != liftedAtLaunch && Convert.ToString(Late.Get(lv, "situation")) == "PRELAUNCH" && lv.mainBody == openTower.Body)
                 {
                     bool atTower = Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon) < 40;
-                    bool onPad = launchToTower && ((lv.landedAt ?? "").Contains("LaunchPad") || Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, Elevators.KscLat, Elevators.KscLon) < 2000);
-                    if (atTower || onPad)
+                    bool onPad = launchToTower && !TowerLaunchSite.Registered && ((lv.landedAt ?? "").Contains("LaunchPad") || Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, Elevators.KscLat, Elevators.KscLon) < 2000);
+                    // Wait for the game to finish placing the new ship and let it settle: taken in its first moments,
+                    // the game puts it straight back where it launched.
+                    if (!atTower && !onPad) settleFor = "";
+                    else if (settleFor != lv.id.ToString()) { settleFor = lv.id.ToString(); settleAt = Time.realtimeSinceStartup + 2; }
+                    else if (!(bool)Late.Get(lv, "packed") && Time.realtimeSinceStartup >= settleAt)
                     {
-                        liftedAtLaunch = lv.id.ToString();
+                        liftedAtLaunch = lv.id.ToString(); settleFor = "";
+                        try { Late.Set(lv, "situation", Enum.Parse(Late.Get(lv, "situation").GetType(), "LANDED")); } catch (Exception) { }
                         TowerLift.Load(lv, openTower);
                         Ui.Say("On the tower lift. Press Go up in the Megastructures window (Alt+M).");
                     }

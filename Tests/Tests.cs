@@ -82,29 +82,40 @@ static class T {
       FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
     // a launch site of the game's own kind
-    Call(m,"Update"); var fac=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility);
-    Is("  finished tower added to the launch sites",fac!=null&&PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac.editorFacility==EditorFacility.VAB&&fac.hostBody==K&&fac.facilityDisplayName.Contains(tw.name));
-    Is("  known to the game's facility check as the launch pad, after the real one",fac!=null&&fac.name=="LaunchPad"&&Array.IndexOf(PSystemSetup.Instance.SpaceCenterFacilities,fac)>0);
-    Is("  with a spawn point set up on the lift deck",fac!=null&&fac.spawnPoints.Length==1&&fac.spawnPoints[0].placed&&fac.spawnPoints[0].spawnTransformURL=="spawn"&&fac.facilityTransform!=null);
-    Call(m,"Update"); Is("  only once",PSystemSetup.Instance.SpaceCenterFacilities.Length==2);
-    { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var fac2=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac2!=fac); tw.lon=wl; Call(m,"Update"); }
+    // a launch site of the game's own kind, as the Desert and Woomerang sites, when Making History is there
+    Call(m,"Update"); var lsite=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility);
+    Is("  finished tower added to the launch sites",lsite!=null&&PSystemSetup.Instance.LaunchSites.Count==1&&lsite.editorFacility==EditorFacility.VAB&&lsite.launchSiteName.Contains(tw.name)&&lsite.pqsName=="Kerbin");
+    Is("  on a PQSCity2 at the foot of the tower",lsite!=null&&lsite.setUp&&lsite.placed&&lsite.pqsCity2.lat==tw.lat&&lsite.pqsCity2.lon==tw.lon&&Math.Abs(lsite.pqsCity2.alt-(tw.Floor+TowerDrawer.LiftDeck))<1e-9&&lsite.pqsCity2.setUp&&lsite.pqsCity2.orientated&&lsite.pqsCity2.sphere==K.pqsController);
+    Is("  with its spawn point",lsite!=null&&lsite.spawnPoints.Length==1&&lsite.spawnPoints[0].host==lsite&&lsite.spawnPoints[0].spawnTransformURL=="spawn"&&lsite.launchSiteTransformURL==TowerLaunchSite.Facility);
+    Call(m,"Update"); Is("  only once",PSystemSetup.Instance.LaunchSites.Count==1);
+    { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var ls2=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.LaunchSites.Count==1&&ls2!=lsite); tw.lon=wl; Call(m,"Update"); }
+    Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
     { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
-      Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
-      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower, by way of the pad",m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
-      GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",!m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
-      EditorLogic.fetch.launchSiteName=TowerLaunchSite.Facility; Call(m,"Update"); Is("  picking it in the game's own list does the same, and never launches from it directly",m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
+      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower's own launch site",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility&&!m.launchToTower);
+      GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",EditorLogic.fetch.launchSiteName=="LaunchPad");
       HighLogic.LoadedScene=ws; EditorLogic.fetch=null; }
+    Action settle=()=>{ Call(m,"Update"); UnityEngine.Time.Now+=3; Call(m,"Update"); };
     { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
       var nv=Ship(K,tw.lat,tw.lon,2,null); nv.situation="PRELAUNCH"; nv.Landed=true; nv.loaded=true; FlightGlobals.A=nv; Call(m,"Update");
-      Is("  a ship launched at the tower goes straight onto the lift",nv.GetComponent<TowerLift>()!=null&&nv.GetComponent<TowerLift>().phase==TowerLift.Phase.Parked);
-      nv.GetComponent<TowerLift>().Unload(); Call(m,"Update"); Is("  once only: unloading it does not put it back",nv.GetComponent<TowerLift>()==null);
-      FlightGlobals.V.Remove(nv);
-      var pv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); pv.situation="PRELAUNCH"; pv.Landed=true; pv.loaded=true; pv.landedAt="LaunchPad"; FlightGlobals.A=pv; Call(m,"Update");
-      Is("  a ship launched on the pad goes straight to the tower lift",pv.GetComponent<TowerLift>()!=null&&pv.GetComponent<TowerLift>().site==tw);
+      Is("  a ship launched at the tower is left to settle first",nv.GetComponent<TowerLift>()==null);
+      nv.packed=true; UnityEngine.Time.Now+=3; Call(m,"Update"); Is("  and not taken while the game still has it on rails",nv.GetComponent<TowerLift>()==null);
+      nv.packed=false; Call(m,"Update"); Is("  then goes onto the lift",nv.GetComponent<TowerLift>()!=null&&nv.GetComponent<TowerLift>().phase==TowerLift.Phase.Parked);
+      nv.GetComponent<TowerLift>().Unload(); settle(); Is("  once only: unloading it does not put it back",nv.GetComponent<TowerLift>()==null);
+      FlightGlobals.V.Remove(nv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
+    // without Making History: the game takes no new launch sites, so launches go by way of the pad
+    PSystemSetup.MakingHistory=false; TowerLaunchSite.Unregister(); Call(m,"Update");
+    Is("  without Making History: not a launch site",PSystemSetup.Instance.LaunchSites.Count==0);
+    { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
+      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  launch from the tower by way of the pad",m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
+      HighLogic.LoadedScene=ws; EditorLogic.fetch=null; }
+    { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
+      var pv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); pv.situation="PRELAUNCH"; pv.Landed=true; pv.loaded=true; pv.landedAt="LaunchPad"; FlightGlobals.A=pv; settle();
+      Is("  a ship launched on the pad goes to the tower lift once it has settled",pv.GetComponent<TowerLift>()!=null&&pv.GetComponent<TowerLift>().site==tw);
       pv.GetComponent<TowerLift>().Unload(); FlightGlobals.V.Remove(pv);
-      m.launchToTower=false; var qv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); qv.situation="PRELAUNCH"; qv.Landed=true; qv.loaded=true; qv.landedAt="LaunchPad"; FlightGlobals.A=qv; Call(m,"Update");
+      m.launchToTower=false; var qv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); qv.situation="PRELAUNCH"; qv.Landed=true; qv.loaded=true; qv.landedAt="LaunchPad"; FlightGlobals.A=qv; settle();
       Is("  not when launching from the Space Center",qv.GetComponent<TowerLift>()==null); FlightGlobals.V.Remove(qv);
       HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
+    PSystemSetup.MakingHistory=true; TowerLaunchSite.Unregister(); Call(m,"Update");
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
     wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
     // the lift
@@ -127,7 +138,7 @@ static class T {
       lv.situation="ORBITING"; Call(m,"Update"); Is("  orbit from the tower counted",m.Stat("towerOrbits")>=1&&m.towerLaunched=="");
       FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  launch contract complete",done()==3&&m.stage==Stage.Survey);
-    m.towers.Clear(); Call(m,"Update"); System.Threading.Thread.Sleep(10); typeof(MegaScenario).GetField("siteCheck",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(m,0f); Call(m,"Update"); Is("  no tower, no launch site",PSystemSetup.Instance.SpaceCenterFacilities.Length==1);
+    m.towers.Clear(); Call(m,"Update"); System.Threading.Thread.Sleep(10); typeof(MegaScenario).GetField("siteCheck",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(m,0f); Call(m,"Update"); Is("  no tower, no launch site",PSystemSetup.Instance.LaunchSites.Count==0);
     K.pqsController.F=null; cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Completed); GameDatabase.Count.Clear(); m.towers.Clear(); Call(m,"Update"); }      // the rest counts the Mun and later contracts from zero
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
   mt.returnFromOrbit.Done=true; wait(); Is("survey offered",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("survey"));
