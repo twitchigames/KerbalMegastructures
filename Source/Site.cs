@@ -119,6 +119,7 @@ namespace Megastructures
         public RailPath Path { get { return path ?? (path = new RailPath(rail, step, Body.Radius)); } }
 
         public double RideSide { get { return 1; } }
+        public bool Carried { get { return false; } }
 
         public void Cleared(Vessel v, double speed)
         {

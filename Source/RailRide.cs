@@ -74,7 +74,8 @@ namespace Megastructures
         public const double DoorSeconds = 3;
         double wait;
         public double speed, along, now;
-        double height = 5, settled;
+        double height = 5, settled, lastUT = double.NaN;
+        Quaternion offset = Quaternion.identity;      // the vessel's rotation relative to its control point
         public double Length { get; private set; }     // nose to tail
         public double Middle { get; private set; }     // centre of the ship, metres ahead of the root part
         public double SledAt { get { return along + Middle; } }
@@ -94,6 +95,7 @@ namespace Megastructures
             Vector3d at = pos + nrm * (r.height + 1);
             Phys.Teleport(v, at, v.mainBody.getRFrmVel(at));
             Transform t = Control(v);
+            r.offset = Quaternion.Inverse(t.rotation) * v.transform.rotation;
             Quaternion want = Quaternion.LookRotation((Vector3)(nrm * -1.0), (Vector3)dir);
             Late.Call(v, "SetRotation", want * Quaternion.Inverse(t.rotation) * v.transform.rotation);
             return r;
@@ -161,6 +163,7 @@ namespace Megastructures
         {
             Vessel v = gameObject.GetComponent<Vessel>();
             if (v == null) { Destroy(this); return; }
+            if (track.Carried) { Carry(v); return; }
             if (Phys.Packed(v)) return;
             double dt = Time.fixedDeltaTime;
             if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) fired = true; }
@@ -189,6 +192,39 @@ namespace Megastructures
             Phys.Nudge(v, Phys.Sub(dir * target + pull, v.srf_velocity) + Phys.Up(v) * (Phys.Gravity(v) * dt));
             if (!fired && settled < 10) settled += dt;
             Turn(v, dir, nrm);
+        }
+
+        /// <summary>
+        /// A ride through air: the ship is held on rails the whole way, like the tower lift, and moved along the track
+        /// at the sled's speed, so the air can neither slow it nor turn it over. It comes off rails as it leaves the end.
+        /// </summary>
+        void Carry(Vessel v)
+        {
+            Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
+            double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);
+            lastUT = ut;
+            if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) { fired = true; dt = 0; } }
+            double end = track.Path.Length - Middle;           // the root's distance along when the middle of the ship leaves the rail
+            if (fired)
+            {
+                double accel = speed * speed / (2 * (track.Path.Length - startAt - 20));
+                for (double left = dt; left > 1e-9 && along < end; )
+                {
+                    double step = Math.Min(left, 0.02);
+                    double was = now; now = Math.Min(speed, now + accel * step);
+                    along += (was + now) / 2 * step; left -= step;
+                }
+            }
+            Vector3d pos, dir, nrm;
+            Rail(Math.Min(along, end), out pos, out dir, out nrm);
+            Vector3d at = pos + nrm * height;
+            Phys.Move(v, at, dir * now + v.mainBody.getRFrmVel(at));
+            Late.Call(v, "SetRotation", Quaternion.LookRotation((Vector3)(nrm * -1.0), (Vector3)dir) * offset);
+            if (fired && along >= end)
+            {
+                track.Cleared(v, now);
+                Destroy(this);
+            }
         }
 
         /// <summary>Keeps the nose pointed along the rail by turning the whole ship as one solid object.</summary>

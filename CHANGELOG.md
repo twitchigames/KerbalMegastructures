@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.13 - 2026-12-28
+- **Fixed: fast crook throws tumbled and stalled.** The sled steered the ship with physics, as on the Mun, but on Kerbin it climbs through thick air. At 1,200 m/s the air turned the ship over on the rail, and its drag then outweighed the sled's push, so it slowed to a crawl part way up. The crook now carries the ship on rails the whole way, like the tower lift: it follows the rail exactly at the sled's speed, nose along the rail, with no drag, heating or tumbling, and comes off rails as it leaves the top. The mass driver on airless worlds is unchanged.
+- The throw panel no longer shows a g load for the crook, since the ride is on rails.
+
+
 ## 0.4.12 - 2026-12-28
 - **New: the crook, the space tower's launch rail.** A rail straight up the tower's east face that swings out to the east from about 8 km up, in a 20 km radius curve braced back to the tower, and leaves the top climbing at 60°, almost 3 km east of the tower. Load a ship at the foot, choose a speed of up to 1,200 m/s and throw it. The sled pushes it the whole 18 km, so even 1,000 m/s is only about 6 g. The throw panel shows the g load and the apoapsis without the air. The rail and its girder are drawn in full near the camera and as thin lines from far away; the girder and struts are solid.
 - **Side contracts.** The crook comes as an upgrade contract, offered once the tower ride is done, alongside the main line, and nothing waits for it: deliver 20 t of parts to the tower for the crook, then throw a ship off it and reach orbit. In sandbox and science, parts unloaded at a finished tower go to the crook, and there is a shortcut to build it.

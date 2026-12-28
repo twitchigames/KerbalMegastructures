@@ -14,6 +14,8 @@ namespace Megastructures
         void Frame(out Vector3d origin, out Vector3d forward, out Vector3d up);
         /// <summary>Which side of the rail the ship rides: +1 on top, as on a mass driver; -1 underneath, as on the crook.</summary>
         double RideSide { get; }
+        /// <summary>Held on rails the whole ride, as through air, rather than steered by physics.</summary>
+        bool Carried { get; }
         /// <summary>A ship has just left the end of the track at this speed.</summary>
         void Cleared(Vessel v, double speed);
     }
@@ -36,6 +38,7 @@ namespace Megastructures
         public string Name { get { return site.name + " crook"; } }
         public CelestialBody Body { get { return site.Body; } }
         public double RideSide { get { return -1; } }
+        public bool Carried { get { return true; } }
 
         /// <summary>How far east of the tower's middle its east face is, at a height above the lift floor.</summary>
         public double Face(double h) { return site.HalfWidth(h) * Math.Cos(Math.PI / 6); }
@@ -164,13 +167,7 @@ namespace Megastructures
             RailRide r = Ride(t);
             Sled(r != null ? r.Length : Time.realtimeSinceStartup < sledRests ? restLength : 9);
             double at = RailRide.Start;
-            if (r != null && r.fired)
-            {
-                Vector3d d = Phys.Sub(r.transform.position, o);
-                at = Math.Min(t.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u), r.along) + r.Middle, t.Path.Length);
-                sledRests = Time.realtimeSinceStartup + 12; restLength = r.Length;
-            }
-            else if (r != null) at = r.SledAt;
+            if (r != null) { at = Math.Min(r.SledAt, t.Path.Length); if (r.fired) { sledRests = Time.realtimeSinceStartup + 12; restLength = r.Length; } }
             else if (Time.realtimeSinceStartup < sledRests) at = t.Path.Length;
             Pose(sled.transform, t, at);
             sounds.Tick(hall.transform, r, r == null ? new Vector3d(0, 0, 0) : (Vector3d)r.transform.position);

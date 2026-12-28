@@ -190,10 +190,10 @@ namespace Megastructures
                 crookCast = Forecast.Make(c, crookSpeed); crookCastAt = crookSpeed; crookCastNext = Time.realtimeSinceStartup + 0.15f;
             }
             Divider();
-            Row("Ride", crookCast.seconds.ToString("F0") + " s, up to " + crookCast.peakG.ToString("F1") + " g", crookCast.peakG > 15 ? Rust : Text);
+            Row("Ride", crookCast.seconds.ToString("F0") + " s");
             Row("Leaves the rail", Phys.Km(t.Floor + t.Height) + " up, " + Phys.Km(c.Reach) + " east of the tower, climbing at " + CrookTrack.Exit.ToString("F0") + "°");
             Row("Apoapsis", double.IsInfinity(crookCast.ap) ? "escapes" : Phys.Km(crookCast.ap - b.Radius) + " without the air");
-            Note("The air slows it, so the real apoapsis is lower, and fast throws heat the ship on the way up through the thick air. Then the engines take over: turn east and burn.");
+            Note("The sled carries the ship clamped down the whole way, so the air can't slow it, heat it or turn it over on the rail. Once it lets go, the air slows it, so the real apoapsis is lower. Then the engines take over: turn east and burn.");
             if (GUILayout.Button("Get off: set the ship down at the foot")) Do("Unloading", () => { ride.Stop(); double la, lo; c.Parking(out la, out lo); Phys.LowerTo(v, la, lo, false); });
             GUILayout.Space(4);
             if (FireButton("THROW"))
