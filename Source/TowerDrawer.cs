@@ -25,6 +25,9 @@ namespace Megastructures
         GameObject root, foot, pad, deck, power, legs;
         Mesh legMesh; Material mat;
         readonly List<GameObject> bays = new List<GameObject>(), rails = new List<GameObject>();
+        readonly Dictionary<GameObject, Renderer[]> looks = new Dictionary<GameObject, Renderer[]>();
+        MaterialPropertyBlock fade;
+        static Mesh bayHull;
         readonly List<double[]> stack = new List<double[]>();    // bottom height and scale of every bay
         TowerSite built; double stackFor = -1; int errors;
 
@@ -35,7 +38,7 @@ namespace Megastructures
             if (root != null) Destroy(root);
             if (deck != null) Destroy(deck);
             root = foot = pad = deck = power = legs = null; legMesh = null;
-            bays.Clear(); rails.Clear(); stack.Clear(); stackFor = -1;
+            bays.Clear(); rails.Clear(); stack.Clear(); stackFor = -1; looks.Clear();
         }
 
         void LateUpdate()
@@ -98,13 +101,19 @@ namespace Megastructures
             if (s.FootDone && foot == null)
             {
                 foot = Put("tower_foot", 0, 0, 0);
+                Box(foot, 0, 0.75, 0, 27, 1.5, 27);
+                // Blocks under the lift house where the ground falls away, and under each leg.
+                Stand(0, 0, 4, s);
+                float sc = (float)(r0 / Towers.TopHalfWidth);
                 for (int i = 0; i < 6; i++)
                 {
                     double a = (30 + 60 * i) * Math.PI / 180, x = r0 * Math.Cos(a), z = r0 * Math.Sin(a);
-                    double g = Ground(x, z) - s.Floor;
-                    float sc = (float)(r0 / Towers.TopHalfWidth);
-                    for (int k = 0; k < 12 && -k * 6 * sc > g - 6 * sc; k++)       // shoes stacked down to the ground under each leg
-                        Put("tower_shoe", x, -k * 6 * sc, z).transform.localScale = new Vector3(sc, sc, sc);
+                    Stand(x, z, sc, s);
+                    // A beam along the ground from the lift house out to the leg, so the middle is joined to the frame.
+                    GameObject beam = Put("tower_spoke", 16 * Math.Cos(a), LiftDeck, 16 * Math.Sin(a));
+                    beam.transform.localRotation = Quaternion.AngleAxis((float)(-a * 180 / Math.PI), new Vector3(0, 1, 0));
+                    beam.transform.localScale = new Vector3((float)(r0 - 16), 1, 1);
+                    Box(beam, 0.5, -1, 0, 1, 2, 2.4);
                 }
                 Light(foot, 0, 9, 0, 60, 1.4f, new Color(1f, 0.92f, 0.78f, 1f));
             }
@@ -124,11 +133,13 @@ namespace Megastructures
                     if (bay[0] >= height) break;
                     double mid = Math.Max(0, bay[0] + h / 2), dy = eye - mid, far = Math.Sqrt(dy * dy + side * side);
                     if (far > h * BayDetail) continue;
-                    if (used == bays.Count) bays.Add(Put("tower_bay", 0, 0, 0));
+                    if (used == bays.Count) { GameObject nb = Put("tower_bay", 0, 0, 0); Hull(nb); bays.Add(nb); }
                     GameObject g = bays[used++];
                     g.SetActive(true);
                     g.transform.localPosition = new Vector3(0, (float)bay[0], 0);
                     g.transform.localScale = new Vector3((float)bay[1], (float)bay[1], (float)bay[1]);
+                    // Fades in over the last quarter of the distance, instead of popping in.
+                    Fade(g, Math.Max(0, Math.Min(1, (h * BayDetail - far) / (h * BayDetail * 0.25))));
                 }
             for (int i = used; i < bays.Count; i++) bays[i].SetActive(false);
             // The lift's guide rails, the same size all the way up, near the camera only: they are thin.
@@ -142,7 +153,12 @@ namespace Megastructures
                 }
             for (int i = ru; i < rails.Count; i++) rails[i].SetActive(false);
 
-            if (s.FootDone && height > 1 && pad == null) { pad = Put("tower_pad", 0, 0, 0); Light(pad, 0, 6, 0, 70, 1.6f, new Color(1f, 0.92f, 0.78f, 1f)); }
+            if (s.FootDone && height > 1 && pad == null)
+            {
+                pad = Put("tower_pad", 0, 0, 0); Light(pad, 0, 6, 0, 70, 1.6f, new Color(1f, 0.92f, 0.78f, 1f));
+                // The deck round the lift hole. Not the clamps: a ship wider than the hole stands among them.
+                Box(pad, 0, 1, 15.5, 48, 2, 17); Box(pad, 0, 1, -15.5, 48, 2, 17); Box(pad, 15.5, 1, 0, 17, 2, 14); Box(pad, -15.5, 1, 0, 17, 2, 14);
+            }
             if (pad != null)
             {
                 pad.transform.localPosition = new Vector3(0, (float)height, 0);
@@ -208,6 +224,81 @@ namespace Megastructures
             legMesh.Clear();
             legMesh.vertices = vs.ToArray(); legMesh.colors = cs.ToArray(); legMesh.triangles = ts.ToArray();
             legMesh.RecalculateBounds();
+        }
+
+        /// <summary>Blocks stacked from the floor down to the ground, under the lift house or a leg.</summary>
+        void Stand(double x, double z, float sc, TowerSite s)
+        {
+            double g = Ground(x, z) - s.Floor;
+            for (int k = 0; k < 40 && -k * 6 * sc > g - 6 * sc; k++)
+            {
+                GameObject b = Put("tower_shoe", x, -k * 6 * sc, z);
+                b.transform.localScale = new Vector3(sc, sc, sc);
+                Box(b, 0, -3, 0, 8, 6, 8);
+            }
+        }
+
+        /// <summary>A solid box for ships to hit, on a piece of the tower, in that piece's own units.</summary>
+        static void Box(GameObject on, double x, double y, double z, double w, double h, double d)
+        {
+            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            c.transform.SetParent(on.transform); c.transform.localPosition = new Vector3((float)x, (float)y, (float)z);
+            c.transform.localRotation = Quaternion.identity; c.transform.localScale = new Vector3(1, 1, 1);
+            BoxCollider b = c.AddComponent<BoxCollider>(); b.size = new Vector3((float)w, (float)h, (float)d);
+        }
+
+        /// <summary>
+        /// A solid frame for ships to hit, shaped like the bay's legs, ring and braces, one mesh shared by every bay and
+        /// scaled with it. The lift shaft up the middle stays open.
+        /// </summary>
+        static void Hull(GameObject bay)
+        {
+            if (bayHull == null)
+            {
+                List<Vector3> v = new List<Vector3>(); List<int> t = new List<int>();
+                Func<double, double, double, Vector3> P = (a, r, y) => new Vector3((float)(r * Math.Cos(a)), (float)y, (float)(r * Math.Sin(a)));
+                for (int i = 0; i < 6; i++)
+                {
+                    double a = (30 + 60 * i) * Math.PI / 180, a2 = (90 + 60 * i) * Math.PI / 180, r1 = 20 * BayK;
+                    Bar(v, t, P(a, 20, 0), P(a, r1, 20), 0.9);
+                    Bar(v, t, P(a, 20, 0), P(a2, 20, 0), 0.45);
+                    Bar(v, t, P(a, 20, 0), P(a2, r1, 20), 0.3); Bar(v, t, P(a2, 20, 0), P(a, r1, 20), 0.3);
+                }
+                bayHull = new Mesh(); bayHull.vertices = v.ToArray(); bayHull.triangles = t.ToArray(); bayHull.RecalculateBounds();
+            }
+            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            c.transform.SetParent(bay.transform); c.transform.localPosition = new Vector3(0, 0, 0); c.transform.localRotation = Quaternion.identity; c.transform.localScale = new Vector3(1, 1, 1);
+            c.AddComponent<MeshCollider>().sharedMesh = bayHull;
+        }
+
+        /// <summary>A square bar from one point to another, half-width w, as eight corners and twelve triangles.</summary>
+        static void Bar(List<Vector3> v, List<int> t, Vector3 p, Vector3 q, double w)
+        {
+            double dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            dx /= l; dy /= l; dz /= l;
+            double ax = Math.Abs(dy) < 0.9 ? 0 : 1, ay = Math.Abs(dy) < 0.9 ? 1 : 0;      // any direction not along the bar
+            double ux = ay * dz, uy = -ax * dz, uz = ax * dy - ay * dx, ul = Math.Sqrt(ux * ux + uy * uy + uz * uz);
+            ux /= ul; uy /= ul; uz /= ul;
+            double vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
+            int s = v.Count;
+            foreach (Vector3 e in new[] { p, q })
+                for (int k = 0; k < 4; k++)
+                {
+                    double su = (k & 1) == 0 ? -w : w, sv = (k & 2) == 0 ? -w : w;
+                    v.Add(new Vector3((float)(e.x + ux * su + vx * sv), (float)(e.y + uy * su + vy * sv), (float)(e.z + uz * su + vz * sv)));
+                }
+            int[] f = { 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3 };
+            foreach (int i in f) t.Add(s + i);
+        }
+
+        /// <summary>See-through by this much, 0 to 1, through the shader's own opacity setting.</summary>
+        void Fade(GameObject g, double alpha)
+        {
+            Renderer[] rs;
+            if (!looks.TryGetValue(g, out rs)) looks[g] = rs = g.transform.GetComponentsInChildren<Renderer>();
+            if (fade == null) fade = new MaterialPropertyBlock();
+            fade.SetFloat("_Opacity", (float)alpha);
+            foreach (Renderer r in rs) if (r != null) r.SetPropertyBlock(fade);
         }
 
         /// <summary>Ground height above datum at metres east and north of the tower's middle.</summary>

@@ -41,21 +41,28 @@ namespace Megastructures
         }
 
         double ground = double.NaN;
-        /// <summary>Height of the lift floor above datum: the highest ground under the middle of the tower.</summary>
+        /// <summary>
+        /// Height of the lift floor above datum: the highest ground under the lift house or any of the six legs, so no
+        /// leg is buried. Where the ground is lower, blocks are stacked down to it.
+        /// </summary>
         public double Floor
         {
             get
             {
                 if (!double.IsNaN(ground)) return ground;
                 CelestialBody b = Body; double g = Phys.Terrain(b, lat, lon);
+                double legs = Towers.TopHalfWidth + Towers.Taper * Math.Max(1000, Cfg.TowerTop - g);
                 for (int i = 0; i < 6; i++)
-                {
-                    double la, lo; ShotMath.Walk(lat, lon, i * 60 + 30, 30 / b.Radius, out la, out lo);
-                    g = Math.Max(g, Phys.Terrain(b, la, lo));
-                }
+                    foreach (double d in new[] { 16.0, legs })
+                    {
+                        double la, lo; ShotMath.Walk(lat, lon, i * 60 + 30, d / b.Radius, out la, out lo);
+                        g = Math.Max(g, Phys.Terrain(b, la, lo));
+                    }
                 return ground = g + 0.5;
             }
         }
+        /// <summary>Half the width across the legs at the foot, as Floor reckons it before the height is known.</summary>
+        public double FootLegs { get { return HalfWidth(0); } }
 
         /// <summary>From the lift floor to the top deck, when finished.</summary>
         public double Height { get { return Math.Max(1000, Cfg.TowerTop - Floor); } }

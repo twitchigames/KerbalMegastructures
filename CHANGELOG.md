@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 - 2026-12-28
+- **The tower is solid.** Fly into it and you crash, as with any building. Every bay drawn has a frame you can hit, shaped like its legs, ring and braces. The lift shaft up the middle stays open, so ships riding the lift are clear. The deck on top is solid round the lift hole, and so are the lift house floor, the ground beams and the blocks under the legs. The clamps, the lift house walls and the power plant are not solid yet, so ships wider than the lift deck can stand among them.
+- **The lattice fades in** over the last quarter of the distance where it starts being drawn, instead of popping in.
+- **The lift house is joined to the legs.** Six beams run along the ground from the lift house out to the legs. Before, it sat alone in the middle of a frame up to 360 m across and looked like something left floating.
+- **No buried legs.** The tower now stands at the height of the highest ground under the lift house or any leg. Where the ground is lower, blocks are stacked down to it, under the lift house too.
+
 ## 0.4.1 - 2026-12-28
 - **Tower sites are marked.** Each possible site gets a waypoint on the map and the navball, plus, in flight, a beam of light, a circle the size of the tower's foot, and a label with its height to build and distance. A tower being built is marked the same way, with a landing circle and how tall it stands so far. This works in sandbox as well as career.
 - **The tower is on the skyline at the Space Center.** It was only drawn in flight. It is now drawn from the Space Center's camera too.

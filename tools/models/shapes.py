@@ -246,6 +246,8 @@ def tower_foot():  # the lift house at the bottom: a platform at lift height (z 
     for a in(math.radians(-30),math.radians(30)): b.drum(.3,.3,9.5,10.4,'metal','lamp',n=8,c=(15.6*math.cos(a),15.6*math.sin(a)),caps=1)
     b.box((14,0,.8),(4,10,.6),'hazard')
     return b
+def tower_spoke():  # a ground beam 1 m long along x, stretched to reach from the lift house to a leg. Top at z = 0
+    b=B(); b.box((.5,0,-1),(1,2.4,2),'grey',top='concrete'); b.box((.5,0,.02),(1,.5,.04),'orange'); return b
 def tower_shoe():   # the block each leg stands on; stacked down to the ground on a slope. Top at z = 0
     b=B(); b.box((0,0,-3),(8,8,6),'concrete'); b.box((0,0,-.6),(8.1,8.1,.5),'hazard'); return b
 def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top

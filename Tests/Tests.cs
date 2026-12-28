@@ -71,6 +71,11 @@ static class T {
       var stack=(List<double[]>)typeof(TowerDrawer).GetField("stack",fl).GetValue(td); Near("  the bay stack reaches the top deck",stack[stack.Count-1][0]+20*stack[stack.Count-1][1],tw.Height,0.01); Near("  and starts at the foot, as wide as the legs there",stack[0][1]*20,tw.HalfWidth(Math.Max(0,stack[0][0])),3);
       var pad=(GameObject)typeof(TowerDrawer).GetField("pad",fl).GetValue(td); Is("  the working deck sits on top of what is built",pad!=null&&Math.Abs(pad.transform.localPosition.y-tw.Built)<0.01);
       bool over=bays.Exists(bg=>bg.activeSelf&&bg.transform.localPosition.y>=tw.Built); Is("  no bays above what is built",!over);
+      Func<GameObject,int> solids=go=>go.transform.GetComponentsInChildren<MeshCollider>().Length+go.transform.GetComponentsInChildren<BoxCollider>().Length;
+      Is("  every bay drawn is solid",bays.TrueForAll(bg=>solids(bg)==1)); Is("  so is the deck on top, round the lift hole",solids(pad)==4);
+      var hull=(Mesh)typeof(TowerDrawer).GetField("bayHull",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null); Is("  the bay's solid frame: 24 bars",hull!=null&&hull.vertices.Length==24*8&&hull.triangles.Length==24*36);
+      { bool openShaft=true; foreach(var hv in hull.vertices) if(Math.Sqrt(hv.x*hv.x+hv.z*hv.z)<15) openShaft=false; Is("  with the lift shaft left open",openShaft); }
+      var faded=bays.FindAll(bg=>{ var rrs=bg.transform.GetComponentsInChildren<Renderer>(); return rrs.Length>0&&rrs[0].Block!=null&&rrs[0].Block.F.ContainsKey("_Opacity"); }); Is("  bays fade in by distance",faded.Count==shown);
       var lm=(Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td); Is("  legs drawn the full height",lm!=null&&lm.vertices.Length==6*25*4);
       HighLogic.LoadedSceneIsFlight=false; HighLogic.LoadedScene=GameScenes.SPACECENTER; Camera.Main.transform.position=(Vector3)K.GetWorldSurfacePosition(Elevators.KscLat,Elevators.KscLon,100); Call(td,"LateUpdate");
       Is("  drawn at the Space Center too, from its camera",typeof(TowerDrawer).GetField("root",fl).GetValue(td)!=null&&((Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td)).vertices.Length==6*25*4);
