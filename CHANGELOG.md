@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3 - 2026-12-28
+- **Fixed: black-and-orange hazard bands floating beside the tower.** They are meant to wrap each leg halfway up every bay. A bug in the model builder turned their position as well as the bands themselves, so each was put at twice its angle round the tower, out in mid-air. The same bug had scattered the lift house's walls and corner posts, the lift deck's guide shoes, the guide rail brackets, the strips on the elevator's tail weight and a few small marks on the cable cask. All are now where they belong.
+
 ## 0.4.2 - 2026-12-28
 - **The tower is solid.** Fly into it and you crash, as with any building. Every bay drawn has a frame you can hit, shaped like its legs, ring and braces. The lift shaft up the middle stays open, so ships riding the lift are clear. The deck on top is solid round the lift hole, and so are the lift house floor, the ground beams and the blocks under the legs. The clamps, the lift house walls and the power plant are not solid yet, so ships wider than the lift deck can stand among them.
 - **The lattice fades in** over the last quarter of the distance where it starts being drawn, instead of popping in.

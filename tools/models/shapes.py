@@ -200,7 +200,7 @@ def elev_top():   # the top terminal in stationary orbit. Underside at z = 0; th
 def elev_tail():   # the weight at the very top of the cable, far above stationary orbit. The ribbons end in its underside, x = +-8
     b=B(); b.drum(14,14,0,22,'grey','dark',n=40); b.drum(14,10,22,26,'grey','dark',n=40,caps=1); b.drum(10,14,-4,0,'grey','dark',n=40,caps=2)
     for z in(4,11,18): b.side(14.05,14.05,z-.8,z+.8,'orange',40)
-    for a in ring(12): b.box((14.1*math.cos(a),14.1*math.sin(a),11),(.3,1.2,20),'metal',a)
+    for a in ring(12): b.box((14.1,0,11),(.3,1.2,20),'metal',a)
     for s in(-1,1): b.box((s*8,0,-8),(3.4,3.4,8),'orange'); b.drum(.3,.3,26,27,'metal','lamp',n=10,c=(s*6,0),caps=1)
     b.torus(10.2,.2,26,'glow',48,6)
     return b
@@ -213,15 +213,15 @@ def tower_bay():   # one bay of the space tower lattice: legs 20 m out at the bo
         b.tube(P(a,r0,0),P(a,r1,20),.9,'white',10)
         b.tube(P(a,r0,0),P(a2,r0,0),.45,'white',8)
         b.tube(P(a,r0,0),P(a2,r1,20),.3,'orange',6); b.tube(P(a2,r0,0),P(a,r1,20),.3,'orange',6)
-        b.box(P(a,r0+.2,10),(.25,1.4,.25),'hazard',a)          # a marker band on each leg
+        b.box(((r0+r1)/2,0,10),(2.1,2.1,1.2),'hazard',a)        # a marker band round each leg, halfway up
     return b
 def tower_rail():  # the lift's four guide rails, 20 m of them, the same size all the way up
     b=B()
-    for a in ring(4): x,y=7.4*math.cos(a),7.4*math.sin(a); b.tube((x,y,0),(x,y,20),.3,'metal',8); b.box((x*1.04,y*1.04,10),(.5,.5,1.2),'grey',a)
+    for a in ring(4): x,y=7.4*math.cos(a),7.4*math.sin(a); b.tube((x,y,0),(x,y,20),.3,'metal',8); b.box((7.4*1.04,0,10),(.5,.5,1.2),'grey',a)
     return b
 def tower_liftdeck():   # the lift platform: its top is the ship's floor, z = 0
     b=B(); b.drum(6.6,6.6,-1,0,'grey','grey',n=6,rot=math.pi/6); b.side(6.62,6.62,-.9,-.1,'orange',6,rot=math.pi/6)
-    for a in ring(4): b.box((7*math.cos(a),7*math.sin(a),-.5),(.9,.9,1.6),'metal',a)
+    for a in ring(4): b.box((7,0,-.5),(.9,.9,1.6),'metal',a)
     return b
 def tower_pad():   # the deck on top, its surface at z = 2, a square hole in the middle for the lift
     b=B()
@@ -240,9 +240,9 @@ def tower_foot():  # the lift house at the bottom: a platform at lift height (z 
     for i in range(6):
         a=math.radians(60*i); 
         if i==0: continue                                   # open to the east, where ships come in
-        b.box((13.5*math.cos(a),13.5*math.sin(a),5),(1.2,13,7),'white',a,top='grey')
+        b.box((13.5,0,5),(1.2,13,7),'white',a,top='grey')
     for i in range(6):
-        a=math.radians(30+60*i); b.box((15.6*math.cos(a),15.6*math.sin(a),5.5),(1.6,1.6,8),'orange',a,top='dark')
+        a=math.radians(30+60*i); b.box((15.6,0,5.5),(1.6,1.6,8),'orange',a,top='dark')
     for a in(math.radians(-30),math.radians(30)): b.drum(.3,.3,9.5,10.4,'metal','lamp',n=8,c=(15.6*math.cos(a),15.6*math.sin(a)),caps=1)
     b.box((14,0,.8),(4,10,.6),'hazard')
     return b
@@ -257,11 +257,11 @@ def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbo
     # the docking port: a squat grey collar, a raised outer lip, a dark well and a bright contact ring, in the stock Clamp-O-Tron's proportions
     t=e+.16; b.drum(.6,.6,e,t-.04,'grey','grey',n=32,caps=0); b.drum(.6,.57,t-.04,t,'metal','metal',n=32,caps=0); b.disc(.57,t,'metal',True,32,.44)
     b.side(.44,.44,t,t-.06,'dark',32); b.disc(.44,t-.06,'dark',True,32,.2); b.drum(.2,.18,t-.06,t-.02,'grey','grey',n=20,caps=1); b.torus(.5,.022,t+.005,'glow',40,6)
-    for a in ring(3,math.pi/6): b.box((.52*math.cos(a),.52*math.sin(a),t+.01),(.1,.06,.04),'hazard',a)
-    for a in ring(8): b.box((.61*math.cos(a),.61*math.sin(a),e+.06),(.04,.08,.1),'dark',a)
+    for a in ring(3,math.pi/6): b.box((.52,0,t+.01),(.1,.06,.04),'hazard',a)
+    for a in ring(8): b.box((.61,0,e+.06),(.04,.08,.1),'dark',a)
     for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
     return b,[(r,-e,e)]
 def beacon():   # the counterweight slot beacon: a small white body with a glowing ring and lamps, easy to spot with the lights on
     b=B(); b.drum(.35,.35,-.3,.3,'white','grey',n=20,caps=3); b.torus(.42,.06,0,'glow',28,8); b.drum(.08,.08,.3,.6,'metal','lamp',n=10,caps=1); b.drum(.08,.08,-.6,-.3,'metal','lamp',n=10,caps=2)
-    for a in ring(4): b.box((.36*math.cos(a),.36*math.sin(a),0),(.04,.18,.5),'orange',a)
+    for a in ring(4): b.box((.36,0,0),(.04,.18,.5),'orange',a)
     return b,[(.42,-.6,.6)]
