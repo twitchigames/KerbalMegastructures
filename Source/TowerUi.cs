@@ -30,7 +30,6 @@ namespace Megastructures
                         // Both ways at once: the tower's own launch site where the game has taken it, and the move from
                         // the pad wherever the game puts the ship instead. Whichever happens, the ship ends up on the lift.
                         M.launchToTower = !from; TowerLaunchSite.Select(!from && real);
-                        Debug.Log("[Megastructures] Launch from the tower: " + M.launchToTower + "; the game's own launch site " + (real ? "is registered" : "is not registered") + "; editor launch site now " + TowerLaunchSite.Selected);
                     });
             }
             if (M.towers.Count == 0 && !MegaScenario.Career && GUILayout.Button(towerSurvey ? "Hide the space tower survey" : "Plan a space tower")) towerSurvey = !towerSurvey;

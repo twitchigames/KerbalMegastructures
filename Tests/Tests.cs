@@ -84,8 +84,8 @@ static class T {
       FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
     // a launch site of the game's own kind
-    // a launch site of the game's own kind, as the Desert and Woomerang sites, when Making History is there
-    Call(m,"Update"); var lsite=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility);
+    // a launch site of the game's own kind, as the Desert and Woomerang sites, when Making History is there (switched off for now: issue #1)
+    Call(m,"Update"); Is("  switched off: not a launch site",PSystemSetup.Instance.LaunchSites.Count==0); TowerLaunchSite.Enabled=true; Call(m,"Update"); var lsite=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility);
     Is("  finished tower added to the launch sites",lsite!=null&&PSystemSetup.Instance.LaunchSites.Count==1&&lsite.editorFacility==EditorFacility.VAB&&lsite.launchSiteName.Contains(tw.name)&&lsite.pqsName=="Kerbin");
     Is("  on a PQSCity2 at the foot of the tower",lsite!=null&&lsite.setUp&&lsite.placed&&lsite.pqsCity2.lat==tw.lat&&lsite.pqsCity2.lon==tw.lon&&Math.Abs(lsite.pqsCity2.alt-(tw.Floor+TowerDrawer.LiftDeck))<1e-9&&lsite.pqsCity2.setUp&&lsite.pqsCity2.orientated&&lsite.pqsCity2.sphere==K.pqsController);
     Is("  with its spawn point",lsite!=null&&lsite.spawnPoints.Length==1&&lsite.spawnPoints[0].host==lsite&&lsite.spawnPoints[0].spawnTransformURL=="spawn"&&lsite.launchSiteTransformURL==TowerLaunchSite.Facility);
@@ -117,7 +117,7 @@ static class T {
       m.launchToTower=false; var qv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); qv.situation="PRELAUNCH"; qv.Landed=true; qv.loaded=true; qv.landedAt="LaunchPad"; FlightGlobals.A=qv; settle();
       Is("  not when launching from the Space Center",qv.GetComponent<TowerLift>()==null); FlightGlobals.V.Remove(qv);
       HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
-    PSystemSetup.MakingHistory=true; TowerLaunchSite.Unregister(); Call(m,"Update");
+    PSystemSetup.MakingHistory=true; TowerLaunchSite.Unregister(); TowerLaunchSite.Enabled=false; Call(m,"Update");
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
     wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
     // the lift
@@ -427,7 +427,7 @@ static class T {
   Near("  periapsis as forecast (km)",r.O.semiMajorAxis*(1-r.O.eccentricity)/1000,fpe/1000,5); Console.WriteLine("     let go at "+spd.ToString("F0")+" m/s: "+Phys.Km(fpe-K.Radius)+" by "+Phys.Km(fap-K.Radius));
   { var o4=new ConfigNode(); m.OnSave(o4); var m4=new MegaScenario(); m4.OnLoad(o4); Is("base save round trip",m4.bases.Count==1&&m4.bases[0].deployed&&m4.bases[0].crewed&&m4.bases[0].PartsDone&&Math.Abs(m4.bases[0].radius-sync)<1&&m4.bases[0].name==eb.name); }
   { var o5=new ConfigNode(); o5.AddValue("version",3); o5.AddValue("stage",4); var on=o5.AddNode("ELEVATOR"); on.AddValue("body","Kerbin"); on.AddValue("lat","-0.1"); on.AddValue("lon","-74.5"); on.AddValue("radius",sync.ToString("R",System.Globalization.CultureInfo.InvariantCulture)); var m5=new MegaScenario(); m5.OnLoad(o5);
-    Is("0.2 elevator becomes a finished base",m5.bases.Count==1&&m5.bases[0].Open);
+    Is("an elevator from 0.2 is not carried over: saves are not kept during the alpha",m5.bases.Count==0);
     typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
 
   { var mun=Ship(Mun,0,0,5,null); mun.Landed=true; var wasA=FlightGlobals.A; FlightGlobals.A=mun; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;

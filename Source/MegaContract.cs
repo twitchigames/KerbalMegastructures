@@ -148,15 +148,12 @@ namespace Megastructures
         const int Plan = 5;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
         protected override void OnSave(ConfigNode node)
         {
-            node.AddValue(Outdated ? "megaStage" : "step", stage);
-            if (!Outdated) node.AddValue("plan", Plan);
+            node.AddValue("step", stage); node.AddValue("plan", Plan);
         }
         protected override void OnLoad(ConfigNode node)
         {
-            Outdated = !node.HasValue("step");
-            stage = (int)Structure.Num(node, Outdated ? "megaStage" : "step");
-            if (Outdated) return;
-            if ((int)Structure.Num(node, "plan") != Plan) Outdated = true;
+            stage = (int)Structure.Num(node, "step");
+            Outdated = (int)Structure.Num(node, "plan") != Plan;
         }
         protected override void OnCompleted()
         {
@@ -174,7 +171,7 @@ namespace Megastructures
     public class MegaGoal : ContractParameter
     {
         string goal = "";
-        double start = -1;      // the counter when the contract was made; -1 for contracts from before 0.2.17
+        double start;      // the counter when the contract was made
         float next;
         public MegaGoal() { }
         public MegaGoal(string goal)
@@ -186,7 +183,7 @@ namespace Megastructures
         protected override string GetHashString() { return "MegaGoal_" + goal; }
         protected override string GetTitle() { return Goals.Title(goal); }
         protected override void OnSave(ConfigNode node) { node.AddValue("goal", goal); node.AddValue("start", start.ToString("R", System.Globalization.CultureInfo.InvariantCulture)); }
-        protected override void OnLoad(ConfigNode node) { goal = node.GetValue("goal") ?? ""; start = node.HasValue("start") ? Structure.Num(node, "start") : -1; }
+        protected override void OnLoad(ConfigNode node) { goal = node.GetValue("goal") ?? ""; start = Structure.Num(node, "start"); }
         protected override void OnUpdate()
         {
             if (State.ToString() != "Incomplete" || UnityEngine.Time.realtimeSinceStartup < next) return;
@@ -279,8 +276,7 @@ namespace Megastructures
             string key; double need;
             if (Counts(g, out key, out need))
             {
-                if (start >= 0) return m.Stat(key) - start >= need - 1e-9;
-                return Old(m, g);
+                return m.Stat(key) - start >= need - 1e-9;
             }
             if (g == "mapmun") return Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;
@@ -291,30 +287,6 @@ namespace Megastructures
             {
                 case "stationary10": return b.isHomeWorld && Phys.IsStationary(v) && v.GetTotalMass() >= 10;
                 case "ringorbit30": return v.GetTotalMass() >= 30 && Phys.RingOrbitProblem(v, null) == null;
-            }
-            return false;
-        }
-
-        /// <summary>How goals were judged before 0.2.17, for contracts already accepted in older saves.</summary>
-        static bool Old(MegaScenario m, string g)
-        {
-            switch (g)
-            {
-                case "survey3": return m.sites.Count > 0 || m.candidates.FindAll(c => c.scanned).Count >= 3;
-                case "sitechosen": return m.sites.Count > 0;
-                case "core": return m.sites.Exists(s => s.CoreDone);
-                case "power": return m.sites.Exists(s => s.PowerDone);
-                case "track": return m.sites.Exists(s => s.TrackDone);
-                case "crewed": return m.sites.Exists(s => s.crewed);
-                case "railshot": return m.Stat("railShots") > 0;
-                case "throwoff10": return m.Stat("maxThrowAway") >= 10;
-                case "elevbuilt": return m.bases.Exists(s => s.deployed);
-                case "elevup": return m.Stat("elevatorUp") > 0;
-                case "elevdown": return m.Stat("elevatorDown") > 0;
-                case "elevtons100": return m.Stat("elevatorUp") >= 100;
-                case "ringbuilt": return m.structures.Exists(s => s.kind == Structure.Ring && s.Complete);
-                case "ringlift": return m.Stat("ringLift") > 0;
-                case "ringsling": return m.Stat("ringSling") >= 500;
             }
             return false;
         }

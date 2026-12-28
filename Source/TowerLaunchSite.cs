@@ -15,6 +15,11 @@ namespace Megastructures
     public static class TowerLaunchSite
     {
         public const string Facility = "MegastructuresTower";
+        /// <summary>
+        /// Off until issue #1 is fixed: the game accepts the site but it is broken (its PQSCity2 is not attached to the
+        /// planet, so the spawn point has no position, and the editor does not list it). Launches go by way of the pad.
+        /// </summary>
+        public static bool Enabled = false;
         static GameObject anchor; static string failed, registeredFor;
         static bool tried;
 
@@ -49,7 +54,7 @@ namespace Megastructures
         /// <summary>Adds the finished tower to the launch sites, once. Safe to call every frame.</summary>
         public static void Register(TowerSite t)
         {
-            if (t == null || !t.Open || failed == t.name) return;
+            if (!Enabled || t == null || !t.Open || failed == t.name) return;
             try
             {
                 object setup = Setup();

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.11 - 2026-12-28
+Clean-up before alpha 4.
+- **The tower is no longer added to the game's own launch sites.** The game accepted the site, but it was broken: no position for its spawn point, missing from the editor's list, and warnings in the log every session. The code is kept, switched off, until [issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1) is fixed. **Launch from the tower** in the Megastructures window works without it.
+- **Removed old-save support.** Saves are not kept compatible during the alpha, so the conversions are gone:
+  - the 0.2 elevators that became elevator bases
+  - contracts from before 0.2.17 and from 0.1
+  - the retired tether anchor part. Any old ship that still carries it will be removed when its save loads.
+- **Less logging.** The diagnostic lines from 0.4.10 are now one line each time a new ship is put on the tower lift.
+- Docs: the README's known limits now cover the solid tower, launching by way of the pad and alpha saves. The roadmap shows the tower as done, with the crook next.
+
 ## 0.4.10 - 2026-12-28
 - **Launch from the tower now arms both routes at once.** When the tower is registered as one of the game's own launch sites, **Launch from the tower** selects it, but it also arms the move from the pad. In 0.4.9, if the game still put the ship on the pad, it was left there. Now it is carried to the tower lift either way.
 - **The editor rebuilds its launch site list on entry**, so a tower registered earlier appears in it.

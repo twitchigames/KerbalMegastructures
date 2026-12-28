@@ -25,7 +25,7 @@ namespace Megastructures
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
         public bool launchToTower;          // ships launched from the VAB go to the tower lift
-        public string towerLaunched = ""; string liftedAtLaunch = "", settleFor = "", seenAtLaunch = ""; bool editorChecked; float siteCheck, settleAt;    // the ship last let go from a tower pad, until it reaches orbit
+        public string towerLaunched = ""; string liftedAtLaunch = "", settleFor = ""; bool editorChecked; float siteCheck, settleAt;    // the ship last let go from a tower pad, until it reaches orbit
         IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
         public double TowerSearchProgress { get; private set; }
         ConfigNode savedLift;
@@ -164,9 +164,6 @@ namespace Megastructures
             maps.Clear(); wound.Clear();
             foreach (ConfigNode n in node.GetNodes("CABLE")) { string id = n.GetValue("vessel"); if (id != null) wound[id] = Structure.Num(n, "tonnes"); }
             foreach (ConfigNode n in node.GetNodes("MAP")) { WorldMap w = WorldMap.Load(n); if (w != null) maps[w.body] = w; }
-            // Before 0.3 an elevator was an anchor part linked straight to a counterweight. Those become finished bases,
-            // and the elevator now takes four steps where it took one.
-            foreach (ConfigNode n in node.GetNodes(Structure.Elevator)) { Structure s = Structure.Load(n, Structure.Elevator); if (s != null) bases.Add(ElevatorBase.FromOld(s)); }
             foreach (ConfigNode n in node.GetNodes("SITE")) { RailSite s = RailSite.Load(n); if (s != null) sites.Add(s); }
             foreach (ConfigNode n in node.GetNodes("CANDIDATE")) { RailSite c = RailSite.Load(n); if (c != null) candidates.Add(c); }
             ConfigNode st = node.GetNode("STATS");
@@ -340,11 +337,7 @@ namespace Megastructures
             // A finished tower is one of the game's launch sites; a ship launched there goes straight onto the lift.
             TowerSite openTower = towers.Find(x => x.Open);
             if (openTower != null) TowerLaunchSite.Register(openTower);
-            if (openTower != null && HighLogic.LoadedScene == GameScenes.EDITOR && !editorChecked)
-            {
-                editorChecked = true; TowerLaunchSite.Refresh();
-                Debug.Log("[Megastructures] In the editor. Tower launch site registered: " + TowerLaunchSite.Registered + ", editor launch site: " + TowerLaunchSite.Selected + ", launch from the tower: " + launchToTower);
-            }
+            if (openTower != null && TowerLaunchSite.Enabled && HighLogic.LoadedScene == GameScenes.EDITOR && !editorChecked) { editorChecked = true; TowerLaunchSite.Refresh(); }
             else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
             // Picking the tower in the editor's own launch site list chooses it too, but the launch itself always goes
             // from the pad: the game's launch code only knows its own facilities.
@@ -355,13 +348,6 @@ namespace Megastructures
                 {
                     bool atTower = Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon) < 40;
                     bool onPad = launchToTower && ((lv.landedAt ?? "").Contains("LaunchPad") || Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, Elevators.KscLat, Elevators.KscLon) < 2000);
-                    if (lv.id.ToString() != seenAtLaunch)
-                    {
-                        seenAtLaunch = lv.id.ToString();
-                        Debug.Log("[Megastructures] New ship on the ground: landed at '" + lv.landedAt + "', " + Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon).ToString("F0") + " m from the tower, "
-                            + Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, Elevators.KscLat, Elevators.KscLon).ToString("F0") + " m from the Space Center. Launch from the tower: " + launchToTower
-                            + ", tower launch site registered: " + TowerLaunchSite.Registered + (atTower ? ". At the tower." : onPad ? ". On the pad: moving it to the tower once it settles." : ". Leaving it."));
-                    }
                     // Wait for the game to finish placing the new ship and let it settle: taken in its first moments,
                     // the game puts it straight back where it launched.
                     if (!atTower && !onPad) settleFor = "";
@@ -369,7 +355,7 @@ namespace Megastructures
                     else if (!(bool)Late.Get(lv, "packed") && Time.realtimeSinceStartup >= settleAt)
                     {
                         liftedAtLaunch = lv.id.ToString(); settleFor = "";
-                        Debug.Log("[Megastructures] Moving the new ship onto the tower lift.");
+                        Debug.Log("[Megastructures] New ship " + (atTower ? "at the tower" : "on the pad") + ": onto the tower lift.");
                         try { Late.Set(lv, "situation", Enum.Parse(Late.Get(lv, "situation").GetType(), "LANDED")); } catch (Exception) { }
                         TowerLift.Load(lv, openTower);
                         Ui.Say("On the tower lift. Press Go up in the Megastructures window (Alt+M).");

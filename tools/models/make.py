@@ -1,7 +1,7 @@
 """Regenerates every model, texture and preview picture: python3 tools/models/make.py"""
 from shapes import *
 import time; t0=time.time(); I=np.eye(3)
-P=dict(massdriver=(driver(),1024),anchor=(anchor(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512),scanner=(scanner(),512),cablecask=(cask(),512),slotmarker=(beacon(),256)); D={}
+P=dict(massdriver=(driver(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512),scanner=(scanner(),512),cablecask=(cask(),512),slotmarker=(beacon(),256)); D={}
 DOCK=((('dockingNode',(0,0,1.36),(math.cos(math.pi/4),math.sin(math.pi/4),0,0))),)   # faces up out of the cask: local +y turned onto +z
 for i,(n,((b,c),S)) in enumerate(P.items()): D[n]=build(b,S,None,1.2,i+1); save(n,D[n],'Parts',c,{1:('dish',(-.34,0,0))} if n=='scanner' else None,DOCK if n=='cablecask' else ())
 Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None),sled_plate=(sled_plate(),256,None),hall=(hall(),2048,None),hall_door=(door(),512,None),footing=(footing(),512,None),elev_anchor=(elev_anchor(),2048,.3),elev_garage=(elev_garage(),2048,None),elev_roof=(elev_roof(),512,None),climber=(climber(),1024,None),elev_top=(elev_top(),2048,None),elev_tail=(elev_tail(),1024,None),tower_bay=(tower_bay(),1024,None),tower_rail=(tower_rail(),256,None),tower_liftdeck=(tower_liftdeck(),256,None),tower_pad=(tower_pad(),1024,None),tower_foot=(tower_foot(),1024,None),tower_shoe=(tower_shoe(),256,None),tower_spoke=(tower_spoke(),256,None))

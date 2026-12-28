@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.10
+For Kerbal Space Program 1.12. Current version: 0.4.11
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -102,13 +102,14 @@ It works only where stationary orbit is inside the world's gravity well, above i
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-Space towers, skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
+The tower's launch rail, skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.
-- Finished structures are permanent. They are drawn, not solid, so ships pass through them.
+- The space tower is solid: fly into its frame and you crash, but you can fly through the gaps. Launch stations, elevator bases and the ring are drawn, not solid, so ships pass through them.
+- Launching from the tower goes by way of the KSC pad: the ship rolls out there and is carried to the tower lift. The tower is not yet one of the game's own launch sites in Making History's list ([issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1)).
+- Alpha: saves are not kept compatible between versions. Start a new save after updating.
 - The elevator cable is drawn as two ribbons near the camera and one line on the map. The counterweight is a real ship, but the cable holds the elevator up even if you fly it away.
-- The tether anchor part from 0.2 is retired. It is hidden in the editor, and any ships that carry it still load.
 - Removing the mod removes any ship that uses its parts.
 
 ## If something breaks

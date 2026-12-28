@@ -15,7 +15,7 @@ namespace Megastructures
         /// <summary>What matters about the ship being built.</summary>
         class Load
         {
-            public int parts, seats, anchors, counters, rings, scanners;
+            public int parts, seats, counters, rings, scanners;
             public double mass, cargo, room, charge;
 
             public static Load Read()
@@ -34,7 +34,6 @@ namespace Megastructures
                     if (r != null) l.charge += r.amount;
                     string n = p.partInfo == null ? "" : p.partInfo.name;
                     if (n == Phys.ScannerPart) l.scanners++;
-                    else if (n == Phys.AnchorPart) l.anchors++;
                     else if (n == Phys.CounterPart) l.counters++;
                     else if (n == Phys.RingPart) l.rings++;
                 }

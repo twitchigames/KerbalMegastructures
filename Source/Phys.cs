@@ -9,7 +9,6 @@ namespace Megastructures
     {
         public const string DriverPart = "megaMassDriver";
         public const string ScannerPart = "megaSurveyScanner", BigCanister = "megaCanister", SmallCanister = "megaCanisterSmall";
-        public const string AnchorPart = "megaTetherAnchor";
         public const string CounterPart = "megaCounterweight";
         public const string RingPart = "megaRingSegment";
         public const double BoardRange = 2500, DriverRange = 1000, ElevatorMaxLat = 2, RingMaxLat = 3;

@@ -151,14 +151,6 @@ namespace Megastructures
             return s.body == "" ? null : s;
         }
 
-        /// <summary>A finished elevator from before 0.3, when the anchor part was linked straight to a counterweight.</summary>
-        public static ElevatorBase FromOld(Structure old)
-        {
-            ElevatorBase s = new ElevatorBase { name = old.body + " elevator", body = old.body, lat = old.lat, lon = old.lon, radius = old.radius, deployed = true, crewed = true };
-            s.anchor = Cfg.AnchorTonnes; s.garage = Cfg.GarageTonnes; s.power = Cfg.ElevPowerTonnes;
-            s.tail = s.Body == null ? old.radius * 1.5 : Elevators.Tail(s.Body);
-            return s;
-        }
     }
 
     /// <summary>What the window shows a counterweight pilot: how close the orbit is to the slot over the base.</summary>

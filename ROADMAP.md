@@ -9,7 +9,7 @@ Each structure needs something the one before it gives you, and the cable scales
 
 | # | When | Megastructure | Status |
 |---|------|---------------|--------|
-| 1 | After first orbit | **Space tower** | First version (0.4.0): pad and lift. The crook comes later |
+| 1 | After first orbit | **Space tower** | Done (0.4.x): survey, build, lift, pad, launching from the VAB. Next: the crook (launch rail) |
 | 2 | After landing on the Mun and coming home | **Mun mass driver** | Done (0.2.x) |
 | 3 | After the driver | **Skyhook** | To come |
 | 4 | After the skyhook | **Space elevator** | In progress (0.3.x) |
@@ -25,6 +25,9 @@ Each structure needs something the one before it gives you, and the cable scales
 5. **Mass catcher.** A station that catches what the Mun driver fires, turning the Mun into a supply line to Kerbin orbit. Caught freight also tops up the skyhook's height.
 6. **Launch loop** (asked for by players). A belt about 2,000 km long, running some 80 km up and held aloft by its own speed. Ships ride a magnetic sled along it. It is the rail, but in the sky, and it needs a world with an atmosphere. Steps: a survey for a long east–west run, the two end stations, then spinning up the belt over days of time warp.
 7. **Orbital ring.** A ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the tonnage the elevator and the catcher deliver.
+
+## Known issues
+- The tower is not yet one of the game's own launch sites in Making History's list: [issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1). Launching from the tower works through the Megastructures window instead.
 
 ## Maybe later
 - Elevators on other worlds (Minmus, Duna, Laythe).
