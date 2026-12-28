@@ -121,7 +121,9 @@ namespace Megastructures
             {
                 if (InEditor) { }      // the contract has its own box above
                 else if (M.stage >= Stage.Chain) Line("All contracts complete.");
-                else { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title); }
+                else if (M.Working(M.stage)) { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title); }
+                else if (M.OnOffer(M.stage)) { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title + ". Waiting in Mission Control: accept it to begin."); }
+                else Note(Waiting());
             }
             if (M.sites.Count > 0)
             {
@@ -152,6 +154,14 @@ namespace Megastructures
                 if (GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
             }
             if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
+        }
+
+        /// <summary>Career, with no contract of ours out yet: what the next one is waiting for.</summary>
+        string Waiting()
+        {
+            if (M.stage == Stage.TowerSite && !MegaScenario.ReachedOrbit()) return "No megastructure contracts yet. Reach orbit, and the first one appears in Mission Control.";
+            if (M.stage == Stage.Survey && !MegaScenario.BackFromMoon()) return "The next contract comes once you have been to the Mun and back: orbit it or land on it, then come home.";
+            return "The next contract will appear in Mission Control in a moment.";
         }
 
         int pickStep = -1;

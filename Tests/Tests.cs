@@ -47,7 +47,11 @@ static class T {
   var mt=new KSPAchievements.CelestialBodySubtree{Body=Mun}; ProgressTracking.I.celestialBodyNodes=new[]{new KSPAchievements.CelestialBodySubtree{Body=K},mt};
   // ---- the space tower: the first three contracts ----
   wait(); Is("no tower contract before reaching orbit",cs.Contracts.Count==0);
+  { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
+    Is("  the window says what the first contract waits for",sw0.ToString().Contains("Reach orbit")&&!sw0.ToString().Contains("Contract")); }
   ProgressTracking.I.celestialBodyHome.orbit.Done=true; wait(); Is("tower site contract offered after first orbit",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("tower"));
+  { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
+    Is("  offered: the window says to accept it in Mission Control",sw0.ToString().Contains("accept it to begin")); }
   accept();
   { K.pqsController.F=pv=>{ double pla=pv.x, plo=pv.y, dd=Math.Sqrt((pla+0.1)*(pla+0.1)+(plo+76.0)*(plo+76.0)); return 600000+70+(dd<0.15?1930:dd<0.4?1930*(0.4-dd)/0.25:0); };      // a plateau 2 km up, 15 km west of the Space Center
     Action survey=()=>typeof(Ui).GetMethod("TowerSurveyPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);

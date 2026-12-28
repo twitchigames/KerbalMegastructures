@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.16 - 2026-12-28
+- **Career: the window says what the next contract is waiting for.** On a new career save it used to show "Contract 1 of 12" before any contract existed. Now, until there is one, it says what to do: reach orbit for the first, or go to the Mun and back for the survey. A contract on offer but not yet accepted shows its title and "Waiting in Mission Control: accept it to begin."
+
+
 ## 0.4.15 - 2026-12-28
 - **Fixed: the camera fell behind on the crook.** KSP's camera eases after the ship instead of sticking to it. Normally that is invisible, because the world moves past the ship, but on the crook the ship is on rails and really moving at up to 1,200 m/s, so the camera trailed and overshot the bend. While a ship rides the crook the camera now sticks to it, and goes back to normal after.
 - **Fixed: the camera zoomed in and out as struts went past.** KSP's camera keeps clear of solid scenery, so each strut between it and the ship pulled it in. The tower's and crook's solid parts are now switched off while a ship rides the crook; it is on rails and can't hit them anyway.
