@@ -75,7 +75,11 @@ namespace Megastructures
                 CelestialBody b = t.Body;
                 Type ft = T("PSystemSetup+SpaceCenterFacility"), st = T("PSystemSetup+SpaceCenterFacility+SpawnPoint");
                 object f = Activator.CreateInstance(ft);
-                Late.Set(f, "name", Facility); Late.Set(f, "facilityName", Facility); Late.Set(f, "facilityDisplayName", DisplayName(t));
+                // At launch the game turns the facility's "name" into one of its own fixed facilities, to check the
+                // building's level and damage, and gives up on any name it does not know. So the tower answers to
+                // "LaunchPad" there, like Kerbal Konstructs' sites did before it patched that check out; the site
+                // is still found by facilityName. It comes after the real pad, so lookups of the pad still find that.
+                Late.Set(f, "name", "LaunchPad"); Late.Set(f, "facilityName", Facility); Late.Set(f, "facilityDisplayName", DisplayName(t));
                 Late.Set(f, "hostBody", b); Late.Set(f, "facilityPQS", b.pqsController); Late.Set(f, "pqsName", Convert.ToString(Late.Get(b.pqsController, "name")));
                 Late.Set(f, "facilityTransform", Spot(t));
                 Type ef = T("EditorFacility");

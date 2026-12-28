@@ -84,6 +84,7 @@ static class T {
     // a launch site of the game's own kind
     Call(m,"Update"); var fac=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility);
     Is("  finished tower added to the launch sites",fac!=null&&PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac.editorFacility==EditorFacility.VAB&&fac.hostBody==K&&fac.facilityDisplayName.Contains(tw.name));
+    Is("  known to the game's facility check as the launch pad, after the real one",fac!=null&&fac.name=="LaunchPad"&&Array.IndexOf(PSystemSetup.Instance.SpaceCenterFacilities,fac)>0);
     Is("  with a spawn point set up on the lift deck",fac!=null&&fac.spawnPoints.Length==1&&fac.spawnPoints[0].placed&&fac.spawnPoints[0].spawnTransformURL=="spawn"&&fac.facilityTransform!=null);
     Call(m,"Update"); Is("  only once",PSystemSetup.Instance.SpaceCenterFacilities.Length==2);
     { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var fac2=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac2!=fac); tw.lon=wl; Call(m,"Update"); }

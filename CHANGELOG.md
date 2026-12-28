@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.6 - 2026-12-28
+- **Fixed: launching from the tower dropped you back at the Space Center.** As a ship launches, the game turns the launch site's facility name into one of its own fixed facilities (launch pad, runway and so on) to check the building's level and damage. "MegastructuresTower" is not one of them, so the launch was abandoned. The tower now answers to "LaunchPad" for that check, while the game still finds the site itself by its own name. As a result the tower shares the launch pad's level and damage: if the pad at the Space Center is wrecked, the tower can't launch either until it is repaired.
+
 ## 0.4.5 - 2026-12-28
 - **Launch from the tower, straight from the VAB.** A finished tower becomes one of the game's own launch sites, registered the same way as the Desert and Woomerang sites: a Space Center facility with a spawn point on the lift deck at the tower's foot. Pick it in the editor's launch site list (needs Making History and other launch sites allowed in the difficulty settings). Or press **Launch from the tower** in the Megastructures window in the VAB, which works without either. The ship appears at the foot and goes straight onto the lift: press **Go up**. If the tower is removed, the launch site goes too. Loading a save with a different tower moves it.
 
