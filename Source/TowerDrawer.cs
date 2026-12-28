@@ -30,6 +30,7 @@ namespace Megastructures
         static Mesh bayHull;
         readonly List<double[]> stack = new List<double[]>();    // bottom height and scale of every bay
         TowerSite built; double stackFor = -1; int errors;
+        readonly CrookDrawing crook = new CrookDrawing();
 
         void OnDestroy() { Clear(); }
 
@@ -37,7 +38,7 @@ namespace Megastructures
         {
             if (root != null) Destroy(root);
             if (deck != null) Destroy(deck);
-            root = foot = pad = deck = power = legs = null; legMesh = null;
+            root = foot = pad = deck = power = legs = null; legMesh = null; crook.Clear();
             bays.Clear(); rails.Clear(); stack.Clear(); stackFor = -1; looks.Clear();
         }
 
@@ -93,7 +94,7 @@ namespace Megastructures
             Vector3d o = b.GetWorldSurfacePosition(s.lat, s.lon, s.Floor), u = Phys.Norm(Phys.Sub(o, Phys.Centre(b))), n = Phys.Aim(b, s.lat, s.lon, 0, 0);
             Vector3d me = v != null ? Phys.Pos(v) : (Vector3d)cam.transform.position;
             double eye = Vector3d.Dot(Phys.Sub(me, o), u), side = Phys.Sub(Phys.Sub(me, o), u * eye).magnitude;
-            if (side > ShowWithin && Lift == null) { if (root != null) Clear(); return; }
+            if (side > ShowWithin && Lift == null && (RailRide.Current == null || RailRide.Current.track != s.Crook)) { if (root != null) Clear(); return; }
             if (root == null || built != s) { Clear(); built = s; root = new GameObject("MegaTower"); }
             root.transform.position = o;
             root.transform.rotation = Quaternion.LookRotation((Vector3)n, (Vector3)u);
@@ -168,6 +169,7 @@ namespace Megastructures
                 pad.transform.localScale = new Vector3(sc, 1, sc);         // under construction it is the working deck at the top
             }
             Legs(s, height, me, o, u);
+            crook.Tick(s, me);
 
             // The lift deck: under the ship while it rides, otherwise parked at the foot or the top.
             if (s.FootDone && deck == null) deck = ElevatorStation.Model("tower_liftdeck");

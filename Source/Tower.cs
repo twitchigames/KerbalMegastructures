@@ -16,7 +16,7 @@ namespace Megastructures
     {
         public string name = "", body = "";
         public double lat, lon;
-        public double foot, power, segments;      // tonnes delivered
+        public double foot, power, segments, crook;      // tonnes delivered
 
         public string Name { get { return name; } }
         public double Lat { get { return lat; } }
@@ -29,6 +29,17 @@ namespace Megastructures
         public bool WantsCable { get { return false; } }
         /// <summary>Built: the lift runs and the pad is in use.</summary>
         public bool Open { get { return PartsDone; } }
+        /// <summary>The crook, the launch rail from the pad, is finished.</summary>
+        public bool CrookDone { get { return crook >= Cfg.CrookTonnes - 0.001; } }
+        /// <summary>
+        /// Parts unloaded at a finished tower go to the crook: outside career always, in career once its contract is
+        /// accepted.
+        /// </summary>
+        public bool CrookWanted { get { return Open && !CrookDone && (MegaScenario.Instance == null || MegaScenario.Instance.Working(Stage.TowerCrook)); } }
+        CrookTrack track;
+        public CrookTrack Crook { get { return track ?? (track = new CrookTrack(this)); } }
+        /// <summary>Station parts the tower itself still needs, not counting the crook.</summary>
+        public double TowerTonnesLeft { get { return Math.Max(0, Cfg.TowerFootTonnes - foot) + Math.Max(0, Cfg.TowerPowerTonnes - power) + Math.Max(0, BodyTonnes - segments); } }
 
         CelestialBody cached;
         public CelestialBody Body
@@ -76,10 +87,12 @@ namespace Megastructures
         public double Deliver(double tonnes)
         {
             double start = tonnes;
-            bool f = FootDone, p = PowerDone, d = BodyDone;
+            bool f = FootDone, p = PowerDone, d = BodyDone, c = CrookDone;
             Fill(ref foot, Cfg.TowerFootTonnes, ref tonnes);
             Fill(ref power, Cfg.TowerPowerTonnes, ref tonnes);
             if (FootDone) Fill(ref segments, BodyTonnes, ref tonnes);
+            if (CrookWanted) Fill(ref crook, Cfg.CrookTonnes, ref tonnes);
+            if (!c && CrookDone) MegaScenario.Count("crooksBuilt");
             if (!f && FootDone) MegaScenario.Count("towerFeet");
             if (!p && PowerDone) MegaScenario.Count("towerPowers");
             if (!d && BodyDone) MegaScenario.Count("towersBuilt");
@@ -99,6 +112,7 @@ namespace Megastructures
             if (!FootDone) return "The foot needs " + (Cfg.TowerFootTonnes - foot).ToString("F1") + " t more.";
             if (!PowerDone) return "The power plant needs " + (Cfg.TowerPowerTonnes - power).ToString("F1") + " t more.";
             if (!BodyDone) return "The tower stands " + Phys.Km(Built) + " tall. " + (BodyTonnes - segments).ToString("F1") + " t more takes it to " + Phys.Km(Height) + ".";
+            if (CrookWanted) return "The crook needs " + (Cfg.CrookTonnes - crook).ToString("F1") + " t more.";
             return "The tower is finished. The lift is running.";
         }
 
@@ -107,14 +121,14 @@ namespace Megastructures
             CultureInfo c = CultureInfo.InvariantCulture;
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
-            put("lat", lat); put("lon", lon); put("foot", foot); put("power", power); put("segments", segments);
+            put("lat", lat); put("lon", lon); put("foot", foot); put("power", power); put("segments", segments); put("crook", crook);
         }
 
         public static TowerSite Load(ConfigNode n)
         {
             TowerSite s = new TowerSite { name = n.GetValue("name") ?? "Tower", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
-            s.lat = get("lat"); s.lon = get("lon"); s.foot = get("foot"); s.power = get("power"); s.segments = get("segments");
+            s.lat = get("lat"); s.lon = get("lon"); s.foot = get("foot"); s.power = get("power"); s.segments = get("segments"); s.crook = get("crook");
             return s.body == "" ? null : s;
         }
     }

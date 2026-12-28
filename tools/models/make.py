@@ -4,7 +4,7 @@ import time; t0=time.time(); I=np.eye(3)
 P=dict(massdriver=(driver(),1024),counterweight=(counter(),1024),ringsegment=(segment(),1024),canister=(can(1.25,2.6),1024),canistersmall=(can(.625,1.4),512),scanner=(scanner(),512),cablecask=(cask(),512),slotmarker=(beacon(),256)); D={}
 DOCK=((('dockingNode',(0,0,1.36),(math.cos(math.pi/4),math.sin(math.pi/4),0,0))),)   # faces up out of the cask: local +y turned onto +z
 for i,(n,((b,c),S)) in enumerate(P.items()): D[n]=build(b,S,None,1.2,i+1); save(n,D[n],'Parts',c,{1:('dish',(-.34,0,0))} if n=='scanner' else None,DOCK if n=='cablecask' else ())
-Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None),sled_plate=(sled_plate(),256,None),hall=(hall(),2048,None),hall_door=(door(),512,None),footing=(footing(),512,None),elev_anchor=(elev_anchor(),2048,.3),elev_garage=(elev_garage(),2048,None),elev_roof=(elev_roof(),512,None),climber=(climber(),1024,None),elev_top=(elev_top(),2048,None),elev_tail=(elev_tail(),1024,None),tower_bay=(tower_bay(),1024,None),tower_rail=(tower_rail(),256,None),tower_liftdeck=(tower_liftdeck(),256,None),tower_pad=(tower_pad(),1024,None),tower_foot=(tower_foot(),1024,None),tower_shoe=(tower_shoe(),256,None),tower_spoke=(tower_spoke(),256,None))
+Q=dict(station_core=(core(),2048,.3),station_power=(power(),2048,.3),station_crew=(crew(),2048,.3),marker=(marker(),256,0),rail=(rail(),1024,None),mast=(mast(),512,None),sled=(sled(),512,None),sled_plate=(sled_plate(),256,None),hall=(hall(),2048,None),hall_door=(door(),512,None),footing=(footing(),512,None),elev_anchor=(elev_anchor(),2048,.3),elev_garage=(elev_garage(),2048,None),elev_roof=(elev_roof(),512,None),climber=(climber(),1024,None),elev_top=(elev_top(),2048,None),elev_tail=(elev_tail(),1024,None),tower_bay=(tower_bay(),1024,None),tower_rail=(tower_rail(),256,None),tower_liftdeck=(tower_liftdeck(),256,None),tower_pad=(tower_pad(),1024,None),tower_foot=(tower_foot(),1024,None),tower_shoe=(tower_shoe(),256,None),tower_spoke=(tower_spoke(),256,None),crook_truss=(crook_truss(),512,None))
 for i,(n,(b,S,g)) in enumerate(Q.items()): D[n]=build(b,S,-.5 if g is not None else None,3.5,i+20); save(n,D[n],'Station',[])
 W=Image.new('RGB',(280*(len(P)-1),480),(20,23,30))
 for i,n in enumerate([q for q in P if q!='slotmarker']): W.paste(render([(D[n],(0,0,0),I)],280,480,.6 if n!='scanner' else 2.3,.35,{'canistersmall':110,'scanner':230,'cablecask':110}.get(n,62)),(i*280,0))
@@ -48,4 +48,10 @@ r0=20+0.009*600
 for i in range(6):
     a=math.radians(30+60*i); F2.append((D['tower_shoe'],(r0*math.cos(a),r0*math.sin(a),0),np.diag([r0/20]*3)))
 for z0,sc in [(0,r0/20)]: F2.append((D['tower_bay'],(0,0,0),np.diag([sc,sc,sc])))
-W.paste(render(F2,580,1000,.6,.3,5.5,(0,0,20)),(1100,0)); W.save(ROOT+'/docs/tower.png'); print(round(time.time()-t0),'s')
+W.paste(render(F2,580,1000,.6,.3,5.5,(0,0,20)),(1100,0)); W.save(ROOT+'/docs/tower.png')
+# the crook at the foot: the rail starting up the east face of the bottom bay, on its girder, with the sled
+r0=20+0.009*18000; fx=r0*math.cos(math.pi/6)+16; Rm=np.array([[0,0,1.],[1,0,0],[0,1,0]])   # model y (along) up, model z (the ship's side) east
+C=[(D['tower_bay'],(0,0,0),np.diag([r0/20]*3))]
+for i in range(6): C.append((D['rail'],(fx,0,1.5+20+40*i),Rm)); C.append((D['crook_truss'],(fx,0,1.5+20+40*i),Rm))
+C+=[(D['sled'],(fx+.02,0,34+3*i),Rm) for i in range(5)]+[(D['sled_plate'],(fx+.02,0,31.3),Rm)]
+W=Image.new('RGB',(1680,900),(20,23,30)); W.paste(render(C,1680,900,-.6,.15,6,(fx-10,0,70)),(0,0)); W.save(ROOT+'/docs/crook.png'); print(round(time.time()-t0),'s')

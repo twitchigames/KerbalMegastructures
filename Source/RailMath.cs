@@ -113,17 +113,28 @@ namespace Megastructures
         public readonly double Length, Radius;
         public int Count { get { return d.Length; } }
 
-        public RailPath(double[] height, double step, double bodyRadius)
+        public RailPath(double[] height, double step, double bodyRadius) : this(Bent(height, step, bodyRadius), bodyRadius + height[0]) { }
+
+        /// <summary>Heights along the ground turned into (forward, up) points, with the curve of the world.</summary>
+        static double[][] Bent(double[] height, double step, double bodyRadius)
         {
-            int n = height.Length;
-            f = new double[n]; u = new double[n]; tf = new double[n]; tu = new double[n]; d = new double[n];
-            Radius = bodyRadius + height[0];
+            int n = height.Length; double r0 = bodyRadius + height[0];
+            double[] f = new double[n], u = new double[n];
             for (int i = 0; i < n; i++)
             {
                 double a = i * step / bodyRadius, r = bodyRadius + height[i];
-                f[i] = r * Math.Sin(a); u[i] = r * Math.Cos(a) - Radius;
-                if (i > 0) d[i] = d[i - 1] + Math.Sqrt((f[i] - f[i - 1]) * (f[i] - f[i - 1]) + (u[i] - u[i - 1]) * (u[i] - u[i - 1]));
+                f[i] = r * Math.Sin(a); u[i] = r * Math.Cos(a) - r0;
             }
+            return new[] { f, u };
+        }
+
+        /// <summary>A path through (forward, up) points given directly, which may climb straight up.</summary>
+        public RailPath(double[][] points, double radius)
+        {
+            int n = points[0].Length;
+            f = (double[])points[0].Clone(); u = (double[])points[1].Clone(); tf = new double[n]; tu = new double[n]; d = new double[n];
+            Radius = radius;
+            for (int i = 1; i < n; i++) d[i] = d[i - 1] + Math.Sqrt((f[i] - f[i - 1]) * (f[i] - f[i - 1]) + (u[i] - u[i - 1]) * (u[i] - u[i - 1]));
             for (int i = 0; i < n; i++)
             {
                 int a = Math.Max(0, i - 1), b = Math.Min(n - 1, i + 1);
@@ -157,9 +168,12 @@ namespace Megastructures
         }
 
         /// <summary>Distance along the rail closest to this (forward, up) point.</summary>
-        public double Nearest(double pf, double pu)
+        public double Nearest(double pf, double pu) { return Nearest(pf, pu, pf); }
+
+        /// <summary>The same, starting the search from a distance along the rail near the answer.</summary>
+        public double Nearest(double pf, double pu, double guess)
         {
-            double s = pf;
+            double s = guess;
             for (int i = 0; i < 12; i++)
             {
                 double x, y, dx, dy;

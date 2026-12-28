@@ -14,7 +14,7 @@ namespace Megastructures
         void RailPanel(Vessel v, CelestialBody b)
         {
             RailRide ride = v.GetComponent<RailRide>();
-            if (ride != null) { Head(ride.site.name + " station"); FirePanel(v, b, ride.site, ride); return; }
+            if (ride != null) { if (ride.site != null) { Head(ride.site.name + " station"); FirePanel(v, b, ride.site, ride); } return; }
 
             List<RailSite> here = M.sites.FindAll(x => x.Body == b);
             Func<RailSite, double> away = x => Phys.GroundDistance(b, v.latitude, v.longitude, x.lat, x.lon);

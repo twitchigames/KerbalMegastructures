@@ -120,8 +120,8 @@ namespace Megastructures
             if (MegaScenario.Career)
             {
                 if (InEditor) { }      // the contract has its own box above
-                else if (M.stage >= Stage.All.Length) Line("All contracts complete.");
-                else { Row("Contract", (M.stage + 1) + " of " + Stage.All.Length); Note(Stage.All[M.stage].title); }
+                else if (M.stage >= Stage.Chain) Line("All contracts complete.");
+                else { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title); }
             }
             if (M.sites.Count > 0)
             {
@@ -163,8 +163,8 @@ namespace Megastructures
             Head("Test mode: contract progress", Rust);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("<")) pickStep = Math.Max(0, pickStep - 1);
-            Line(pickStep >= Stage.All.Length ? "All done" : (pickStep + 1) + ": " + Stage.All[pickStep].title);
-            if (GUILayout.Button(">")) pickStep = Math.Min(Stage.All.Length, pickStep + 1);
+            Line(pickStep >= Stage.Chain ? "All done" : (pickStep + 1) + ": " + Stage.All[pickStep].title);
+            if (GUILayout.Button(">")) pickStep = Math.Min(Stage.Chain, pickStep + 1);
             GUILayout.EndHorizontal();
             if (pickStep != M.stage && GUILayout.Button("Set progress to step " + (pickStep + 1)))
                 Do("Resetting", () => { M.SetStep(pickStep); Say("Contracts set to step " + (pickStep + 1) + ". The new one appears in Mission Control in a few seconds."); });

@@ -248,6 +248,16 @@ def tower_foot():  # the lift house at the bottom: a platform at lift height (z 
     return b
 def tower_spoke():  # a ground beam 1 m long along x, stretched to reach from the lift house to a leg. Top at z = 0
     b=B(); b.box((.5,0,-1),(1,2.4,2),'grey',top='concrete'); b.box((.5,0,.02),(1,.5,.04),'orange'); return b
+def crook_truss():   # 40 m of the crook's girder along y, centred: two top chords under the rail, a bottom chord 10 m down, white with orange bracing
+    b=B(); T,Bz=-1.3,-10; X=3.2
+    for x in(-X,X): b.tube((x,-20,T),(x,20,T),.42,'white',8)
+    b.tube((0,-20,Bz),(0,20,Bz),.6,'white',10)
+    for i in range(4):
+        y0,y1=-20+i*10,-10+i*10
+        b.tube((-X,y0,T),(X,y0,T),.22,'white',6)
+        for x in(-X,X): b.tube((x,y0,T),(0,y1,Bz),.26,'orange',6); b.tube((0,y1,Bz),(x,y1,T),.26,'orange',6)
+    for y in(-20,0): b.box((0,y,Bz),(1.8,1.2,1.8),'hazard')
+    return b
 def tower_shoe():   # the block each leg stands on; stacked down to the ground on a slope. Top at z = 0
     b=B(); b.box((0,0,-3),(8,8,6),'concrete'); b.box((0,0,-.6),(8.1,8.1,.5),'hazard'); return b
 def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top

@@ -8,7 +8,7 @@ namespace Megastructures
     {
         public bool escapes; public double ap, pe, homePe, homeAp, peakG, pushG, seconds;
 
-        public static Forecast Make(RailSite s, double speed)
+        public static Forecast Make(ITrack s, double speed)
         {
             CelestialBody b = s.Body; RailPath r = s.Path; Forecast f = new Forecast();
             Vector3d o, fw, up; s.Frame(out o, out fw, out up);
@@ -18,13 +18,14 @@ namespace Megastructures
             ShotMath.Apsides(Phys.Mu(b), p, v, out f.pe, out f.ap);
             double a = speed * speed / (2 * r.Length);
             f.pushG = a / 9.81; f.seconds = 2 * r.Length / speed;
-            double worst = 0;
+            // What the crew feels: the push along, the turn, and the sled holding them up against gravity.
+            double worst = 0, g = Phys.Mu(b) / (Phys.Sub(at, c).magnitude * Phys.Sub(at, c).magnitude);
             for (double d = 25; d < r.Length; d += 50)
             {
                 double x, y, x0, y0, x1, y1;
                 r.At(d - 25, out x, out y, out x0, out y0); r.At(d + 25, out x, out y, out x1, out y1);
-                double side = Math.Abs(x0 * y1 - y0 * x1) / 50 * 2 * a * d;
-                worst = Math.Max(worst, Math.Sqrt(side * side + a * a));
+                double v2 = 2 * a * d, ax = a * (x0 + x1) / 2 + (x1 - x0) / 50 * v2, ay = a * (y0 + y1) / 2 + (y1 - y0) / 50 * v2 + g;
+                worst = Math.Max(worst, Math.Sqrt(ax * ax + ay * ay));
             }
             f.peakG = worst / 9.81;
 
@@ -40,7 +41,7 @@ namespace Megastructures
         }
 
         /// <summary>Slowest speed that drops the ship to this periapsis radius at the parent world, or 0 if none does.</summary>
-        public static double SpeedForHome(RailSite s, double pe, double max)
+        public static double SpeedForHome(ITrack s, double pe, double max)
         {
             double last = 0;
             for (double v = 25; v <= max; v += 25)
@@ -66,7 +67,9 @@ namespace Megastructures
     public class RailRide : MonoBehaviour
     {
         public static RailRide Current;
-        public RailSite site;
+        public ITrack track;
+        /// <summary>The mass driver this ride is on, or null on a tower's crook.</summary>
+        public RailSite site { get { return track as RailSite; } }
         public bool fired, armed;      // armed: the hall doors are opening. fired: moving.
         public const double DoorSeconds = 3;
         double wait;
@@ -75,14 +78,17 @@ namespace Megastructures
         public double Length { get; private set; }     // nose to tail
         public double Middle { get; private set; }     // centre of the ship, metres ahead of the root part
         public double SledAt { get { return along + Middle; } }
-        const double Start = 40;
+        public const double Start = 40;
+        /// <summary>Where the middle of the sled starts. Up a climbing rail, far enough up that a long ship's tail clears the ground.</summary>
+        public double startAt = Start;
 
-        public static RailRide Load(Vessel v, RailSite s)
+        public static RailRide Load(Vessel v, ITrack s)
         {
             RailRide r = v.gameObject.AddComponent<RailRide>();
-            r.site = s; Current = r;
+            r.track = s; Current = r;
             r.Measure(v);
-            r.along = Start - r.Middle;                       // middle of the ship over the middle of the sled
+            if (s.RideSide < 0) r.startAt = Math.Max(Start, r.Length / 2 + 5);
+            r.along = r.startAt - r.Middle;                       // middle of the ship over the middle of the sled
             Vector3d pos, dir, nrm; r.Rail(r.along, out pos, out dir, out nrm);
             // Held on rails for about a second while KSP settles, so start slightly high.
             Vector3d at = pos + nrm * (r.height + 1);
@@ -93,7 +99,7 @@ namespace Megastructures
             return r;
         }
 
-        static Transform Control(Vessel v) { return (Late.Get(v, "ReferenceTransform") as Transform) ?? v.transform; }
+        internal static Transform Control(Vessel v) { return (Late.Get(v, "ReferenceTransform") as Transform) ?? v.transform; }
 
         // Sled shape, matching the model: deck top, saddle block top, and how far out the blocks sit.
         const double Deck = 0.72, Blocks = 1.22, BlockIn = 1.0, BlockOut = 1.7;
@@ -133,12 +139,15 @@ namespace Megastructures
 
         void Rail(double d, out Vector3d pos, out Vector3d dir, out Vector3d nrm)
         {
-            Vector3d o, f, u; site.Frame(out o, out f, out u);
-            double pf, pu, df, du; site.Path.At(d, out pf, out pu, out df, out du);
-            pos = o + f * pf + u * pu; dir = f * df + u * du; nrm = u * df + f * -du;
+            Vector3d o, f, u; track.Frame(out o, out f, out u);
+            double pf, pu, df, du; track.Path.At(d, out pf, out pu, out df, out du);
+            pos = o + f * pf + u * pu; dir = f * df + u * du; nrm = (u * df + f * -du) * track.RideSide;
         }
 
         public void Fire(double v) { speed = v; armed = true; }
+
+        /// <summary>Takes the ship off the sled. The sled is free for another ship at once.</summary>
+        public void Stop() { if (Current == this) Current = null; Destroy(this); }
 
         void OnDestroy() { if (Current == this) Current = null; }
 
@@ -156,26 +165,22 @@ namespace Megastructures
             double dt = Time.fixedDeltaTime;
             if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) fired = true; }
             Vector3d o, f, u, pos, dir, nrm, me = v.transform.position;
-            site.Frame(out o, out f, out u);
+            track.Frame(out o, out f, out u);
             if (fired)
             {
                 Vector3d d = Phys.Sub(me, o);
-                along = site.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u));
+                along = track.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u), along);
             }
             Rail(along, out pos, out dir, out nrm);
             now = Vector3d.Dot(v.srf_velocity, dir);
 
-            if (fired && along >= site.Path.Length)
+            if (fired && along >= track.Path.Length)
             {
-                double t = v.GetTotalMass();
-                MegaScenario m = MegaScenario.Instance;
-                m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t); m.AddStat("cableFired", Phys.CableAboard(v));
-                if (t >= 10) MegaScenario.Count("heavyThrowsAway");
-                Ui.Say("Clear of the rail at " + now.ToString("N0") + " m/s. Safe travels!");
+                track.Cleared(v, now);
                 Destroy(this); return;
             }
 
-            double accel = fired ? speed * speed / (2 * (site.Path.Length - Start - 20)) : 0;
+            double accel = fired ? speed * speed / (2 * (track.Path.Length - startAt - 20)) : 0;
             double target = fired ? Math.Min(speed, Math.Max(0, now) + accel * dt) : 0;
             Vector3d off = Phys.Sub(pos + nrm * height, me);
             if (fired) off = Phys.Sub(off, dir * Vector3d.Dot(off, dir));       // along-track timing is free, side to side is not

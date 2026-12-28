@@ -9,7 +9,7 @@ Each structure needs something the one before it gives you, and the cable scales
 
 | # | When | Megastructure | Status |
 |---|------|---------------|--------|
-| 1 | After first orbit | **Space tower** | Done (0.4.x): survey, build, lift, pad, launching from the VAB. Next: the crook (launch rail) |
+| 1 | After first orbit | **Space tower** | Done (0.4.x): survey, build, lift, pad, launching from the VAB, and the crook launch rail (side contract) |
 | 2 | After landing on the Mun and coming home | **Mun mass driver** | Done (0.2.x) |
 | 3 | After the driver | **Skyhook** | To come |
 | 4 | After the skyhook | **Space elevator** | In progress (0.3.x) |
@@ -18,7 +18,7 @@ Each structure needs something the one before it gives you, and the cable scales
 | 7 | Capstone | **Orbital ring** | Prototype |
 | — | Endgame | Megastructures on other worlds | Later |
 
-1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. **Look: chosen.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 400 m across at the foot to 40 m at the top. Each delivery adds a 20 m bay, so you watch it grow. A lit lift shaft runs up the middle, and red warning lights mark its height. On top: a hex pad with clamps, where the lift lands your ship (stage 1). Later upgrade: "the crook", a rail up the east face that curves into a ramp at the top and throws the ship east (stage 2). The survey favours high, flat ground near the equator, close to the Space Center. Concept render: [docs/concepts/tower_lattice_vs_sleek.png](docs/concepts/tower_lattice_vs_sleek.png). Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
+1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. **Look: chosen.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 400 m across at the foot to 40 m at the top. Each delivery adds a 20 m bay, so you watch it grow. A lit lift shaft runs up the middle, and red warning lights mark its height. On top: a hex pad with clamps, where the lift lands your ship (stage 1). Upgrade, as a side contract: "the crook", a rail straight up the east face that swings out near the top and throws the ship east, climbing at 60°. The survey favours high, flat ground near the equator, close to the Space Center. Concept render: [docs/concepts/tower_lattice_vs_sleek.png](docs/concepts/tower_lattice_vs_sleek.png). Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
 2. **Mun mass driver.** Site surveys, a station and rail built from deliveries, and launches off the crater wall. It is where Munar cable comes from.
 3. **Skyhook / rotovator.** A spinning tether a few hundred kilometres long in low Kerbin orbit, made of Munar cable. Its tip dips down slower than orbital speed: you meet it, it grabs you, and it flings you higher. The grab window is generous, so this is not a precision wall. Every catch costs it height. Until the mass catcher exists, it gets that back from its own engines, slowly.
 4. **Space elevator.** The same cable, ten times longer, hanging from stationary orbit: an orbital survey, a base, a counterweight placed in its slot, and the climb. Every step works, but it is rough and needs a full career playthrough and polish.

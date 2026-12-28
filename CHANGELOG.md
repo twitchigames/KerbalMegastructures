@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.12 - 2026-12-28
+- **New: the crook, the space tower's launch rail.** A rail straight up the tower's east face that swings out to the east from about 8 km up, in a 20 km radius curve braced back to the tower, and leaves the top climbing at 60°, almost 3 km east of the tower. Load a ship at the foot, choose a speed of up to 1,200 m/s and throw it. The sled pushes it the whole 18 km, so even 1,000 m/s is only about 6 g. The throw panel shows the g load and the apoapsis without the air. The rail and its girder are drawn in full near the camera and as thin lines from far away; the girder and struts are solid.
+- **Side contracts.** The crook comes as an upgrade contract, offered once the tower ride is done, alongside the main line, and nothing waits for it: deliver 20 t of parts to the tower for the crook, then throw a ship off it and reach orbit. In sandbox and science, parts unloaded at a finished tower go to the crook, and there is a shortcut to build it.
+- The mass driver's forecast now counts gravity in its g load.
+- New settings: `crookTonnes` and `crookMaxSpeed`.
+
+
 ## 0.4.11 - 2026-12-28
 Clean-up before alpha 4.
 - **The tower is no longer added to the game's own launch sites.** The game accepted the site, but it was broken: no position for its spawn point, missing from the editor's list, and warnings in the log every session. The code is kept, switched off, until [issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1) is fixed. **Launch from the tower** in the Megastructures window works without it.

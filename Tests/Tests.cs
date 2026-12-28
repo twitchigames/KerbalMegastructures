@@ -140,6 +140,57 @@ static class T {
       lv.situation="ORBITING"; Call(m,"Update"); Is("  orbit from the tower counted",m.Stat("towerOrbits")>=1&&m.towerLaunched=="");
       FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  launch contract complete",done()==3&&m.stage==Stage.Survey);
+    // ---- the crook: a side contract, offered alongside the chain ----
+    { wait(); var ck=cs.Contracts.Find(c=>c.Title.Contains("crook"));
+      Is("crook side contract offered after the tower ride",ck!=null&&ck.ContractState==Contract.State.Offered);
+      Is("  the Mun survey still waits for the Mun",cs.Contracts.FindAll(c=>c.ContractState==Contract.State.Offered).Count==1);
+      Is("  parts go nowhere before it is accepted",!tw.CrookWanted&&tw.Deliver(5)==0);
+      accept(); Is("  accepted: the tower takes crook parts",tw.CrookWanted&&Math.Abs(tw.Deliver(5)-5)<1e-9&&!tw.CrookDone);
+      Is("  and only what it needs",Math.Abs(tw.Deliver(100)-(Cfg.CrookTonnes-5))<1e-9&&tw.CrookDone&&m.Stat("crooksBuilt")>=1);
+      tick(); Is("  built: first goal met",ck.ps[0].State.ToString()=="Complete");
+      var ct=tw.Crook; var cp=ct.Path; double pf,pu,df,du;
+      cp.At(0,out pf,out pu,out df,out du); Is("  starts at the foot, just out from the east face, going straight up",Math.Abs(pu-TowerDrawer.LiftDeck)<0.01&&Math.Abs(pf-ct.Face(0)-CrookTrack.Gap)<0.01&&du>0.999);
+      cp.At(cp.Length,out pf,out pu,out df,out du); double exitA=Math.Atan2(du,df)*180/Math.PI;
+      Is("  ends level with the top deck at "+exitA.ToString("F1")+"°, "+(pf/1000).ToString("F1")+" km out",Math.Abs(pu-tw.Height)<1&&Math.Abs(exitA-CrookTrack.Exit)<0.5&&pf>2000&&pf<3500);
+      Is("  swings out from "+(ct.BendsAt/1000).ToString("F1")+" km, gently: tightest "+(cp.TightestRadius()/1000).ToString("F1")+" km",ct.BendsAt>5000&&ct.BendsAt<11000&&cp.TightestRadius()>18000);
+      var st=ct.Struts(); Is("  struts back to the tower: "+st.Count,st.Count>=8&&st.TrueForAll(se=>se[2]>se[0]&&Math.Abs(se[1]-se[3])<1e-9));
+      var cfc=Forecast.Make(ct,1000); Is("  1000 m/s: "+cfc.seconds.ToString("F0")+" s, "+cfc.peakG.ToString("F1")+" g, apoapsis "+((cfc.ap-K.Radius)/1000).ToString("F0")+" km",cfc.peakG>4&&cfc.peakG<8&&cfc.ap-K.Radius>40000&&cfc.seconds>30);
+      bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
+      var cv=Ship(K,tw.lat,tw.lon+0.004,8,null); cv.Landed=true; FlightGlobals.A=cv; cv.gameObject.AddComponent<Rigidbody>(); cv.parts[0].gameObject=cv.gameObject;
+      GUILayout.Show=true; var capc=new System.IO.StringWriter(); var oldc=Console.Out; Console.SetOut(capc); Call(ui,"DrawTest"); Console.SetOut(oldc); GUILayout.Show=false;
+      Is("  beside the tower: the crook offered",capc.ToString().Contains("Load onto the crook"));
+      press("Load onto the crook"); var cride=cv.GetComponent<RailRide>(); Is("  on the crook's sled",cride!=null&&cride.track==ct&&cride.site==null&&RailRide.Current==cride&&cride.startAt>=RailRide.Start);
+      capc=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(capc); Call(ui,"DrawTest"); Console.SetOut(oldc); GUILayout.Show=false;
+      Is("  the throw panel: speed, g and apoapsis",capc.ToString().Contains("THROW")&&capc.ToString().Contains("Apoapsis")&&capc.ToString().Contains(" g"));
+      press("Get off: set the ship down at the foot"); Is("  get off: off the sled, lowered to the ground",cv.GetComponent<RailRide>()==null&&RailRide.Current==null&&cv.GetComponent<TetherBrake>()!=null);
+      UnityEngine.Object.Destroy(cv.GetComponent<TetherBrake>()); cv.Landed=true;
+      press("Load onto the crook"); cride=cv.GetComponent<RailRide>();
+      Vector3d co,cfw,cup; ct.Frame(out co,out cfw,out cup);
+      Vector3d cP=cv.O.getPositionAtUT(0); cv.transform.position=cP; cv.srf_velocity=new Vector3d(0,0,0); double cdt=.02; var crb=cv.GetComponent<Rigidbody>();
+      Vector3d dd0=Phys.Sub(cP,co); Is("  loaded up the face, on its outside: "+Vector3d.Dot(dd0,cup).ToString("F0")+" m up",Vector3d.Dot(dd0,cup)>20&&Vector3d.Dot(dd0,cfw)>ct.Face(0)+CrookTrack.Gap);
+      Is("  nose up the rail, back to the tower",Vector3d.Dot(cv.transform.up,cup)>0.99&&Vector3d.Dot(cv.transform.forward,cfw)<-0.99);
+      double worst=0,cExitV=0,cExitAng=0,secs=0; bool cleared=false;
+      for(int k=0;k<20000;k++){
+        if(k==100) cride.Fire(1000);
+        cv.srf_velocity=cv.srf_velocity+Phys.Up(cv)*(-Phys.Gravity(cv)*cdt);
+        Call(cride,"FixedUpdate"); if(cv.GetComponent<RailRide>()==null){ cleared=true; break; }
+        cP=cP+cv.srf_velocity*cdt; cv.transform.position=cP; if(cride.fired) secs+=cdt;
+        var w=crb.angularVelocity; double wm=Math.Sqrt(w.x*w.x+w.y*w.y+w.z*w.z)*cdt; if(wm>1e-9){double q=Math.Sin(wm/2)/wm*cdt; cv.transform.rotation=new Quaternion(w.x*q,w.y*q,w.z*q,Math.Cos(wm/2))*cv.transform.rotation;}
+        Vector3d d=Phys.Sub(cP,co); double s1=cp.Nearest(Vector3d.Dot(d,cfw),Vector3d.Dot(d,cup),cride.along); cp.At(s1,out pf,out pu,out df,out du);
+        if(k>20) worst=Math.Max(worst,Math.Abs(Phys.Sub(d,cfw*pf+cup*pu).magnitude-Math.Abs(Phys.Sub(dd0,cfw*(ct.Face(0)+CrookTrack.Gap)+cup*Vector3d.Dot(dd0,cup)).magnitude)));
+        cExitV=cv.srf_velocity.magnitude; cExitAng=Math.Asin(Math.Min(1,Vector3d.Dot(Phys.Norm(cv.srf_velocity),cup)))*180/Math.PI; }
+      Is("  thrown: off the end at "+cExitV.ToString("F0")+" m/s, "+cExitAng.ToString("F0")+"°, after "+secs.ToString("F0")+" s",cleared&&Math.Abs(cExitV-1000)<40&&Math.Abs(cExitAng-60)<3&&secs>30&&secs<45);
+      Is("  stays on the rail the whole way: "+worst.ToString("F2")+" m out at worst",worst<3);
+      Is("  counted, and watched for orbit",m.Stat("crookThrows")>=1&&m.crookLaunched==cv.id.ToString()&&RailRide.Current==null);
+      cv.situation="ORBITING"; Call(m,"Update"); Is("  orbit after the crook counted",m.Stat("crookOrbits")>=1&&m.crookLaunched=="");
+      tick(); Is("  crook contract complete, the chain where it was",ck.ContractState==Contract.State.Completed&&m.sideDone.Contains(Stage.TowerCrook)&&m.stage==Stage.Survey);
+      wait(); Is("  not offered again",cs.Contracts.FindAll(c=>c.Title.Contains("crook")&&c.ContractState==Contract.State.Offered).Count==0);
+      var ccn=new ConfigNode(); m.OnSave(ccn); Is("  saved: side step done, crook built",new List<string>(ccn.GetValues("sideDone")).Contains(Stage.TowerCrook.ToString())&&ccn.GetNode("TOWER").GetValue("crook")!=null);
+      var cdraw=new CrookDrawing(); cdraw.Tick(tw,co+cfw*200+cup*500); var pools=(Dictionary<string,List<GameObject>>)typeof(CrookDrawing).GetField("pools",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(cdraw);
+      int trusses=pools.ContainsKey("crook_truss")?pools["crook_truss"].FindAll(pg=>pg.activeSelf).Count:0, rails=pools.ContainsKey("rail")?pools["rail"].FindAll(pg=>pg.activeSelf).Count:0;
+      Is("  drawn near the camera from a small pool: "+trusses+" girder, "+rails+" rail pieces",trusses>20&&trusses<250&&rails>10&&rails<120);
+      cdraw.Tick(tw,co+cup*200000); trusses=pools["crook_truss"].FindAll(pg=>pg.activeSelf).Count; Is("  and none from far away",trusses==0); cdraw.Clear();
+      FlightGlobals.V.Remove(cv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     m.towers.Clear(); Call(m,"Update"); System.Threading.Thread.Sleep(10); typeof(MegaScenario).GetField("siteCheck",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(m,0f); Call(m,"Update"); Is("  no tower, no launch site",PSystemSetup.Instance.LaunchSites.Count==0);
     K.pqsController.F=null; cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Completed); GameDatabase.Count.Clear(); m.towers.Clear(); Call(m,"Update"); }      // the rest counts the Mun and later contracts from zero
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
@@ -288,7 +339,7 @@ static class T {
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
   { var ov=new ConfigNode(); ov.AddValue("version",4); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("a save from before the tower moves on past the three tower steps",mo.stage==3+Stage.Survey); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   foreach(var oc in new[]{0,3,4}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
-  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",5); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
+  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",6); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -445,11 +496,11 @@ static class T {
   Is("rejects mismatched altitude",Phys.RingOrbitProblem(new Vessel{Bd=K,O=new Orbit(0,0,710000,0,0,0,0,K)},ring)!=null);
   g.Landed=true; g.longitude=120; Phys.ToRingOrbit(g,ring); Near("ring lift orbit altitude",g.O.semiMajorAxis-6e5,101000,5); Near("  circular",g.O.eccentricity,0,1e-3); Near("  inclination (prograde)",g.O.inclination,.01,.01); Is("  at ring",Phys.AtRing(g,ring));
   double s0=g.O.vel.magnitude; Phys.Sling(g,900); Near("sling adds",g.O.vel.magnitude-s0,900,1e-3);
-  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==9&&m.stage==Stage.All.Length); wait(); Is("no tenth contract",cs.Contracts.Count==9);
+  wait(); accept(); foreach(var k in new[]{"ringsBuilt","ringLifts","ringSlings500"}) MegaScenario.Count(k); tick(); Is("ring done",done()==9&&m.stage==Stage.Chain); wait(); Is("no tenth contract",cs.Contracts.Count==9);
 
   // save and load
   var node=new ConfigNode(); m.OnSave(node); var m2=new MegaScenario(); m2.OnLoad(node);
-  Is("save round trip",m2.stage==Stage.All.Length&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
+  Is("save round trip",m2.stage==Stage.Chain&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
   var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==((MegaContract)cs.Contracts[3]).StageIndex&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());

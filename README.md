@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.11
+For Kerbal Space Program 1.12. Current version: 0.4.12
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -32,6 +32,8 @@ Contracts appear one at a time in Mission Control, starting once you have reache
 | 11 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
 | 12 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
+**Side contract:** after contract 3, the crook is offered as an upgrade alongside the main line. Nothing waits for it. Deliver 20 t of station parts to the tower for the crook, then throw a ship off it and reach orbit.
+
 Science and sandbox saves have all parts from the start.
 
 ## Space tower
@@ -45,7 +47,13 @@ A lattice tower near the Space Center, with a lift up the middle and a launch pa
 
 4. **Launch from the VAB.** Press **Launch from the tower** in the Megastructures window in the VAB, then launch as usual. With Making History the tower is a real launch site, also in the editor's launch site list, and the ship appears at its foot. Without it, the ship rolls out on the pad and is carried to the tower. Either way it ends up on the lift deck, ready: press **Go up**.
 
+5. **The crook (upgrade).** A launch rail straight up the tower's east face that swings out to the east near the top, like a shepherd's crook, and leaves the top climbing at 60°. In career it comes with its own side contract; outside career, unload station parts at a finished tower, or use the shortcut. Land beside the tower and press **Load onto the crook**: the ship goes onto the sled at the foot of the rail, nose up, its back to the rail. Pick a throw speed of up to 1,200 m/s and press **THROW**. The sled pushes it the whole way up, about 18 km of rail, so the ride is gentle: around 4 g at 800 m/s and 6 g at 1,000 m/s. The window shows the g load and the apoapsis it would reach without the air. Fast throws heat the ship on the way up through the thick air.
+
 From far away it is drawn as a thin needle, so you can see it from the Space Center. Up close you see the full lattice.
+
+![The crook, to scale](docs/crook_profile.png)
+
+![The foot of the crook: the rail on its girder up the east face, with the sled](docs/crook.png)
 
 ## Launch stations
 Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Survey for another station** while you are there.
@@ -102,7 +110,7 @@ It works only where stationary orbit is inside the world's gravity well, above i
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-The tower's launch rail, skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
+Skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.
