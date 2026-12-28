@@ -86,6 +86,8 @@ namespace Megastructures
             if (ui != null) Destroy(ui);
             if (visuals != null) Destroy(visuals);
             foreach (Station s in stations) if (s != null) Destroy(s);
+            foreach (TowerDrawer d in towerDrawers) if (d != null) Destroy(d);
+            towerDrawers.Clear();
             foreach (ElevatorStation s in elevators) if (s != null) Destroy(s);
             if (markers != null) Destroy(markers);
             if (desk != null) Destroy(desk);

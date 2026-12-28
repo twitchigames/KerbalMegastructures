@@ -79,6 +79,8 @@ static class T {
       var lm=(Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td); Is("  legs drawn the full height",lm!=null&&lm.vertices.Length==6*25*4);
       HighLogic.LoadedSceneIsFlight=false; HighLogic.LoadedScene=GameScenes.SPACECENTER; Camera.Main.transform.position=(Vector3)K.GetWorldSurfacePosition(Elevators.KscLat,Elevators.KscLon,100); Call(td,"LateUpdate");
       Is("  drawn at the Space Center too, from its camera",typeof(TowerDrawer).GetField("root",fl).GetValue(td)!=null&&((Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td)).vertices.Length==6*25*4);
+      { var stale=m.gameObject.AddComponent<TowerDrawer>(); stale.Site=TowerSite.Load(new Func<ConfigNode>(()=>{ var sn2=new ConfigNode(); tw.Save(sn2); return sn2; })()); HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; Call(stale,"LateUpdate");
+        Is("  a drawer left from another scene's copy of the tower stops drawing",typeof(TowerDrawer).GetField("root",fl).GetValue(stale)==null); }
       FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
     // a launch site of the game's own kind

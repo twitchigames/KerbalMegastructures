@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.9 - 2026-12-28
+- **Fixed: a removed tower stayed visible.** Each scene change gives the mod a fresh copy of the save, but the tower drawings from the old copy were never cleared. They went on drawing their own copy of the tower, so removing it, or loading another save, left it standing. Drawings now go with their scene, and a drawing whose tower is no longer in the game removes itself. This may also explain the lift deck drawn on the KSC pad in 0.4.7.
+
 ## 0.4.8 - 2026-12-28
 - **With Making History, the tower is a real launch site**, made the same way as the Desert and Woomerang sites. A `LaunchSite` stands on a `PQSCity2` object at the tower's foot, added with the game's own `AddLaunchSite`, as Squad's notes for modders describe. Pick **Space tower** in the editor's launch site list, or press **Launch from the tower** in the Megastructures window, and the game launches the ship at the foot of the tower itself.
 - **Without Making History** the game takes no new launch sites, so the ship launches from the pad and is moved to the tower lift.

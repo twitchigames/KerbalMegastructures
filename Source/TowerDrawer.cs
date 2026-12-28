@@ -80,7 +80,9 @@ namespace Megastructures
 
         void Tick()
         {
-            TowerSite s = MegaScenario.Instance == null ? null : Site;
+            // A tower that is no longer in the game (removed, or left over from another scene's copy of the save) is not drawn.
+            if (MegaScenario.Instance == null || !MegaScenario.Instance.towers.Contains(Site)) { Clear(); Destroy(this); return; }
+            TowerSite s = Site;
             // In flight, seen from the ship; at the Space Center, from its camera, so it stands on the skyline there too.
             Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             bool ksc = HighLogic.LoadedScene == GameScenes.SPACECENTER;
