@@ -169,6 +169,8 @@ static class T {
       Vector3d cP=cv.O.getPositionAtUT(0); cv.transform.position=cP; cv.srf_velocity=new Vector3d(0,0,0); double cdt=.02; var crb=cv.GetComponent<Rigidbody>();
       Vector3d dd0=Phys.Sub(cP,co); Is("  loaded up the face, on its outside: "+Vector3d.Dot(dd0,cup).ToString("F0")+" m up",Vector3d.Dot(dd0,cup)>20&&Vector3d.Dot(dd0,cfw)>ct.Face(0)+CrookTrack.Gap);
       Is("  nose up the rail, back to the tower",Vector3d.Dot(cv.transform.up,cup)>0.99&&Vector3d.Dot(cv.transform.forward,cfw)<-0.99);
+      FlightCamera.fetch=new FlightCamera(); RideCamera.Tick(); Is("  the camera sticks to the ship on the crook",FlightCamera.fetch.pivotTranslateSharpness>=1000);
+      Call(m.gameObject.GetComponent<TowerDrawer>(),"LateUpdate"); Is("  the tower's solids are off while it rides, so the camera isn't pushed about",Solids.Off);
       double secs=0; bool cleared=false, held=true; OrbitPhysicsManager.held=0;
       for(int k=0;k<20000;k++){
         if(k==100) cride.Fire(1000);
@@ -176,6 +178,8 @@ static class T {
         if(cv.GetComponent<RailRide>()==null){ cleared=true; break; }
         if(OrbitPhysicsManager.held==0) held=false; OrbitPhysicsManager.held=0; }
       Is("  held on rails the whole ride",held);
+      RideCamera.Tick(); Is("  and lets go of it after",Math.Abs(FlightCamera.fetch.pivotTranslateSharpness-.5f)<1e-6);
+      Call(m.gameObject.GetComponent<TowerDrawer>(),"LateUpdate"); Is("  solids back on",!Solids.Off);
       Vector3d endP=Phys.Swap(cv.O.pos)+K.C, endV=Phys.Swap(cv.O.vel); double pf2,pu2,df2,du2; cp.At(cp.Length,out pf2,out pu2,out df2,out du2);
       Vector3d railEnd=co+cfw*pf2+cup*pu2; double cExitV=Vector3d.Dot(Phys.Sub(endV,K.getRFrmVel(endP)),cfw*df2+cup*du2);
       Is("  thrown: off the end at "+cExitV.ToString("F0")+" m/s after "+secs.ToString("F0")+" s, "+Phys.Sub(endP,railEnd).magnitude.ToString("F1")+" m from the rail's end",cleared&&Math.Abs(cride.now-1000)<1&&Math.Abs(cExitV-1000)<5&&secs>30&&secs<45&&Phys.Sub(endP,railEnd).magnitude<20);

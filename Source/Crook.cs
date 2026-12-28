@@ -167,7 +167,15 @@ namespace Megastructures
             RailRide r = Ride(t);
             Sled(r != null ? r.Length : Time.realtimeSinceStartup < sledRests ? restLength : 9);
             double at = RailRide.Start;
-            if (r != null) { at = Math.Min(r.SledAt, t.Path.Length); if (r.fired) { sledRests = Time.realtimeSinceStartup + 12; restLength = r.Length; } }
+            if (r != null && r.fired)
+            {
+                // From where the ship is drawn this frame, not where the last physics step left it: at 1,000 m/s
+                // that is many metres apart, and the sled would trail behind the ship.
+                Vector3d d = Phys.Sub(r.transform.position, o);
+                at = Math.Min(t.Path.Nearest(Vector3d.Dot(d, f), Vector3d.Dot(d, u), r.along) + r.Middle, t.Path.Length);
+                sledRests = Time.realtimeSinceStartup + 12; restLength = r.Length;
+            }
+            else if (r != null) at = r.SledAt;
             else if (Time.realtimeSinceStartup < sledRests) at = t.Path.Length;
             Pose(sled.transform, t, at);
             sounds.Tick(hall.transform, r, r == null ? new Vector3d(0, 0, 0) : (Vector3d)r.transform.position);
@@ -216,7 +224,7 @@ namespace Megastructures
         /// <summary>Solid on the tower side of the rail, for ships that fly into it; the ship's side is left clear for the sled.</summary>
         static void Solid(GameObject g)
         {
-            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            GameObject c = Solids.Make();
             c.transform.SetParent(g.transform); c.transform.localPosition = new Vector3(0, (float)(-Depth / 2 - 0.8), 0);
             c.transform.localRotation = Quaternion.identity; c.transform.localScale = new Vector3(1, 1, 1);
             BoxCollider b = c.AddComponent<BoxCollider>(); b.size = new Vector3(7, (float)(Depth - 1.2), (float)Piece);
@@ -314,5 +322,42 @@ namespace Megastructures
                     ts.AddRange(new[] { a0, a1, b1, a0, b1, b0, a0, b1, a1, a0, b0, b1 });
                 }
         }
+    }
+}
+
+namespace Megastructures
+{
+    /// <summary>
+    /// Every solid piece of a tower or crook, so they can be switched off while a ship rides the crook. The ship is on
+    /// rails then and cannot hit anything, but KSP's camera keeps clear of solid scenery: each strut flashing past
+    /// between it and the ship would pull it in and push it out again.
+    /// </summary>
+    public static class Solids
+    {
+        static readonly System.Collections.Generic.List<GameObject> all = new System.Collections.Generic.List<GameObject>();
+        static bool off;
+
+        /// <summary>Off while a ship is carried up a crook.</summary>
+        static bool WantOff { get { return RailRide.Current != null && RailRide.Current.track != null && RailRide.Current.track.Carried; } }
+
+        public static GameObject Make()
+        {
+            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            all.Add(c);
+            if (off) c.SetActive(false);
+            return c;
+        }
+
+        /// <summary>Called every frame by the tower drawings.</summary>
+        public static void Tick()
+        {
+            bool want = WantOff;
+            if (want == off) return;
+            off = want;
+            all.RemoveAll(g => g == null);
+            foreach (GameObject g in all) g.SetActive(!off);
+        }
+
+        public static bool Off { get { return off; } }
     }
 }

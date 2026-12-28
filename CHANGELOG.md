@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.15 - 2026-12-28
+- **Fixed: the camera fell behind on the crook.** KSP's camera eases after the ship instead of sticking to it. Normally that is invisible, because the world moves past the ship, but on the crook the ship is on rails and really moving at up to 1,200 m/s, so the camera trailed and overshot the bend. While a ship rides the crook the camera now sticks to it, and goes back to normal after.
+- **Fixed: the camera zoomed in and out as struts went past.** KSP's camera keeps clear of solid scenery, so each strut between it and the ship pulled it in. The tower's and crook's solid parts are now switched off while a ship rides the crook; it is on rails and can't hit them anyway.
+- **The sled is drawn where the ship is drawn**, so it no longer trails below a fast ship.
+
+
 ## 0.4.14 - 2026-12-28
 - **Fixed: the crook's girder and struts looked filled in with grey.** The thin line that draws the crook from far away ran down the middle of the girder at the full girder's width, so up close it showed as a solid grey panel inside the lattice. It now runs along the girder's bottom chord, thinner than the chord itself, so up close it hides inside it, like the tower's far-away legs do.
 

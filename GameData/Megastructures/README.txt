@@ -1,4 +1,4 @@
-KERBAL MEGASTRUCTURES  0.4.14
+KERBAL MEGASTRUCTURES  0.4.15
 For Kerbal Space Program 1.12  (made and tested on 1.12.5)
 https://github.com/twitchigames/KerbalMegastructures
 

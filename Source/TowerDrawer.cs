@@ -45,7 +45,7 @@ namespace Megastructures
         void LateUpdate()
         {
             if (errors > 3) return;
-            try { Tick(); }
+            try { Solids.Tick(); Tick(); }
             catch (Exception e)
             {
                 Debug.LogException(e);
@@ -245,7 +245,7 @@ namespace Megastructures
         /// <summary>A solid box for ships to hit, on a piece of the tower, in that piece's own units.</summary>
         static void Box(GameObject on, double x, double y, double z, double w, double h, double d)
         {
-            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            GameObject c = Solids.Make();
             c.transform.SetParent(on.transform); c.transform.localPosition = new Vector3((float)x, (float)y, (float)z);
             c.transform.localRotation = Quaternion.identity; c.transform.localScale = new Vector3(1, 1, 1);
             BoxCollider b = c.AddComponent<BoxCollider>(); b.size = new Vector3((float)w, (float)h, (float)d);
@@ -270,7 +270,7 @@ namespace Megastructures
                 }
                 bayHull = new Mesh(); bayHull.vertices = v.ToArray(); bayHull.triangles = t.ToArray(); bayHull.RecalculateBounds();
             }
-            GameObject c = new GameObject("MegaTowerSolid"); c.layer = 15;
+            GameObject c = Solids.Make();
             c.transform.SetParent(bay.transform); c.transform.localPosition = new Vector3(0, 0, 0); c.transform.localRotation = Quaternion.identity; c.transform.localScale = new Vector3(1, 1, 1);
             c.AddComponent<MeshCollider>().sharedMesh = bayHull;
         }
