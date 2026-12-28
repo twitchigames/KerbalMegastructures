@@ -163,7 +163,10 @@ namespace Megastructures
             if (place) { want.AddRange(M.sites); if (M.SurveyOpen) want.AddRange(M.candidates); }
             List<ElevatorBase> elev = new List<ElevatorBase>();
             if (place) { elev.AddRange(M.bases); elev.AddRange(M.baseCandidates); }
+            List<TowerSite> towers = new List<TowerSite>();
+            if (place) { towers.AddRange(M.towers); towers.AddRange(M.towerCandidates); }
             string key = "";
+            foreach (TowerSite t in towers) key += Label(t) + ";";
             foreach (RailSite s in want) key += Label(s) + ";";
             foreach (ElevatorBase e in elev) key += Label(e) + ";";
             if (key == shown) return;
@@ -192,9 +195,21 @@ namespace Megastructures
                     WaypointManager.AddWaypoint(w);
                     points.Add(w);
                 }
+                foreach (TowerSite t in towers)
+                {
+                    if (t.Body == null) continue;
+                    Waypoint w = new Waypoint();
+                    w.celestialName = t.Body.name; w.latitude = t.lat; w.longitude = t.lon; w.altitude = 0; w.height = Phys.Terrain(t.Body, t.lat, t.lon);
+                    w.name = Label(t); bool chosen = M.towers.Contains(t); w.id = chosen ? "vessel" : "report"; w.seed = chosen ? 5512 : 77; w.index = i++;
+                    w.isOnSurface = true; w.isNavigatable = true; w.visible = true;
+                    WaypointManager.AddWaypoint(w);
+                    points.Add(w);
+                }
             }
             catch (Exception e) { waypointsBroken = true; Debug.LogException(e); }
         }
+
+        static string Label(TowerSite t) { return M.towers.Contains(t) ? t.name + (t.Open ? " (space tower)" : " (space tower, building)") : t.name + " (possible space tower)"; }
 
         static string Label(ElevatorBase e) { return M.bases.Contains(e) ? e.name + (e.Open ? " elevator" : " elevator base") : e.name + " (possible elevator base)"; }
 
@@ -223,7 +238,7 @@ namespace Megastructures
         static bool Ours(string n)
         {
             if (string.IsNullOrEmpty(n)) return false;
-            foreach (string end in new[] { " launch station", " station site", " survey line", " (surveyed)", " elevator base", " (possible elevator base)", " elevator" }) if (n.EndsWith(end)) return true;
+            foreach (string end in new[] { " launch station", " station site", " survey line", " (surveyed)", " elevator base", " (possible elevator base)", " elevator", " (space tower)", " (space tower, building)", " (possible space tower)" }) if (n.EndsWith(end)) return true;
             return false;
         }
 

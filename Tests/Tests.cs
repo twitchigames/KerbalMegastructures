@@ -72,6 +72,8 @@ static class T {
       var pad=(GameObject)typeof(TowerDrawer).GetField("pad",fl).GetValue(td); Is("  the working deck sits on top of what is built",pad!=null&&Math.Abs(pad.transform.localPosition.y-tw.Built)<0.01);
       bool over=bays.Exists(bg=>bg.activeSelf&&bg.transform.localPosition.y>=tw.Built); Is("  no bays above what is built",!over);
       var lm=(Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td); Is("  legs drawn the full height",lm!=null&&lm.vertices.Length==6*25*4);
+      HighLogic.LoadedSceneIsFlight=false; HighLogic.LoadedScene=GameScenes.SPACECENTER; Camera.Main.transform.position=(Vector3)K.GetWorldSurfacePosition(Elevators.KscLat,Elevators.KscLon,100); Call(td,"LateUpdate");
+      Is("  drawn at the Space Center too, from its camera",typeof(TowerDrawer).GetField("root",fl).GetValue(td)!=null&&((Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td)).vertices.Length==6*25*4);
       FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);

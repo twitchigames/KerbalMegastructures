@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 - 2026-12-28
+- **Tower sites are marked.** Each possible site gets a waypoint on the map and the navball, plus, in flight, a beam of light, a circle the size of the tower's foot, and a label with its height to build and distance. A tower being built is marked the same way, with a landing circle and how tall it stands so far. This works in sandbox as well as career.
+- **The tower is on the skyline at the Space Center.** It was only drawn in flight. It is now drawn from the Space Center's camera too.
+- **The lattice and the far-away lines now match.** Before, the full lattice was drawn for 1.5 km above and below the camera and thin lines everywhere else, so from the ground the tower was half lattice, half lines. Now each bay is drawn in full while it is close enough for its legs to show, and further off the lines are the same width on screen as the real legs. The change from one to the other happens where they look alike.
+
 ## 0.4.0 - 2026-12-27
 **New: the space tower.** Start a new save: the contract steps are renumbered.
 - **Three new contracts come first**, once you have reached orbit. Choose a tower site, build the tower, then ride up and launch from its pad into orbit. The Mun survey now comes fourth, still once you have been to the Mun and back. Station parts canisters unlock with the first tower contract.

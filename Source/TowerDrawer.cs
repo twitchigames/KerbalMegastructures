@@ -14,7 +14,13 @@ namespace Megastructures
     public class TowerDrawer : MonoBehaviour
     {
         public TowerSite Site;
-        public const double LiftDeck = 1.5, PadDeck = 2, ShowWithin = 250000, BayWindow = 1500;
+        public const double LiftDeck = 1.5, PadDeck = 2, ShowWithin = 250000;
+        /// <summary>
+        /// A bay is drawn in full while it is nearer than this many times its own height. Further away its legs would
+        /// be thinner than a pixel, and the far-away legs, the same width on screen as the real ones there, take over.
+        /// So the lattice and the lines meet where they look alike, instead of at a fixed height.
+        /// </summary>
+        public const double BayDetail = 90;
         const double BayK = 1 - Towers.Taper;      // each bay is this much narrower than the one below; its height equals its half-width
         GameObject root, foot, pad, deck, power, legs;
         Mesh legMesh; Material mat;
@@ -72,11 +78,15 @@ namespace Megastructures
         void Tick()
         {
             TowerSite s = MegaScenario.Instance == null ? null : Site;
+            // In flight, seen from the ship; at the Space Center, from its camera, so it stands on the skyline there too.
             Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
-            if (s == null || v == null || s.Body == null || v.mainBody != s.Body) { if (root != null) Clear(); return; }
+            bool ksc = HighLogic.LoadedScene == GameScenes.SPACECENTER;
+            Camera cam = ksc ? Camera.main : null;
+            bool here = s != null && s.Body != null && (v != null ? v.mainBody == s.Body : cam != null && s.Body.isHomeWorld);
+            if (!here) { if (root != null) Clear(); return; }
             CelestialBody b = s.Body;
             Vector3d o = b.GetWorldSurfacePosition(s.lat, s.lon, s.Floor), u = Phys.Norm(Phys.Sub(o, Phys.Centre(b))), n = Phys.Aim(b, s.lat, s.lon, 0, 0);
-            Vector3d me = Phys.Pos(v);
+            Vector3d me = v != null ? Phys.Pos(v) : (Vector3d)cam.transform.position;
             double eye = Vector3d.Dot(Phys.Sub(me, o), u), side = Phys.Sub(Phys.Sub(me, o), u * eye).magnitude;
             if (side > ShowWithin && Lift == null) { if (root != null) Clear(); return; }
             if (root == null || built != s) { Clear(); built = s; root = new GameObject("MegaTower"); }
@@ -104,15 +114,16 @@ namespace Megastructures
                 power = Put("station_power", x, Ground(x, z) - s.Floor - 0.5, z);
             }
 
-            // The lattice near the camera, in full.
+            // The lattice, in full wherever it is close enough for its members to show.
             double near = Math.Max(0, Math.Min(height, eye));
             int used = 0;
-            if (s.FootDone && side < 30000)
+            if (s.FootDone)
                 foreach (double[] bay in stack)
                 {
                     double h = 20 * bay[1];
                     if (bay[0] >= height) break;
-                    if (bay[0] + h < near - BayWindow || bay[0] > near + BayWindow) continue;
+                    double mid = Math.Max(0, bay[0] + h / 2), dy = eye - mid, far = Math.Sqrt(dy * dy + side * side);
+                    if (far > h * BayDetail) continue;
                     if (used == bays.Count) bays.Add(Put("tower_bay", 0, 0, 0));
                     GameObject g = bays[used++];
                     g.SetActive(true);
@@ -120,10 +131,10 @@ namespace Megastructures
                     g.transform.localScale = new Vector3((float)bay[1], (float)bay[1], (float)bay[1]);
                 }
             for (int i = used; i < bays.Count; i++) bays[i].SetActive(false);
-            // The lift's guide rails, the same size all the way up.
+            // The lift's guide rails, the same size all the way up, near the camera only: they are thin.
             int ru = 0;
-            if (s.FootDone && side < 30000)
-                for (double z = Math.Floor((near - BayWindow) / 20) * 20; z < Math.Min(height, near + BayWindow); z += 20)
+            if (s.FootDone && side < 2000)
+                for (double z = Math.Floor((near - 1500) / 20) * 20; z < Math.Min(height, near + 1500); z += 20)
                 {
                     if (z < 0) continue;
                     if (ru == rails.Count) rails.Add(Put("tower_rail", 0, 0, 0));
@@ -173,7 +184,7 @@ namespace Megastructures
             List<Vector3> vs = new List<Vector3>(); List<Color> cs = new List<Color>(); List<int> ts = new List<int>();
             Vector3 e3 = root.transform.InverseTransformPoint((Vector3)me);
             double ex = e3.x, ey = e3.y, ez = e3.z;
-            Color c = new Color(0.86f, 0.88f, 0.9f, 1f);
+            Color c = new Color(0.8f, 0.82f, 0.85f, 1f);
             for (int i = 0; i < 6; i++)
             {
                 double a = (30 + 60 * i) * Math.PI / 180, dx = Math.Cos(a), dz = Math.Sin(a);
@@ -182,7 +193,7 @@ namespace Megastructures
                 {
                     double h = height * k / Seg, r = s.HalfWidth(h), px = dx * r, pz = dz * r;
                     double far = Math.Sqrt((ex - px) * (ex - px) + (ey - h) * (ey - h) + (ez - pz) * (ez - pz));
-                    double w = Math.Max(0.6 * r / Towers.TopHalfWidth, far * 0.0015);
+                    double w = Math.Max(0.85 * r / Towers.TopHalfWidth, far * 0.0006);      // just inside the real leg, or about a pixel
                     vs.Add(new Vector3((float)(px + dz * w), (float)h, (float)(pz - dx * w))); vs.Add(new Vector3((float)(px - dz * w), (float)h, (float)(pz + dx * w)));
                     vs.Add(new Vector3((float)(px - dx * w), (float)h, (float)(pz - dz * w))); vs.Add(new Vector3((float)(px + dx * w), (float)h, (float)(pz + dz * w)));
                     for (int j = 0; j < 4; j++) cs.Add(c);
