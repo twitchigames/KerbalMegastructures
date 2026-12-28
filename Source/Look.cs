@@ -65,7 +65,16 @@ namespace Megastructures
 
         static GUIStyle Mark(Color c) { return c.Equals(Sky) ? markSky : c.Equals(Leaf) ? markLeaf : c.Equals(Rust) ? markRust : markAmber; }
 
-        static void Close() { if (inSection) { GUILayout.EndVertical(); inSection = false; GUILayout.Space(3); } }
+        static void Close()
+        {
+            if (folded) { GUILayout.EndScrollView(); GUI.enabled = wasEnabled; folded = false; }
+            if (inSection) { GUILayout.EndVertical(); inSection = false; GUILayout.Space(3); }
+        }
+
+        /// <summary>Box headings folded away by the player, by the part of the heading before any colon.</summary>
+        public static readonly HashSet<string> Collapsed = new HashSet<string>();
+        static bool folded, wasEnabled = true;
+        static string FoldKey(string s) { int c = s.IndexOf(':'); return (c > 0 ? s.Substring(0, c) : s).Trim(); }
 
         /// <summary>Starts a new boxed section.</summary>
         static void Head(string s) { Head(s, Amber); }
@@ -73,12 +82,24 @@ namespace Megastructures
         {
             Styles(); Close();
             GUILayout.BeginVertical(box); inSection = true;
+            // The bar and the heading both fold the box away, or open it again.
+            string key = FoldKey(s); bool open = !Collapsed.Contains(key), now = open;
             GUILayout.BeginHorizontal();
-            GUILayout.Label("", Mark(accent), GUILayout.Width(3), GUILayout.Height(17));
-            GUILayout.Space(5);
-            title.normal.textColor = accent;
-            GUILayout.Label(s, title);
+            // Drawn as toggles that are always off, so they keep their normal look; a click turns one on for a moment.
+            if (GUILayout.Toggle(false, "", Mark(accent), GUILayout.Width(open ? 3 : 7), GUILayout.Height(17))) now = !now;
+            GUILayout.Space(open ? 5 : 1);
+            title.normal.textColor = open ? accent : new Color(accent.r * 0.7f, accent.g * 0.7f, accent.b * 0.7f, accent.a);
+            if (GUILayout.Toggle(false, s, title)) now = !now;
+            GUILayout.Label(open ? "-" : "+", value, GUILayout.Width(14));
             GUILayout.EndHorizontal();
+            if (now != open) { if (now) Collapsed.Remove(key); else Collapsed.Add(key); open = now; }
+            if (!open)
+            {
+                // Folded: the box's contents are still laid out, but clipped to nothing and switched off.
+                GUILayout.BeginScrollView(new Vector2(), GUIStyle.none, GUIStyle.none, GUILayout.Height(0));
+                wasEnabled = GUI.enabled; GUI.enabled = false; folded = true;
+                return;
+            }
             GUILayout.Space(2);
         }
 

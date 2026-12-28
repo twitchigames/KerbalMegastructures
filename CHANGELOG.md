@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4 - 2026-12-28
+- **Boxes in the window fold away.** Click a box's heading, or the coloured bar beside it, to fold the box down to its heading. Click again to open it. A folded box shows a + and a wider bar. Folded boxes stay folded, saved with the game, and are known by the part of the heading before any colon, so "Elevator base survey: Kerbin" stays folded for every world.
+- **The tower's far-away lines are darker.** They are unlit, so they came out brighter than the shaded lattice. They are now a mid grey that sits with it.
+
 ## 0.4.3 - 2026-12-28
 - **Fixed: black-and-orange hazard bands floating beside the tower.** They are meant to wrap each leg halfway up every bay. A bug in the model builder turned their position as well as the bands themselves, so each was put at twice its angle round the tower, out in mid-air. The same bug had scattered the lift house's walls and corner posts, the lift deck's guide shoes, the guide rail brackets, the strips on the elevator's tail weight and a few small marks on the cable cask. All are now where they belong.
 

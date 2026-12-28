@@ -417,6 +417,12 @@ static class T {
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());
   { var dr=typeof(Ui).GetMethod("Draw",BindingFlags.NonPublic|BindingFlags.Instance); foreach(var sc in new[]{GameScenes.SPACECENTER,GameScenes.EDITOR,GameScenes.FLIGHT}){ HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=sc==GameScenes.FLIGHT; GUILayout.Depth=0; dr.Invoke(ui,new object[]{0}); Is("window boxes balanced in "+sc,GUILayout.Depth==0); }
     var er=typeof(Ui).GetField("error",BindingFlags.NonPublic|BindingFlags.Instance); Is("  and drew without errors: '"+er.GetValue(ui)+"'",(string)er.GetValue(ui)==""); }
+  { Action status=()=>typeof(Ui).GetMethod("Status",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
+    Func<string> look=()=>{ var fcap=new System.IO.StringWriter(); var fo=Console.Out; GUILayout.Show=true; Console.SetOut(fcap); status(); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(fo); GUILayout.Show=false; return fcap.ToString(); };
+    string before=look(); GUILayout.Press="head:Programme"; look(); string after=look();
+    Is("box headings fold: the Programme box folds away",Ui.Collapsed.Contains("Programme")&&!before.Contains("(hidden:")&&after.Contains("(hidden:")&&GUILayout.Clipped==0&&GUI.enabled);
+    var fsn=new ConfigNode(); m.OnSave(fsn); Ui.Collapsed.Clear(); var fm=new MegaScenario(); fm.OnLoad(fsn); Is("  and stays folded in the save",Ui.Collapsed.Contains("Programme")); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    GUILayout.Press="head:Programme"; look(); Is("  and opens again",!Ui.Collapsed.Contains("Programme")); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

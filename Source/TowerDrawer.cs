@@ -200,7 +200,7 @@ namespace Megastructures
             List<Vector3> vs = new List<Vector3>(); List<Color> cs = new List<Color>(); List<int> ts = new List<int>();
             Vector3 e3 = root.transform.InverseTransformPoint((Vector3)me);
             double ex = e3.x, ey = e3.y, ez = e3.z;
-            Color c = new Color(0.8f, 0.82f, 0.85f, 1f);
+            Color c = new Color(0.42f, 0.44f, 0.47f, 1f);      // unlit, so darker than the white paint, to sit with the shaded lattice
             for (int i = 0; i < 6; i++)
             {
                 double a = (30 + 60 * i) * Math.PI / 180, dx = Math.Cos(a), dz = Math.Sin(a);

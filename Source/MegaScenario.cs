@@ -112,6 +112,7 @@ namespace Megastructures
         public override void OnSave(ConfigNode node)
         {
             Safe("progress", () => { node.AddValue("version", 5); node.AddValue("stage", stage); });
+            Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
@@ -146,6 +147,7 @@ namespace Megastructures
             // Alpha: saves are not kept compatible. Before 0.4 there was no tower; its three steps now come first.
             if (saved < 5 && stage > 0) stage += Stage.Survey;
             towers.Clear(); towerCandidates.Clear(); towerSearch = null;
+            Ui.Collapsed.Clear(); foreach (string k in node.GetValues("collapsed")) Ui.Collapsed.Add(k);
             foreach (ConfigNode n in node.GetNodes("TOWER")) { TowerSite t = TowerSite.Load(n); if (t != null) towers.Add(t); }
             foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
             towerLaunched = node.GetValue("towerLaunched") ?? "";
