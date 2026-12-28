@@ -93,7 +93,7 @@ static class T {
     { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var ls2=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.LaunchSites.Count==1&&ls2!=lsite); tw.lon=wl; Call(m,"Update"); }
     Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
     { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
-      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower's own launch site",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility&&!m.launchToTower);
+      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower's own launch site, with the move from the pad armed too",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility&&m.launchToTower);
       GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",EditorLogic.fetch.launchSiteName=="LaunchPad");
       HighLogic.LoadedScene=ws; EditorLogic.fetch=null; }
     Action settle=()=>{ Call(m,"Update"); UnityEngine.Time.Now+=3; Call(m,"Update"); };

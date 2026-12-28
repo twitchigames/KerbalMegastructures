@@ -21,12 +21,17 @@ namespace Megastructures
             if (open != null && InEditor)
             {
                 bool real = TowerLaunchSite.Registered;
-                bool from = real ? TowerLaunchSite.Selected == TowerLaunchSite.Facility : M.launchToTower;
+                bool from = M.launchToTower;
                 Row("Launch from", from ? TowerLaunchSite.DisplayName(open) : "the Space Center", from ? Leaf : Text);
-                if (from) Note(real ? "Press Launch as usual: the ship appears on the lift deck at the foot of the tower, ready to ride up. It is also in the editor's launch site list."
-                                    : "Press Launch as usual. The ship rolls out on the launch pad, then is carried to the lift deck at the foot of the tower, ready to ride up. (Without Making History the game takes no new launch sites, so it goes by way of the pad.)");
+                if (from) Note("Press Launch as usual. The ship ends up on the lift deck at the foot of the tower, ready to ride up: launched there directly where the game takes the tower as a launch site, otherwise rolled out on the pad and carried over.");
                 if (GUILayout.Button(from ? "Launch from the Space Center instead" : "Launch from the tower"))
-                    Do("Launch site", () => { if (real) { TowerLaunchSite.Select(!from); M.launchToTower = false; } else { M.launchToTower = !from; TowerLaunchSite.Select(false); } });
+                    Do("Launch site", () =>
+                    {
+                        // Both ways at once: the tower's own launch site where the game has taken it, and the move from
+                        // the pad wherever the game puts the ship instead. Whichever happens, the ship ends up on the lift.
+                        M.launchToTower = !from; TowerLaunchSite.Select(!from && real);
+                        Debug.Log("[Megastructures] Launch from the tower: " + M.launchToTower + "; the game's own launch site " + (real ? "is registered" : "is not registered") + "; editor launch site now " + TowerLaunchSite.Selected);
+                    });
             }
             if (M.towers.Count == 0 && !MegaScenario.Career && GUILayout.Button(towerSurvey ? "Hide the space tower survey" : "Plan a space tower")) towerSurvey = !towerSurvey;
             if (TowerSurveyOpen) TowerSurveyPanel();

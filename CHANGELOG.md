@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.10 - 2026-12-28
+- **Launch from the tower now arms both routes at once.** When the tower is registered as one of the game's own launch sites, **Launch from the tower** selects it, but it also arms the move from the pad. In 0.4.9, if the game still put the ship on the pad, it was left there. Now it is carried to the tower lift either way.
+- **The editor rebuilds its launch site list on entry**, so a tower registered earlier appears in it.
+- **Every step is written to KSP.log**, each line starting with "[Megastructures]": whether the tower became a launch site, what the editor will launch from, and where each new ship appears and what the mod does with it.
+
 ## 0.4.9 - 2026-12-28
 - **Fixed: a removed tower stayed visible.** Each scene change gives the mod a fresh copy of the save, but the tower drawings from the old copy were never cleared. They went on drawing their own copy of the tower, so removing it, or loading another save, left it standing. Drawings now go with their scene, and a drawing whose tower is no longer in the game removes itself. This may also explain the lift deck drawn on the KSC pad in 0.4.7.
 

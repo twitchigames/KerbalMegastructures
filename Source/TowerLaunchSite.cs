@@ -119,8 +119,8 @@ namespace Megastructures
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        /// <summary>In the editor, has it rebuild its list of launch sites.</summary>
-        static void Refresh()
+        /// <summary>In the editor, has it rebuild its list of launch sites. Also called on entering the editor.</summary>
+        public static void Refresh()
         {
             if (HighLogic.LoadedScene != GameScenes.EDITOR) return;
             try
