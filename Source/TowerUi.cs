@@ -20,10 +20,10 @@ namespace Megastructures
             TowerSite open = M.towers.Find(x => x.Open);
             if (open != null && InEditor)
             {
-                bool from = TowerLaunchSite.Selected == TowerLaunchSite.Facility;
+                bool from = M.launchToTower;
                 Row("Launch from", from ? TowerLaunchSite.DisplayName(open) : "the Space Center", from ? Leaf : Text);
-                if (from) Note("The ship appears on the lift deck at the foot of the tower, ready to ride up. Press Launch as usual.");
-                if (GUILayout.Button(from ? "Launch from the Space Center instead" : "Launch from the tower")) Do("Launch site", () => { TowerLaunchSite.Register(open); TowerLaunchSite.Select(!from); });
+                if (from) Note("Press Launch as usual. The ship rolls out on the launch pad, then is carried straight to the lift deck at the foot of the tower, ready to ride up.");
+                if (GUILayout.Button(from ? "Launch from the Space Center instead" : "Launch from the tower")) Do("Launch site", () => { M.launchToTower = !from; TowerLaunchSite.Select(false); });
             }
             if (M.towers.Count == 0 && !MegaScenario.Career && GUILayout.Button(towerSurvey ? "Hide the space tower survey" : "Plan a space tower")) towerSurvey = !towerSurvey;
             if (TowerSurveyOpen) TowerSurveyPanel();

@@ -90,14 +90,21 @@ static class T {
     { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var fac2=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac2!=fac); tw.lon=wl; Call(m,"Update"); }
     { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
       Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
-      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility);
-      GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",EditorLogic.fetch.launchSiteName=="LaunchPad");
+      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower, by way of the pad",m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
+      GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",!m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
+      EditorLogic.fetch.launchSiteName=TowerLaunchSite.Facility; Call(m,"Update"); Is("  picking it in the game's own list does the same, and never launches from it directly",m.launchToTower&&EditorLogic.fetch.launchSiteName=="LaunchPad");
       HighLogic.LoadedScene=ws; EditorLogic.fetch=null; }
     { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
-      var nv=Ship(K,tw.lat,tw.lon,2,null); nv.situation="PRELAUNCH"; nv.Landed=true; FlightGlobals.A=nv; Call(m,"Update");
+      var nv=Ship(K,tw.lat,tw.lon,2,null); nv.situation="PRELAUNCH"; nv.Landed=true; nv.loaded=true; FlightGlobals.A=nv; Call(m,"Update");
       Is("  a ship launched at the tower goes straight onto the lift",nv.GetComponent<TowerLift>()!=null&&nv.GetComponent<TowerLift>().phase==TowerLift.Phase.Parked);
       nv.GetComponent<TowerLift>().Unload(); Call(m,"Update"); Is("  once only: unloading it does not put it back",nv.GetComponent<TowerLift>()==null);
-      FlightGlobals.V.Remove(nv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
+      FlightGlobals.V.Remove(nv);
+      var pv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); pv.situation="PRELAUNCH"; pv.Landed=true; pv.loaded=true; pv.landedAt="LaunchPad"; FlightGlobals.A=pv; Call(m,"Update");
+      Is("  a ship launched on the pad goes straight to the tower lift",pv.GetComponent<TowerLift>()!=null&&pv.GetComponent<TowerLift>().site==tw);
+      pv.GetComponent<TowerLift>().Unload(); FlightGlobals.V.Remove(pv);
+      m.launchToTower=false; var qv=Ship(K,Elevators.KscLat,Elevators.KscLon,2,null); qv.situation="PRELAUNCH"; qv.Landed=true; qv.loaded=true; qv.landedAt="LaunchPad"; FlightGlobals.A=qv; Call(m,"Update");
+      Is("  not when launching from the Space Center",qv.GetComponent<TowerLift>()==null); FlightGlobals.V.Remove(qv);
+      HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
     wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
     // the lift

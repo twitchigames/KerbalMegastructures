@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.7 - 2026-12-28
+- **Launching from the tower no longer goes through the game's launch code at all.** Choose the tower in the VAB: with **Launch from the tower** in the Megastructures window, or by picking **Space tower** in the editor's own launch site list. Then press Launch as usual. The ship rolls out on the launch pad, and as soon as it appears the mod carries it to the lift deck at the foot of the tower. The game only ever launches from its own pad, so there is nothing for it to refuse, and it works without Making History. The choice is remembered with the game until you switch back to **Launch from the Space Center**.
+- Fixed: a ship with no recorded landing place could stop the tower's launch check with an error.
+
 ## 0.4.6 - 2026-12-28
 - **Fixed: launching from the tower dropped you back at the Space Center.** As a ship launches, the game turns the launch site's facility name into one of its own fixed facilities (launch pad, runway and so on) to check the building's level and damage. "MegastructuresTower" is not one of them, so the launch was abandoned. The tower now answers to "LaunchPad" for that check, while the game still finds the site itself by its own name. As a result the tower shares the launch pad's level and damage: if the pad at the Space Center is wrecked, the tower can't launch either until it is repaired.
 

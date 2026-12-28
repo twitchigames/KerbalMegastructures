@@ -24,6 +24,7 @@ namespace Megastructures
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
+        public bool launchToTower;          // ships launched from the VAB go to the tower lift
         public string towerLaunched = ""; string liftedAtLaunch = ""; float siteCheck;    // the ship last let go from a tower pad, until it reaches orbit
         IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
         public double TowerSearchProgress { get; private set; }
@@ -113,7 +114,7 @@ namespace Megastructures
         {
             Safe("progress", () => { node.AddValue("version", 5); node.AddValue("stage", stage); });
             Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); });
-            Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); });
+            Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (launchToTower) node.AddValue("launchToTower", 1); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
@@ -151,6 +152,7 @@ namespace Megastructures
             foreach (ConfigNode n in node.GetNodes("TOWER")) { TowerSite t = TowerSite.Load(n); if (t != null) towers.Add(t); }
             foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
             towerLaunched = node.GetValue("towerLaunched") ?? "";
+            launchToTower = Structure.Num(node, "launchToTower") > 0;
             savedLift = node.GetNode("LIFT");
             candidates.Clear(); sites.Clear(); workers.Clear(); bases.Clear(); baseCandidates.Clear();
             workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed");
@@ -337,15 +339,26 @@ namespace Megastructures
             TowerSite openTower = towers.Find(x => x.Open);
             if (openTower != null) TowerLaunchSite.Register(openTower);
             else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
+            // Picking the tower in the editor's own launch site list chooses it too, but the launch itself always goes
+            // from the pad: the game's launch code only knows its own facilities.
+            if (openTower != null && HighLogic.LoadedScene == GameScenes.EDITOR && TowerLaunchSite.Selected == TowerLaunchSite.Facility)
+            {
+                TowerLaunchSite.Select(false); launchToTower = true;
+                Ui.Say("Launching from the tower: the ship rolls out on the pad and is carried straight to the tower lift.");
+            }
             if (openTower != null && HighLogic.LoadedSceneIsFlight && TowerLift.Current == null)
             {
                 Vessel lv = FlightGlobals.ActiveVessel;
-                if (lv != null && lv.id.ToString() != liftedAtLaunch && Convert.ToString(Late.Get(lv, "situation")) == "PRELAUNCH" && lv.mainBody == openTower.Body
-                    && Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon) < 40)
+                if (lv != null && lv.loaded && lv.id.ToString() != liftedAtLaunch && Convert.ToString(Late.Get(lv, "situation")) == "PRELAUNCH" && lv.mainBody == openTower.Body)
                 {
-                    liftedAtLaunch = lv.id.ToString();
-                    TowerLift.Load(lv, openTower);
-                    Ui.Say("On the tower lift. Press Go up in the Megastructures window (Alt+M).");
+                    bool atTower = Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon) < 40;
+                    bool onPad = launchToTower && ((lv.landedAt ?? "").Contains("LaunchPad") || Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, Elevators.KscLat, Elevators.KscLon) < 2000);
+                    if (atTower || onPad)
+                    {
+                        liftedAtLaunch = lv.id.ToString();
+                        TowerLift.Load(lv, openTower);
+                        Ui.Say("On the tower lift. Press Go up in the Megastructures window (Alt+M).");
+                    }
                 }
             }
             if (towerLaunched != "" && HighLogic.LoadedSceneIsFlight)
