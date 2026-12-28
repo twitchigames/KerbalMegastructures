@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5 - 2026-12-28
+- **Launch from the tower, straight from the VAB.** A finished tower becomes one of the game's own launch sites, registered the same way as the Desert and Woomerang sites: a Space Center facility with a spawn point on the lift deck at the tower's foot. Pick it in the editor's launch site list (needs Making History and other launch sites allowed in the difficulty settings). Or press **Launch from the tower** in the Megastructures window in the VAB, which works without either. The ship appears at the foot and goes straight onto the lift: press **Go up**. If the tower is removed, the launch site goes too. Loading a save with a different tower moves it.
+
 ## 0.4.4 - 2026-12-28
 - **Boxes in the window fold away.** Click a box's heading, or the coloured bar beside it, to fold the box down to its heading. Click again to open it. A folded box shows a + and a wider bar. Folded boxes stay folded, saved with the game, and are known by the part of the heading before any colon, so "Elevator base survey: Kerbin" stays folded for every world.
 - **The tower's far-away lines are darker.** They are unlit, so they came out brighter than the shaded lattice. They are now a mid grey that sits with it.

@@ -74,6 +74,7 @@ namespace Megastructures
         /// <summary>Box headings folded away by the player, by the part of the heading before any colon.</summary>
         public static readonly HashSet<string> Collapsed = new HashSet<string>();
         static bool folded, wasEnabled = true;
+        static void Unfold() { if (folded) { GUI.enabled = wasEnabled; folded = false; } }
         static string FoldKey(string s) { int c = s.IndexOf(':'); return (c > 0 ? s.Substring(0, c) : s).Trim(); }
 
         /// <summary>Starts a new boxed section.</summary>

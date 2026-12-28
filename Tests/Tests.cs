@@ -81,6 +81,22 @@ static class T {
       Is("  drawn at the Space Center too, from its camera",typeof(TowerDrawer).GetField("root",fl).GetValue(td)!=null&&((Mesh)typeof(TowerDrawer).GetField("legMesh",fl).GetValue(td)).vertices.Length==6*25*4);
       FlightGlobals.V.Remove(gv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tw.Deliver(1000); Is("  finished: open, full height",tw.Open&&Math.Abs(tw.Built-tw.Height)<1e-6);
+    // a launch site of the game's own kind
+    Call(m,"Update"); var fac=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility);
+    Is("  finished tower added to the launch sites",fac!=null&&PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac.editorFacility==EditorFacility.VAB&&fac.hostBody==K&&fac.facilityDisplayName.Contains(tw.name));
+    Is("  with a spawn point set up on the lift deck",fac!=null&&fac.spawnPoints.Length==1&&fac.spawnPoints[0].placed&&fac.spawnPoints[0].spawnTransformURL=="spawn"&&fac.facilityTransform!=null);
+    Call(m,"Update"); Is("  only once",PSystemSetup.Instance.SpaceCenterFacilities.Length==2);
+    { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var fac2=Array.Find(PSystemSetup.Instance.SpaceCenterFacilities,f=>f.facilityName==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.SpaceCenterFacilities.Length==2&&fac2!=fac); tw.lon=wl; Call(m,"Update"); }
+    { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
+      Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
+      GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility);
+      GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",EditorLogic.fetch.launchSiteName=="LaunchPad");
+      HighLogic.LoadedScene=ws; EditorLogic.fetch=null; }
+    { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
+      var nv=Ship(K,tw.lat,tw.lon,2,null); nv.situation="PRELAUNCH"; nv.Landed=true; FlightGlobals.A=nv; Call(m,"Update");
+      Is("  a ship launched at the tower goes straight onto the lift",nv.GetComponent<TowerLift>()!=null&&nv.GetComponent<TowerLift>().phase==TowerLift.Phase.Parked);
+      nv.GetComponent<TowerLift>().Unload(); Call(m,"Update"); Is("  once only: unloading it does not put it back",nv.GetComponent<TowerLift>()==null);
+      FlightGlobals.V.Remove(nv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
     wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
     // the lift
@@ -103,6 +119,7 @@ static class T {
       lv.situation="ORBITING"; Call(m,"Update"); Is("  orbit from the tower counted",m.Stat("towerOrbits")>=1&&m.towerLaunched=="");
       FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  launch contract complete",done()==3&&m.stage==Stage.Survey);
+    m.towers.Clear(); Call(m,"Update"); System.Threading.Thread.Sleep(10); typeof(MegaScenario).GetField("siteCheck",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(m,0f); Call(m,"Update"); Is("  no tower, no launch site",PSystemSetup.Instance.SpaceCenterFacilities.Length==1);
     K.pqsController.F=null; cs.Contracts.RemoveAll(c=>c.ContractState==Contract.State.Completed); GameDatabase.Count.Clear(); m.towers.Clear(); Call(m,"Update"); }      // the rest counts the Mun and later contracts from zero
   wait(); Is("no offer before coming home from the Mun",cs.Contracts.Count==0);
   mt.returnFromOrbit.Done=true; wait(); Is("survey offered",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("survey"));

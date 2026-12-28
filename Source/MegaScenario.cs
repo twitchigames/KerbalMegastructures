@@ -24,7 +24,7 @@ namespace Megastructures
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
-        public string towerLaunched = "";    // the ship last let go from a tower pad, until it reaches orbit
+        public string towerLaunched = ""; string liftedAtLaunch = ""; float siteCheck;    // the ship last let go from a tower pad, until it reaches orbit
         IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
         public double TowerSearchProgress { get; private set; }
         ConfigNode savedLift;
@@ -332,6 +332,21 @@ namespace Megastructures
                     }
                 }
                 catch (Exception e) { Debug.LogException(e); towerSearch = null; }
+            }
+            // A finished tower is one of the game's launch sites; a ship launched there goes straight onto the lift.
+            TowerSite openTower = towers.Find(x => x.Open);
+            if (openTower != null) TowerLaunchSite.Register(openTower);
+            else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
+            if (openTower != null && HighLogic.LoadedSceneIsFlight && TowerLift.Current == null)
+            {
+                Vessel lv = FlightGlobals.ActiveVessel;
+                if (lv != null && lv.id.ToString() != liftedAtLaunch && Convert.ToString(Late.Get(lv, "situation")) == "PRELAUNCH" && lv.mainBody == openTower.Body
+                    && Phys.GroundDistance(lv.mainBody, lv.latitude, lv.longitude, openTower.lat, openTower.lon) < 40)
+                {
+                    liftedAtLaunch = lv.id.ToString();
+                    TowerLift.Load(lv, openTower);
+                    Ui.Say("On the tower lift. Press Go up in the Megastructures window (Alt+M).");
+                }
             }
             if (towerLaunched != "" && HighLogic.LoadedSceneIsFlight)
             {

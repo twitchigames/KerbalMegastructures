@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.4
+For Kerbal Space Program 1.12. Current version: 0.4.5
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -42,6 +42,8 @@ A lattice tower near the Space Center, with a lift up the middle and a launch pa
 1. **Choose a site.** The window lists three places within 150 km of the Space Center: the best trade between height and distance, the highest, and the nearest. The higher the ground, the less tower there is to build. You can also put it wherever your ship is landed.
 2. **Build it.** Bring station parts in canisters and land inside the circle: 8 t for the foot, 4 t for the power plant, then 2.5 t for every kilometre of tower. The tower rises with every load, so you can watch it grow. Planes, rovers and suborbital hops all work.
 3. **Ride up.** Land beside the tower and press **Load onto the lift**, then **Go up**. The lift climbs at up to 250 m/s, and time warp is fine. At the top the pad's clamps hold your ship until its engines make more thrust than it weighs, then let go, like stock launch clamps: just stage. You can also release the clamps by hand, or ride back down.
+
+4. **Launch from the VAB.** A finished tower becomes one of the game's own launch sites, like the Desert or Woomerang sites. Pick **Space tower** in the editor's launch site list, or press **Launch from the tower** in the Megastructures window in the VAB. Your ship appears on the lift deck at the foot, already loaded: press **Go up**.
 
 From far away it is drawn as a thin needle, so you can see it from the Space Center. Up close you see the full lattice.
 

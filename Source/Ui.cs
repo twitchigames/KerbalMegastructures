@@ -92,11 +92,11 @@ namespace Megastructures
                 Close();
                 if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>", body);
             }
-            catch (ArgumentException) { inSection = false; }   // contents changed between Unity's layout and repaint passes; next frame is fine
+            catch (ArgumentException) { inSection = false; Unfold(); }   // contents changed between Unity's layout and repaint passes; next frame is fine
             catch (Exception e)
             {
                 if (error != e.Message) Debug.LogException(e);
-                error = e.Message; inSection = false;
+                error = e.Message; inSection = false; Unfold();
             }
             GUI.DragWindow();
         }
