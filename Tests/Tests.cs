@@ -556,6 +556,8 @@ static class T {
     GUILayout.Press="head:Start something here"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
     Is("  two boxes of the same name in different worlds fold apart",Ui.Collapsed.Contains("Kerbin/Start something here")&&!Ui.Collapsed.Contains("Mun/Start something here")); Ui.Collapsed.Clear();
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
+  { double R=600000; Is("far lines by day: full brightness",Visuals.Lit(0.8,R,0)>0.99); Is("  at night: a faint glow",Visuals.Lit(-0.5,R,20000)<0.08);
+    double dusk=Math.Sin(-3*Math.PI/180); Is("  just after sunset the top of a 20 km tower is still lit, the foot is not",Visuals.Lit(dusk,R,20000)>0.9&&Visuals.Lit(dusk,R,0)<0.1); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

@@ -206,6 +206,8 @@ namespace Megastructures
             Vector3 e3 = root.transform.InverseTransformPoint((Vector3)me);
             double ex = e3.x, ey = e3.y, ez = e3.z;
             Color c = new Color(0.42f, 0.44f, 0.47f, 1f);      // unlit, so darker than the white paint, to sit with the shaded lattice
+            // Unlit lines would glow at night: dim them with the sun, height by height.
+            CelestialBody b = s.Body; double sun = Visuals.SunDot(b, o);
             for (int i = 0; i < 6; i++)
             {
                 double a = (30 + 60 * i) * Math.PI / 180, dx = Math.Cos(a), dz = Math.Sin(a);
@@ -217,7 +219,8 @@ namespace Megastructures
                     double w = Math.Max(0.85 * r / Towers.TopHalfWidth, far * 0.0006);      // just inside the real leg, or about a pixel
                     vs.Add(new Vector3((float)(px + dz * w), (float)h, (float)(pz - dx * w))); vs.Add(new Vector3((float)(px - dz * w), (float)h, (float)(pz + dx * w)));
                     vs.Add(new Vector3((float)(px - dx * w), (float)h, (float)(pz - dz * w))); vs.Add(new Vector3((float)(px + dx * w), (float)h, (float)(pz + dz * w)));
-                    for (int j = 0; j < 4; j++) cs.Add(c);
+                    Color lit = Visuals.Dim(c, Visuals.Lit(sun, b.Radius, h));
+                    for (int j = 0; j < 4; j++) cs.Add(lit);
                 }
                 for (int k = 0; k < Seg; k++)
                     for (int j = 0; j < 4; j += 2)

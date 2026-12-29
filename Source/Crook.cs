@@ -297,15 +297,18 @@ namespace Megastructures
                 if (d >= p.Length) break;
             }
             // Up close the strips are thinner than the chords they run along, so they hide inside them, like the tower's legs.
-            Strip(girder, eye, Chord, vs, cs, ts, c);
-            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1] - Depth / 2, e[0] }, new[] { e[3] - Depth / 2, e[2] } }, eye, Chord, vs, cs, ts, c);
+            // Unlit lines would glow at night: dim them with the sun, height by height.
+            Vector3d o, f, u; t.Frame(out o, out f, out u);
+            double sun = Visuals.SunDot(t.Body, o), radius = t.Body.Radius;
+            Strip(girder, eye, Chord, vs, cs, ts, c, sun, radius);
+            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1] - Depth / 2, e[0] }, new[] { e[3] - Depth / 2, e[2] } }, eye, Chord, vs, cs, ts, c, sun, radius);
             lineMesh.Clear();
             lineMesh.vertices = vs.ToArray(); lineMesh.colors = cs.ToArray(); lineMesh.triangles = ts.ToArray();
             lineMesh.RecalculateBounds();
         }
 
         /// <summary>Points are (up, forward) in the track's plane; the strips lie across it and in it.</summary>
-        static void Strip(List<double[]> at, Vector3d eye, double w, List<Vector3> vs, List<Color> cs, List<int> ts, Color c)
+        static void Strip(List<double[]> at, Vector3d eye, double w, List<Vector3> vs, List<Color> cs, List<int> ts, Color c, double sun, double radius)
         {
             int first = vs.Count;
             for (int k = 0; k < at.Count; k++)
@@ -316,7 +319,8 @@ namespace Megastructures
                 double h = Math.Max(w, Math.Sqrt(ex * ex + ey * ey + ez * ez) * 0.0006);
                 vs.Add(new Vector3((float)h, (float)a[0], (float)a[1])); vs.Add(new Vector3((float)-h, (float)a[0], (float)a[1]));
                 vs.Add(new Vector3(0, (float)(a[0] + ny * h), (float)(a[1] + nz * h))); vs.Add(new Vector3(0, (float)(a[0] - ny * h), (float)(a[1] - nz * h)));
-                for (int j = 0; j < 4; j++) cs.Add(c);
+                Color lit = Visuals.Dim(c, Visuals.Lit(sun, radius, a[0]));
+                for (int j = 0; j < 4; j++) cs.Add(lit);
             }
             for (int k = 0; k < at.Count - 1; k++)
                 for (int j = 0; j < 4; j += 2)

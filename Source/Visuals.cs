@@ -19,6 +19,30 @@ namespace Megastructures
 
         static readonly Color CableColour = new Color(0.55f, 0.85f, 1f, 0.9f), RingColour = new Color(1f, 0.8f, 0.4f, 0.9f), TrackColour = new Color(0.4f, 0.8f, 1f, 0.7f);
 
+        /// <summary>How high the sun stands over a point on a world's surface: 1 overhead, 0 on the horizon, negative at night.</summary>
+        public static double SunDot(CelestialBody b, Vector3d at)
+        {
+            CelestialBody star = b;
+            while (star != null && !Phys.IsStar(star) && star.referenceBody != null && star.referenceBody != star) star = star.referenceBody;
+            if (star == null || star == b) return 1;
+            Vector3d up = Phys.Norm(Phys.Sub(at, Phys.Centre(b))), sun = Phys.Norm(Phys.Sub(Phys.Centre(star), at));
+            return Vector3d.Dot(up, sun);
+        }
+
+        /// <summary>
+        /// Brightness for the unlit far-away lines at this height over the ground: full by day, a faint glow at night,
+        /// with the top of a tall structure catching the sun before the foot does at dawn and keeping it after dusk.
+        /// </summary>
+        public static float Lit(double sunDot, double radius, double height)
+        {
+            double elev = Math.Asin(Math.Max(-1, Math.Min(1, sunDot))), dip = Math.Acos(radius / (radius + Math.Max(0, height)));
+            double f = Math.Max(0, Math.Min(1, (elev + dip + 0.02) / 0.12));
+            return (float)(0.07 + 0.93 * f * f * (3 - 2 * f));
+        }
+
+        /// <summary>A colour dimmed to a brightness, keeping its alpha.</summary>
+        public static Color Dim(Color c, float l) { return new Color(c.r * l, c.g * l, c.b * l, c.a); }
+
         public static Shader LineShader()
         {
             Shader s = null;
