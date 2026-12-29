@@ -56,15 +56,18 @@ namespace Megastructures
         /// In flight, away from a site on the ship's world: Target the site, which steers the navball to it. Pressed
         /// again, it stops.
         /// </summary>
-        void TargetButton(Vessel v, CelestialBody b, double lat, double lon, string name, double far)
+        void TargetButton(Vessel v, CelestialBody b, double lat, double lon, string name, double far) { TargetButton(v, b, lat, lon, 0, name, "Target the site", far); }
+
+        /// <summary>As above, at a height above the ground (a tower's top), with its own label.</summary>
+        void TargetButton(Vessel v, CelestialBody b, double lat, double lon, double alt, string name, string label, double far)
         {
-            if (v == null || v.mainBody != b || far < Range) return;
+            if (v == null || v.mainBody != b || (far < Range && alt <= 0)) return;
             bool on = Navigate.Current == name;
-            if (GUILayout.Button(on ? "Stop targeting " + name : "Target the site"))
+            if (GUILayout.Button(on ? "Stop targeting " + name : label))
                 Do("Target", () =>
                 {
                     if (on) { Navigate.Clear(); return; }
-                    Say(Navigate.To(b, lat, lon, name) ? "Navball: steering to " + name : name + " is marked on the map: open it there to steer to it");
+                    Say(Navigate.To(b, lat, lon, alt, name) ? "Target: " + name : name + " is marked on the map: open it there to steer to it");
                 });
         }
 
@@ -168,7 +171,7 @@ namespace Megastructures
                     bool working = M.Working(st), offered = M.OnOffer(st);
                     string line = null;
                     if (working && StageWorld(st) == b) line = "contract " + s.title + ": " + string.Join("; ", Array.ConvertAll(s.goals, g => Goals.Title(g))) + ".";
-                    else if (offered && StageWorld(st) == b) line = st == Stage.TowerCrook ? "Mission Control offers the crook, an upgrade for the tower, whenever you like." : "Mission Control has a contract: " + s.title + ". Accept it to start.";
+                    else if (offered && StageWorld(st) == b) line = st == Stage.TowerCrook ? "Mission Control offers a launch rail, an upgrade for the tower, whenever you like." : "Mission Control has a contract: " + s.title + ". Accept it to start.";
                     else if (!working && !offered && b.isHomeWorld) line = LineWaiting(l);
                     if (line != null && said.Add(line)) NextLine(line);
                 }
@@ -331,7 +334,7 @@ namespace Megastructures
         {
             List<string> l = new List<string>();
             foreach (TowerSite t in Towers.On(b))
-                l.Add(t.name + ": " + (t.Open ? "open, " + Phys.Km(t.Height) + (t.CrookDone ? ", with the crook" : "") : "building, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height)));
+                l.Add(t.name + ": " + (t.Open ? "open, " + Phys.Km(t.Height) + (t.CrookDone ? ", with its launch rail" : "") : "building, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height)));
             foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) l.Add(s.name + " station: " + (s.Open ? "open" : s.PartsDone && s.CoreDone && s.PowerDone ? "built, no crew" : "building"));
             foreach (ElevatorBase e in M.bases.FindAll(x => x.Body == b)) l.Add(e.name + " elevator: " + (e.Open ? "open" : e.deployed ? "cable down" : e.PartsDone ? "waiting for its cable" : "building"));
             Structure r = M.Find(Structure.Ring, b);

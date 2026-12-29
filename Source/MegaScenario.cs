@@ -435,7 +435,7 @@ namespace Megastructures
                 if (v != null && v.id.ToString() == crookLaunched && Convert.ToString(Late.Get(v, "situation")) == "ORBITING")
                 {
                     crookLaunched = ""; Count("crookOrbits");
-                    Ui.Say("In orbit, thrown off the crook.");
+                    Ui.Say("In orbit, thrown off the launch rail.");
                 }
             }
         }

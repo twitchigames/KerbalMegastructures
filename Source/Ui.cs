@@ -34,6 +34,7 @@ namespace Megastructures
             if (openForMap) { openForMap = false; open = true; }
             if (!open) ShowTrack = false;
             RideCamera.Tick();
+            if (HighLogic.LoadedSceneIsFlight) Navigate.Tick();
             if (pending != null)
             {
                 Action a = pending; pending = null;

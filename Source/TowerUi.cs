@@ -120,7 +120,14 @@ namespace Megastructures
             if (v == null || far == double.MaxValue) { }
             else if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + ", bearing " + Phys.Bearing(b, v.latitude, v.longitude, t.lat, t.lon).ToString("000") + "°"); if (v.LandedOrSplashed) Note("Land inside the circle to use it."); }
-            if (far != double.MaxValue) TargetButton(v, b, t.lat, t.lon, t.name, far);
+            if (far != double.MaxValue)
+            {
+                // The foot for landing and loading, the top for the pad and for meeting a ship there.
+                GUILayout.BeginHorizontal();
+                TargetButton(v, b, t.lat, t.lon, 0, t.name + " (foot)", "Target the foot", far);
+                if (t.Open) TargetButton(v, b, t.lat, t.lon, t.Height, t.name + " (top)", "Target the top", far);
+                GUILayout.EndHorizontal();
+            }
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();
@@ -152,9 +159,9 @@ namespace Megastructures
             if (TowerLift.Current != null) Line("The lift is busy.");
             else if (GUILayout.Button("Load onto the lift")) Do("Loading", () => { TowerLift.Load(v, t); Say("On the lift"); });
             if (!t.CrookDone) return;
-            Line("The crook throws your ship from the foot of the tower: up the east face and out over the top, leaving at 60° and climbing.");
-            if (RailRide.Current != null) Line("The crook's sled is busy.");
-            else if (GUILayout.Button("Load onto the crook")) Do("Loading", () => { RailRide.Load(v, t.Crook); Say("On the crook's sled"); });
+            Line("The launch rail throws your ship from the foot of the tower: up the east face and out over the top, leaving at 60° and climbing.");
+            if (RailRide.Current != null) Line("The launch rail's sled is busy.");
+            else if (GUILayout.Button("Load onto the launch rail")) Do("Loading", () => { RailRide.Load(v, t.Crook); Say("On the launch rail's sled"); });
         }
 
         // ---- the crook ----
@@ -164,17 +171,17 @@ namespace Megastructures
             if (!t.Open || t.CrookDone) return;
             if (!t.CrookWanted)
             {
-                if (MegaScenario.Career && M.OnOffer(Stage.TowerCrook)) Note("Upgrade on offer: the crook, a launch rail from the pad. See Mission Control.");
+                if (MegaScenario.Career && M.OnOffer(Stage.TowerCrook)) Note("Upgrade on offer: a launch rail up the tower. See Mission Control.");
                 return;
             }
-            Bar("The crook", t.crook, Cfg.CrookTonnes, "t");
+            Bar("Launch rail", t.crook, Cfg.CrookTonnes, "t");
             Note("A launch rail straight up the tower's east face that swings out at the top, throwing ships east and up at 60°. A long, gentle push the whole way up. Bring station parts to the tower and unload.");
-            if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the crook now"))
-                Do("Building", () => { t.Deliver(Cfg.CrookTonnes); Say("The crook is finished. Load a ship onto it at the foot of the tower."); });
+            if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the launch rail now"))
+                Do("Building", () => { t.Deliver(Cfg.CrookTonnes); Say("The launch rail is finished. Load a ship onto it at the foot of the tower."); });
             if (!here) return;
             double tons = Phys.PartsAboard(v);
             if (tons < 0.01) Line("No station parts aboard. Bring them in canisters (Utility tab).");
-            else if (GUILayout.Button("Unload station parts for the crook (" + tons.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, t));
+            else if (GUILayout.Button("Unload station parts for the launch rail (" + tons.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, t));
         }
 
         double crookSpeed = 600; Forecast crookCast; double crookCastAt = -1; float crookCastNext;
@@ -187,7 +194,7 @@ namespace Megastructures
             if (ride.fired)
             {
                 Big(ride.now.ToString("N0") + " m/s");
-                Bar("Along the crook", ride.along / c.Path.Length * 100, 100, "%");
+                Bar("Along the rail", ride.along / c.Path.Length * 100, 100, "%");
                 return;
             }
             crookSpeed = Slide("Throw speed: " + crookSpeed.ToString("N0") + " m/s", crookSpeed, 50, Cfg.CrookMaxSpeed, 10);
@@ -215,8 +222,8 @@ namespace Megastructures
         {
             TowerSite t = lift.site;
             if (!t.CrookDone) return;
-            if (RailRide.Current != null) { Note("The crook's sled is busy."); return; }
-            if (GUILayout.Button("Move across to the crook")) Do("Moving", () => { lift.Leave(); RailRide.Load(v, t.Crook); Say("On the crook's sled"); });
+            if (RailRide.Current != null) { Note("The launch rail's sled is busy."); return; }
+            if (GUILayout.Button("Move across to the launch rail")) Do("Moving", () => { lift.Leave(); RailRide.Load(v, t.Crook); Say("On the launch rail's sled"); });
         }
 
         void LiftPanel(Vessel v, TowerLift lift)

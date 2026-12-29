@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.31 - 2026-12-29 (test build)
+- **The crook is now the launch rail,** everywhere you can read it: contracts, the window, messages. The contract is "Fast track: the tower's launch rail". Saves are unaffected.
+- **A real target.** Target the site now uses the game's own position target where it can, so the navball's target mode works as it does for a ship: the target marker, and speed relative to the target. If the game will not take it, it falls back to the waypoint, as before.
+- **Towers: Target the foot, or Target the top** (once the tower is open), for landing at the foot or meeting the pad.
+- **The launch rail is quieter from afar.** Its far-away line is half as thick and partly see-through, and its struts fade out beyond a few kilometres, where they looked like the rungs of a ladder beside the tower.
+
+
 ## 0.4.30 - 2026-12-29 (test build)
 - **Target the site.** In flight, a far tower, launch station, elevator base or candidate site has Target the site in its box. KSP cannot target a place on the ground, so it puts a waypoint there and switches the game's waypoint navigation to it: a marker on the navball and the distance. Press it again (Stop targeting) to clear it. One at a time; loading a save clears it.
 - README: a section on the window; the tower section covers several towers and towers on other worlds. Roadmap: the tower is done.

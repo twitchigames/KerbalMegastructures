@@ -151,7 +151,7 @@ static class T {
       FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
     tick(); Is("  launch contract complete",done()==3&&m.stage==Stage.Survey);
     // ---- the crook: a side contract, offered alongside the chain ----
-    { wait(); var ck=cs.Contracts.Find(c=>c.Title.Contains("crook"));
+    { wait(); var ck=cs.Contracts.Find(c=>c.Title.Contains("launch rail"));
       Is("crook side contract offered after the tower ride",ck!=null&&ck.ContractState==Contract.State.Offered);
       Is("  the Mun survey still waits for the Mun",cs.Contracts.FindAll(c=>c.ContractState==Contract.State.Offered).Count==1);
       Is("  parts go nowhere before it is accepted",!tw.CrookWanted&&tw.Deliver(5)==0);
@@ -168,16 +168,16 @@ static class T {
       bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
       var cv=Ship(K,tw.lat,tw.lon+0.004,8,null); cv.Landed=true; FlightGlobals.A=cv; cv.gameObject.AddComponent<Rigidbody>(); cv.parts[0].gameObject=cv.gameObject;
       GUILayout.Show=true; var capc=new System.IO.StringWriter(); var oldc=Console.Out; Console.SetOut(capc); Call(ui,"DrawTest"); Console.SetOut(oldc); GUILayout.Show=false;
-      Is("  beside the tower: the crook offered",capc.ToString().Contains("Load onto the crook"));
-      press("Load onto the crook"); var cride=cv.GetComponent<RailRide>(); Is("  on the crook's sled",cride!=null&&cride.track==ct&&cride.site==null&&RailRide.Current==cride&&cride.startAt>=RailRide.Start);
+      Is("  beside the tower: the crook offered",capc.ToString().Contains("Load onto the launch rail"));
+      press("Load onto the launch rail"); var cride=cv.GetComponent<RailRide>(); Is("  on the crook's sled",cride!=null&&cride.track==ct&&cride.site==null&&RailRide.Current==cride&&cride.startAt>=RailRide.Start);
       capc=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(capc); Call(ui,"DrawTest"); Console.SetOut(oldc); GUILayout.Show=false;
       Is("  the throw panel: speed, g and apoapsis",capc.ToString().Contains("THROW")&&capc.ToString().Contains("Apoapsis")&&capc.ToString().Contains(" g"));
       { Vector3d fo,ff,fu; ct.Frame(out fo,out ff,out fu); Is("  the crook's east and up are exactly square, so the drawing matches the path",Math.Abs(Vector3d.Dot(ff,fu))<1e-9); }
       press("Move across to the lift"); Is("  crook to lift: off the sled, onto the lift deck at the foot",cv.GetComponent<RailRide>()==null&&RailRide.Current==null&&cv.GetComponent<TowerLift>()!=null&&TowerLift.Current.phase==TowerLift.Phase.Parked);
-      press("Move across to the crook"); Is("  and back: off the lift, onto the sled",cv.GetComponent<TowerLift>()==null&&TowerLift.Current==null&&cv.GetComponent<RailRide>()!=null&&RailRide.Current.track==ct);
+      press("Move across to the launch rail"); Is("  and back: off the lift, onto the sled",cv.GetComponent<TowerLift>()==null&&TowerLift.Current==null&&cv.GetComponent<RailRide>()!=null&&RailRide.Current.track==ct);
       press("Get off: set the ship down at the foot"); Is("  get off: off the sled, lowered to the ground",cv.GetComponent<RailRide>()==null&&RailRide.Current==null&&cv.GetComponent<TetherBrake>()!=null);
       UnityEngine.Object.Destroy(cv.GetComponent<TetherBrake>()); cv.Landed=true;
-      press("Load onto the crook"); cride=cv.GetComponent<RailRide>();
+      press("Load onto the launch rail"); cride=cv.GetComponent<RailRide>();
       Vector3d co,cfw,cup; ct.Frame(out co,out cfw,out cup);
       Vector3d cP=cv.O.getPositionAtUT(0); cv.transform.position=cP; cv.srf_velocity=new Vector3d(0,0,0); double cdt=.02; var crb=cv.GetComponent<Rigidbody>();
       Vector3d dd0=Phys.Sub(cP,co); Is("  loaded up the face, on its outside: "+Vector3d.Dot(dd0,cup).ToString("F0")+" m up",Vector3d.Dot(dd0,cup)>20&&Vector3d.Dot(dd0,cfw)>ct.Face(0)+CrookTrack.Gap);
@@ -199,7 +199,7 @@ static class T {
       Is("  counted, and watched for orbit",m.Stat("crookThrows")>=1&&m.crookLaunched==cv.id.ToString()&&RailRide.Current==null);
       cv.situation="ORBITING"; Call(m,"Update"); Is("  orbit after the crook counted",m.Stat("crookOrbits")>=1&&m.crookLaunched=="");
       tick(); Is("  crook contract complete, the chain where it was",ck.ContractState==Contract.State.Completed&&m.done.Contains(Stage.TowerCrook)&&m.stage==Stage.Survey);
-      wait(); Is("  not offered again",cs.Contracts.FindAll(c=>c.Title.Contains("crook")&&c.ContractState==Contract.State.Offered).Count==0);
+      wait(); Is("  not offered again",cs.Contracts.FindAll(c=>c.Title.Contains("launch rail")&&c.ContractState==Contract.State.Offered).Count==0);
       var ccn=new ConfigNode(); m.OnSave(ccn); Is("  saved: side step done, crook built",new List<string>(ccn.GetValues("done")).Contains(Stage.TowerCrook.ToString())&&ccn.GetNode("TOWER").GetValue("crook")!=null);
       var cdraw=new CrookDrawing(); cdraw.Tick(tw,co+cfw*200+cup*500); var pools=(Dictionary<string,List<GameObject>>)typeof(CrookDrawing).GetField("pools",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(cdraw);
       int trusses=pools.ContainsKey("crook_truss")?pools["crook_truss"].FindAll(pg=>pg.activeSelf).Count:0, rails=pools.ContainsKey("rail")?pools["rail"].FindAll(pg=>pg.activeSelf).Count:0;
@@ -573,11 +573,11 @@ static class T {
     typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
     m.towers.Remove(tb); Is("  if the picked tower goes, the first open one takes over",m.LaunchTower==ta);
     HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; m.towers.Clear(); m.towers.AddRange(keepT); m.launchTower=keepL; m.launchToTower=keepTo; }
-  { bool nav=Navigate.To(K,-0.2,-74.8,"Test site"); Is("target the site: a waypoint of our own, steered to where the game allows (not in the mock)",Navigate.Current=="Test site"&&!nav);
-    Navigate.To(K,0.3,-74.2,"Other site"); Is("  one at a time",Navigate.Current=="Other site"); Navigate.Clear(); Is("  and cleared",Navigate.Current==null);
+  { bool nav=Navigate.To(K,-0.2,-74.8,0,"Test site"); Is("target the site: a waypoint of our own, steered to where the game allows (not in the mock)",Navigate.Current=="Test site"&&!nav);
+    Navigate.To(K,0.3,-74.2,0,"Other site"); Is("  one at a time",Navigate.Current=="Other site"); Navigate.Clear(); Is("  and cleared",Navigate.Current==null);
     var tsv=FlightGlobals.ActiveVessel; var tt=new TowerSite{name="Far tower",body="Kerbin",lat=tsv.latitude+2,lon=tsv.longitude}; m.towers.Add(tt); var lsc=HighLogic.LoadedScene; var lfl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedScene=GameScenes.FLIGHT; HighLogic.LoadedSceneIsFlight=true;
-    m.foldedWorlds.Clear(); GUILayout.Press="Target the site"; Call(ui,"DrawTest"); bool pressed=GUILayout.Press==null; GUILayout.Press=null; Call(ui,"Update");
-    Is("  a far tower's box has Target the site, and it steers there",pressed&&Navigate.Current=="Far tower"); Navigate.Clear(); m.towers.Remove(tt); HighLogic.LoadedScene=lsc; HighLogic.LoadedSceneIsFlight=lfl; }
+    m.foldedWorlds.Clear(); GUILayout.Press="Target the foot"; Call(ui,"DrawTest"); bool pressed=GUILayout.Press==null; GUILayout.Press=null; Call(ui,"Update");
+    Is("  a far tower's box has Target the foot, and it targets there",pressed&&Navigate.Current=="Far tower (foot)"); Navigate.Clear(); m.towers.Remove(tt); HighLogic.LoadedScene=lsc; HighLogic.LoadedSceneIsFlight=lfl; }
   { double R=600000; Is("far lines by day: full brightness",Visuals.Lit(0.8,R,0)>0.99); Is("  at night: a faint glow",Visuals.Lit(-0.5,R,20000)<0.08);
     double dusk=Math.Sin(-3*Math.PI/180); Is("  just after sunset the top of a 20 km tower is still lit, the foot is not",Visuals.Lit(dusk,R,20000)>0.9&&Visuals.Lit(dusk,R,0)<0.1); }
   Is("no logged errors",Debug.Errors==0);

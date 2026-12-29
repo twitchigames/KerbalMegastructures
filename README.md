@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.30
+For Kerbal Space Program 1.12. Current version: 0.4.31
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -32,7 +32,7 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 | 11 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
 | 12 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
 
-**Side contract:** after contract 3, the crook is offered as an upgrade alongside the main line. Nothing waits for it. Deliver 20 t of station parts to the tower for the crook, then throw a ship off it and reach orbit.
+**Side contract:** after contract 3, the launch rail is offered as an upgrade alongside the main line. Nothing waits for it. Deliver 20 t of station parts to the tower for the launch rail, then throw a ship off it and reach orbit.
 
 Science and sandbox saves have all parts from the start.
 
@@ -50,13 +50,13 @@ A lattice tower with a lift up the middle and a launch pad on top, 20 km above s
 
 4. **Launch from the VAB.** Press **Launch from the tower** in the tower's box in the Megastructures window in the VAB, then launch as usual. With more than one open tower on Kerbin, press **Launch from this tower** in the box of the one you want; the pick is kept in the save. With Making History the tower is a real launch site, also in the editor's launch site list, and the ship appears at its foot. Without it, the ship rolls out on the pad and is carried to the tower. Either way it ends up on the lift deck, ready: press **Go up**.
 
-5. **The crook (upgrade).** A launch rail straight up the tower's east face that swings out to the east near the top, like a shepherd's crook, and leaves the top climbing at 60°. In career it comes with its own side contract; outside career, unload station parts at a finished tower, or use the shortcut. Land beside the tower and press **Load onto the crook**: the ship goes onto the sled at the foot of the rail, nose up, its back to the rail. Pick a throw speed of up to 1,200 m/s and press **THROW**. The sled carries it the whole way up, about 18 km of rail, held on rails like the lift, so the thick air low down can't slow it, heat it or turn it over. The window shows the ride time and the apoapsis it would reach without the air.
+5. **The launch rail (upgrade).** A rail straight up the tower's east face that swings out to the east near the top, and leaves the top climbing at 60°. In career it comes with its own side contract; outside career, unload station parts at a finished tower, or use the shortcut. Land beside the tower and press **Load onto the launch rail**: the ship goes onto the sled at the foot of the rail, nose up, its back to the rail. Pick a throw speed of up to 1,200 m/s and press **THROW**. The sled carries it the whole way up, about 18 km of rail, held on rails like the lift, so the thick air low down can't slow it, heat it or turn it over. The window shows the ride time and the apoapsis it would reach without the air.
 
 From far away it is drawn as a thin needle, so you can see it from the Space Center. Up close you see the full lattice.
 
-![The crook, to scale](docs/crook_profile.png)
+![The launch rail, to scale](docs/crook_profile.png)
 
-![The foot of the crook: the rail on its girder up the east face, with the sled](docs/crook.png)
+![The foot of the launch rail: the rail on its girder up the east face, with the sled](docs/crook.png)
 
 ## Launch stations
 Your first goes on the Mun. In career it must stand on the near side, within 15° of the point directly under Kerbin, where the best Munar cable grows; a rail there pointing east throws ships back along the Mun's orbit towards home. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. On a moon that keeps one face to its planet, cable grows fastest near the point under the planet and slower further away, down to a quarter of the rate on the far side. Press **Plan a launch station** (or **Plan another launch station**) under that world in the window.

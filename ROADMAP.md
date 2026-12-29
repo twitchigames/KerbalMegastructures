@@ -9,17 +9,17 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 
 | Version | Opened by | Megastructure | Status |
 |---------|-----------|---------------|--------|
-| 0.4.x | The start of a career (prospecting) | **Space tower**, then the crook | Done (0.4.30): any number, on any world; final checks in game |
+| 0.4.x | The start of a career (prospecting) | **Space tower**, then the launch rail | Done (0.4.30): any number, on any world; final checks in game |
 | 0.2.x | Coming home from the Mun | **Mun mass driver** (near side, makes cable) | Done |
 | 0.5.x | The Mun station's first throw | **Skyhook**: a spinning tether of Munar cable in low orbit, the tech demonstration for the elevator | Next |
 | 0.3.x | The skyhook | **Space elevator** | Works, needs a career playthrough and polish |
 | 0.6.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | To come |
-| — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the crook | To come |
+| — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the launch rail | To come |
 | 0.7.x | The elevator and the loop | **Orbital ring**, any number at different heights | Prototype |
-| — | A finished elevator | **Asteroid at the top**: an upgrade, as the crook is for the tower | Later |
+| — | A finished elevator | **Asteroid at the top**: an upgrade, as the launch rail is for the tower | Later |
 | — | Later stages | Duna-Ike cable, Jool's moons, towers and stations on every world | Later |
 
-1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. **Look: chosen.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 400 m across at the foot to 40 m at the top. Each delivery adds a 20 m bay, so you watch it grow. A lit lift shaft runs up the middle, and red warning lights mark its height. On top: a hex pad with clamps, where the lift lands your ship (stage 1). Upgrade, as a side contract: "the crook", a rail straight up the east face that swings out near the top and throws the ship east, climbing at 60°. The survey favours high, flat ground near the equator, close to the Space Center. Concept render: [docs/concepts/tower_lattice_vs_sleek.png](docs/concepts/tower_lattice_vs_sleek.png). Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
+1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. **Look: chosen.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 400 m across at the foot to 40 m at the top. Each delivery adds a 20 m bay, so you watch it grow. A lit lift shaft runs up the middle, and red warning lights mark its height. On top: a hex pad with clamps, where the lift lands your ship (stage 1). Upgrade, as a side contract: "the launch rail", a rail straight up the east face that swings out near the top and throws the ship east, climbing at 60°. The survey favours high, flat ground near the equator, close to the Space Center. Concept render: [docs/concepts/tower_lattice_vs_sleek.png](docs/concepts/tower_lattice_vs_sleek.png). Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
 2. **Mun mass driver.** Site surveys, a station and rail built from deliveries, and launches off the crater wall. It is where Munar cable comes from.
 3. **Skyhook / rotovator.** A spinning tether a few hundred kilometres long in low Kerbin orbit, made of Munar cable. Its tip dips down slower than orbital speed: you meet it, it grabs you, and it flings you higher. The grab window is generous, so this is not a precision wall. Every catch costs it height. Until the mass catcher exists, it gets that back from its own engines, slowly.
 4. **Space elevator.** The same cable, ten times longer, hanging from stationary orbit: an orbital survey, a base, a counterweight placed in its slot, and the climb. Every step works, but it is rough and needs a full career playthrough and polish.

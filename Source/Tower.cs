@@ -112,7 +112,7 @@ namespace Megastructures
             if (!FootDone) return "The foot needs " + (Cfg.TowerFootTonnes - foot).ToString("F1") + " t more.";
             if (!PowerDone) return "The power plant needs " + (Cfg.TowerPowerTonnes - power).ToString("F1") + " t more.";
             if (!BodyDone) return "The tower stands " + Phys.Km(Built) + " tall. " + (BodyTonnes - segments).ToString("F1") + " t more takes it to " + Phys.Km(Height) + ".";
-            if (CrookWanted) return "The crook needs " + (Cfg.CrookTonnes - crook).ToString("F1") + " t more.";
+            if (CrookWanted) return "The launch rail needs " + (Cfg.CrookTonnes - crook).ToString("F1") + " t more.";
             return "The tower is finished. The lift is running.";
         }
 

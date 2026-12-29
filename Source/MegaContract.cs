@@ -115,10 +115,10 @@ namespace Megastructures
                 goals = new[] { "ringbuilt", "ringlift", "ringsling" }, unlocks = new string[0] },
 
             // ---- side steps ----
-            new Stage { title = "By hook or by crook: the tower's launch rail", prestige = "Significant", after = TowerRide,
-                synopsis = "Deliver station parts for the crook, a launch rail up the tower's east face that swings out at the top, then throw a ship off it into orbit.",
-                description = "The pad works, but everything on it starts at a standstill. The engineers' upgrade: a rail straight up the east face of the tower that swings out in a long curve near the top, like a shepherd's crook. A sled pushes the ship up the whole 20 kilometres and lets go at the top, climbing hard and heading east at up to 1,200 m/s. The push is gentle because it is long. Bring the parts to the tower as before.",
-                done = "The crook is open. Ships now leave the top of the tower already moving. Please keep arms and solar panels inside the sled.",
+            new Stage { title = "Fast track: the tower's launch rail", prestige = "Significant", after = TowerRide,
+                synopsis = "Deliver station parts for a launch rail up the tower's east face that swings out at the top, then throw a ship off it into orbit.",
+                description = "The pad works, but everything on it starts at a standstill. The engineers' upgrade: a rail straight up the east face of the tower that swings out in a long curve near the top. A sled pushes the ship up the whole 20 kilometres and lets go at the top, climbing hard and heading east at up to 1,200 m/s. The push is gentle because it is long. Bring the parts to the tower as before.",
+                done = "The launch rail is open. Ships now leave the top of the tower already moving. Please keep arms and solar panels inside the sled.",
                 advance = 40000, funds = 180000, science = 30, reputation = 20,
                 goals = new[] { "crookbuilt", "crookorbit" }, unlocks = new string[0] },
 
@@ -248,8 +248,8 @@ namespace Megastructures
                 case "towerbuilt": return "Deliver the rest of the tower, until its top deck reaches " + Phys.Km(Cfg.TowerTop);
                 case "towerup": return "Ride the tower lift to the pad on top";
                 case "towerorbit": return "Launch from the tower pad into orbit";
-                case "crookbuilt": return "Unload " + Cfg.CrookTonnes + " t of station parts at the tower for the crook";
-                case "crookorbit": return "Throw a ship off the crook, then reach orbit";
+                case "crookbuilt": return "Unload " + Cfg.CrookTonnes + " t of station parts at the tower for the launch rail";
+                case "crookorbit": return "Throw a ship off the launch rail, then reach orbit";
                 case "mapksc": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the ground within 150 km of the Space Center, from orbit, with the survey scanner";
                 case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun's near side within " + Survey.NearSide + "° of the point under Kerbin, from orbit, with the survey scanner";
                 case "survey3": return "Map three possible launch sites up close with a survey scanner";

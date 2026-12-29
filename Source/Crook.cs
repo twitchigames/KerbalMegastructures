@@ -35,7 +35,7 @@ namespace Megastructures
 
         public CrookTrack(TowerSite s) { site = s; }
 
-        public string Name { get { return site.name + " crook"; } }
+        public string Name { get { return site.name + " launch rail"; } }
         public CelestialBody Body { get { return site.Body; } }
         public double RideSide { get { return -1; } }
         public bool Carried { get { return true; } }
@@ -86,7 +86,7 @@ namespace Megastructures
             MegaScenario m = MegaScenario.Instance;
             MegaScenario.Count("crookThrows");
             if (m != null) { m.crookLaunched = v.id.ToString(); m.MaxStat("maxCrook", speed); }
-            Ui.Say("Off the crook at " + speed.ToString("N0") + " m/s, " + Phys.Km(v.altitude) + " up. Engines!");
+            Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s, " + Phys.Km(v.altitude) + " up. Engines!");
         }
 
         /// <summary>Where to set a ship down at the foot of the crook: east of the rail, clear of the tower.</summary>
@@ -300,15 +300,22 @@ namespace Megastructures
             // Unlit lines would glow at night: dim them with the sun, height by height.
             Vector3d o, f, u; t.Frame(out o, out f, out u);
             double sun = Visuals.SunDot(t.Body, o), radius = t.Body.Radius;
-            Strip(girder, eye, Chord, vs, cs, ts, c, sun, radius);
-            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1] - Depth / 2, e[0] }, new[] { e[3] - Depth / 2, e[2] } }, eye, Chord, vs, cs, ts, c, sun, radius);
+            // From afar the rail should read as a fine line beside the tower, not outweigh it: half the tower legs'
+            // smallest width and partly see-through, and the struts fade out altogether beyond a few kilometres,
+            // where they only looked like the rungs of a ladder.
+            Strip(girder, eye, Chord, vs, cs, ts, new Color(c.r, c.g, c.b, 0.6f), sun, radius, 0.0003, 0, 0);
+            foreach (double[] e in t.Struts()) Strip(new List<double[]> { new[] { e[1] - Depth / 2, e[0] }, new[] { e[3] - Depth / 2, e[2] } }, eye, Chord, vs, cs, ts, c, sun, radius, 0.0003, 3000, 9000);
             lineMesh.Clear();
             lineMesh.vertices = vs.ToArray(); lineMesh.colors = cs.ToArray(); lineMesh.triangles = ts.ToArray();
             lineMesh.RecalculateBounds();
         }
 
         /// <summary>Points are (up, forward) in the track's plane; the strips lie across it and in it.</summary>
-        static void Strip(List<double[]> at, Vector3d eye, double w, List<Vector3> vs, List<Color> cs, List<int> ts, Color c, double sun, double radius)
+        /// <summary>
+        /// A line along points, a cross of two flat strips at least w wide, and at least px times its distance far
+        /// away. Between fadeFrom and fadeTo metres off it fades out; with fadeTo 0 it never does.
+        /// </summary>
+        static void Strip(List<double[]> at, Vector3d eye, double w, List<Vector3> vs, List<Color> cs, List<int> ts, Color c, double sun, double radius, double px, double fadeFrom, double fadeTo)
         {
             int first = vs.Count;
             for (int k = 0; k < at.Count; k++)
@@ -316,10 +323,11 @@ namespace Megastructures
                 double[] a = at[k], b = at[Math.Min(at.Count - 1, k + 1)], z = at[Math.Max(0, k - 1)];
                 double ay = b[0] - z[0], az = b[1] - z[1], al = Math.Sqrt(ay * ay + az * az), ny = az / al, nz = -ay / al;      // across the line, in the plane
                 double ex = eye.x, ey = eye.y - a[0], ez = eye.z - a[1];
-                double h = Math.Max(w, Math.Sqrt(ex * ex + ey * ey + ez * ez) * 0.0006);
+                double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez), h = Math.Max(w, dist * px);
                 vs.Add(new Vector3((float)h, (float)a[0], (float)a[1])); vs.Add(new Vector3((float)-h, (float)a[0], (float)a[1]));
                 vs.Add(new Vector3(0, (float)(a[0] + ny * h), (float)(a[1] + nz * h))); vs.Add(new Vector3(0, (float)(a[0] - ny * h), (float)(a[1] - nz * h)));
                 Color lit = Visuals.Dim(c, Visuals.Lit(sun, radius, a[0]));
+                if (fadeTo > fadeFrom) lit.a *= (float)Math.Max(0, Math.Min(1, (fadeTo - dist) / (fadeTo - fadeFrom)));
                 for (int j = 0; j < 4; j++) cs.Add(lit);
             }
             for (int k = 0; k < at.Count - 1; k++)
