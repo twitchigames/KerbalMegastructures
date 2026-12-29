@@ -33,6 +33,7 @@ namespace Megastructures
             Head(s.name + " station");
             if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + ", bearing " + Beacons.Bearing(v, s).ToString("000") + "°"); Note("Land inside the circle to use it."); }
+            TargetButton(v, b, s.lat, s.lon, s.name + " station", far);
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();
@@ -133,6 +134,7 @@ namespace Megastructures
 
         void SiteDetails(Vessel v, CelestialBody b, RailSite s)
         {
+            if (v != null && v.mainBody == b) TargetButton(v, b, s.lat, s.lon, s.name, Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon));
             if (!s.scanned)
             {
                 Graph(s);

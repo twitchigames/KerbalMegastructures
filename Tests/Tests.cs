@@ -573,6 +573,11 @@ static class T {
     typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
     m.towers.Remove(tb); Is("  if the picked tower goes, the first open one takes over",m.LaunchTower==ta);
     HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; m.towers.Clear(); m.towers.AddRange(keepT); m.launchTower=keepL; m.launchToTower=keepTo; }
+  { bool nav=Navigate.To(K,-0.2,-74.8,"Test site"); Is("target the site: a waypoint of our own, steered to where the game allows (not in the mock)",Navigate.Current=="Test site"&&!nav);
+    Navigate.To(K,0.3,-74.2,"Other site"); Is("  one at a time",Navigate.Current=="Other site"); Navigate.Clear(); Is("  and cleared",Navigate.Current==null);
+    var tsv=FlightGlobals.ActiveVessel; var tt=new TowerSite{name="Far tower",body="Kerbin",lat=tsv.latitude+2,lon=tsv.longitude}; m.towers.Add(tt); var lsc=HighLogic.LoadedScene; var lfl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedScene=GameScenes.FLIGHT; HighLogic.LoadedSceneIsFlight=true;
+    m.foldedWorlds.Clear(); GUILayout.Press="Target the site"; Call(ui,"DrawTest"); bool pressed=GUILayout.Press==null; GUILayout.Press=null; Call(ui,"Update");
+    Is("  a far tower's box has Target the site, and it steers there",pressed&&Navigate.Current=="Far tower"); Navigate.Clear(); m.towers.Remove(tt); HighLogic.LoadedScene=lsc; HighLogic.LoadedSceneIsFlight=lfl; }
   { double R=600000; Is("far lines by day: full brightness",Visuals.Lit(0.8,R,0)>0.99); Is("  at night: a faint glow",Visuals.Lit(-0.5,R,20000)<0.08);
     double dusk=Math.Sin(-3*Math.PI/180); Is("  just after sunset the top of a 20 km tower is still lit, the foot is not",Visuals.Lit(dusk,R,20000)>0.9&&Visuals.Lit(dusk,R,0)<0.1); }
   Is("no logged errors",Debug.Errors==0);

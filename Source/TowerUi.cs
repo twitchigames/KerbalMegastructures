@@ -37,6 +37,7 @@ namespace Megastructures
                 GUILayout.Space(3);
                 bool pay = TowerPays(b), was = GUI.enabled; GUI.enabled = was && (!pay || Afford(Cfg.TowerPrice));
                 if (GoButton("Build the tower here" + (pay ? Price(Cfg.TowerPrice) : ""))) Do("Choosing", () => ChooseTower(c));
+                if (v != null && v.mainBody == b) TargetButton(v, b, c.lat, c.lon, c.name, Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon));
                 GUI.enabled = was;
                 EndCard();
             }
@@ -119,6 +120,7 @@ namespace Megastructures
             if (v == null || far == double.MaxValue) { }
             else if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + ", bearing " + Phys.Bearing(b, v.latitude, v.longitude, t.lat, t.lon).ToString("000") + "°"); if (v.LandedOrSplashed) Note("Land inside the circle to use it."); }
+            if (far != double.MaxValue) TargetButton(v, b, t.lat, t.lon, t.name, far);
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();

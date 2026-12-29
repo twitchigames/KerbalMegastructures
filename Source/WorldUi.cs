@@ -18,7 +18,7 @@ namespace Megastructures
         static bool forget;
 
         /// <summary>A save was loaded: drop every pick that belonged to the one before.</summary>
-        public static void Forget() { watching = null; forget = true; }
+        public static void Forget() { watching = null; forget = true; Navigate.Clear(); }
 
         void Contents()
         {
@@ -51,6 +51,22 @@ namespace Megastructures
 
         /// <summary>The whole window's contents; the tests read it by this name.</summary>
         void Status() { Contents(); }
+
+        /// <summary>
+        /// In flight, away from a site on the ship's world: Target the site, which steers the navball to it. Pressed
+        /// again, it stops.
+        /// </summary>
+        void TargetButton(Vessel v, CelestialBody b, double lat, double lon, string name, double far)
+        {
+            if (v == null || v.mainBody != b || far < Range) return;
+            bool on = Navigate.Current == name;
+            if (GUILayout.Button(on ? "Stop targeting " + name : "Target the site"))
+                Do("Target", () =>
+                {
+                    if (on) { Navigate.Clear(); return; }
+                    Say(Navigate.To(b, lat, lon, name) ? "Navball: steering to " + name : name + " is marked on the map: open it there to steer to it");
+                });
+        }
 
         // ---- which worlds, in what order ----
         static double Sma(CelestialBody b) { return b.orbit == null ? 0 : b.orbit.semiMajorAxis; }

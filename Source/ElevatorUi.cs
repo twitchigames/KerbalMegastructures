@@ -62,6 +62,7 @@ namespace Megastructures
                 if (c.name == Elevators.Annex) Note(Phys.Km(Phys.GroundDistance(b, c.lat, c.lon, Elevators.KscLat, Elevators.KscLon)) + " west of the Space Center, just past the mountains on the same land. Known without mapping; the parts will need flying or a long drive over the top.");
                 GUILayout.Space(3);
                 if (GoButton("Build the elevator base here")) Do("Choosing", () => ChooseBase(c));
+                if (v != null && v.mainBody == b) TargetButton(v, b, c.lat, c.lon, c.name, Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon));
                 EndCard();
             }
             string here = v != null && v.mainBody == b && v.LandedOrSplashed ? Elevators.SpotProblem(b, v.latitude, v.longitude) : "";
@@ -94,6 +95,7 @@ namespace Megastructures
             if (v == null) { }
             else if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far))); if (v.LandedOrSplashed) Note("Land inside the circle to use it."); }
+            if (v != null) TargetButton(v, b, e.lat, e.lon, e.name + " elevator base", far);
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();

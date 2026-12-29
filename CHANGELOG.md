@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.30 - 2026-12-29 (test build)
+- **Target the site.** In flight, a far tower, launch station, elevator base or candidate site has Target the site in its box. KSP cannot target a place on the ground, so it puts a waypoint there and switches the game's waypoint navigation to it: a marker on the navball and the distance. Press it again (Stop targeting) to clear it. One at a time; loading a save clears it.
+- README: a section on the window; the tower section covers several towers and towers on other worlds. Roadmap: the tower is done.
+
+
 ## 0.4.29 - 2026-12-29 (test build)
 - **A first contract from day one: Prospecting.** Take the survey scanner (lent to you) to orbit and map half the ground within 150 km of the Space Center. The scans find the three alloy deposits, and the tower site contract follows. While it runs, Kerbin's section has a Prospecting box with the share mapped, and the scanner's map marks the Space Center.
 - **The launch-from-the-tower contract mentions the VAB button.** It used to say to drive a rocket to the tower; it now starts with Launch from the tower in the VAB, with driving there as the other way.

@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.29
+For Kerbal Space Program 1.12. Current version: 0.4.30
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -36,8 +36,11 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 
 Science and sandbox saves have all parts from the start.
 
+## The window
+One section per world: Kerbin first, then the other planets outward, each moon inside its planet. Click a world's name or a box's heading to fold it; folds are kept in the save. A world shows once a ship has been there, or something is planned or built there. Inside a world: a Next line saying what to do, a box for each structure or plan, Start something here (sandbox and science, or Plan another in career once the first is built), and a Built line. In flight, a far structure or site has **Target the site**, which steers the navball to it through the game's waypoint navigation.
+
 ## Space tower
-A lattice tower near the Space Center, with a lift up the middle and a launch pad on top, 20 km above sea level. Launching from there skips the thickest air: the pressure on the pad is a few percent of sea level.
+A lattice tower with a lift up the middle and a launch pad on top, 20 km above sea level. Launching from there skips the thickest air: the pressure on the pad is a few percent of sea level. The first stands on one of the three alloy deposits near the Space Center; after that, build as many as you like, on any world with ground, 5 km or more apart. With several on Kerbin, pick which one ships launch from in the VAB.
 
 ![The top of the space tower, and its foot](docs/tower.png)
 
