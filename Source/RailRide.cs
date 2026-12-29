@@ -148,6 +148,13 @@ namespace Megastructures
 
         public void Fire(double v) { speed = v; armed = true; }
 
+        /// <summary>The ship's centre of mass, or its root if the game will not say.</summary>
+        static Vector3d Com(Vessel v)
+        {
+            try { object c = Late.Get(v, "CoMD"); if (c is Vector3d) return (Vector3d)c; } catch (Exception) { }
+            return v.transform.position;
+        }
+
 
         /// <summary>Takes the ship off the sled. The sled is free for another ship at once.</summary>
         public void Stop() { if (Current == this) Current = null; Destroy(this); }
