@@ -25,8 +25,8 @@ namespace Megastructures
         public static readonly Stage[] All =
         {
             new Stage { title = "Tall order: choose a space tower site", prestige = "Trivial",
-                synopsis = "Pick a place near the Space Center for a 20 km tower.",
-                description = "Now that you have reached orbit, the engineers would like to point out that most of the trouble was the first 20 kilometres of air. Their proposal: skip them. Build a tower, put a pad on top, and launch from up there. A site on high ground needs less tower. Look at the places the engineers found in the Megastructures window and choose one.",
+                synopsis = "Prospectors have found a super alloy near the Space Center. Build a 20 km tower on one of the three deposits.",
+                description = "Now that you have reached orbit, the prospectors have news: deposits of a super alloy, light and absurdly strong, at three places a short flight from the Space Center. The engineers point out that most of the trouble getting to orbit was the first 20 kilometres of air, and that a lattice of this stuff could simply stand over it. Build the tower right on a deposit, so the alloy never has to travel far, put a pad on top, and launch from up there. The three deposits are marked in the Megastructures window. A deposit on high ground needs less tower.",
                 done = "Site chosen. Station parts canisters are now available: you will need a lot of them.",
                 advance = 8000, funds = 30000, science = 10, reputation = 5,
                 goals = new[] { "towersite" }, unlocks = new[] { Phys.BigCanister, Phys.SmallCanister } },
@@ -43,8 +43,8 @@ namespace Megastructures
                 advance = 30000, funds = 140000, science = 30, reputation = 20,
                 goals = new[] { "towerup", "towerorbit" }, unlocks = new string[0] },
             new Stage { title = "Wall to wall: survey launch sites on the Mun", prestige = "Trivial",
-                synopsis = "Map the Mun from orbit, scan the east walls of three big craters up close, then pick one.",
-                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on a crater floor, run a rail across it, curve the rail up the east wall, and throw ships off the rim. First they need a wall. We are lending you a survey scanner. Bolt it to a ship and switch it on in orbit to map the ground: about half of the Mun will do, and time warp is fine. The likeliest craters are then marked. Fly along each marked line, low enough for a good look, and choose your favourite. Craters on the side facing home throw things back towards us. Craters on the far side throw things away from us. Both have their uses.",
+                synopsis = "Map the Mun's near side around the point under Kerbin, scan three rail lines there up close, then pick one.",
+                description = "Now that you have been to the Mun and, against several forecasts, come back, the engineers have a proposal. Build a station on the Mun, run a rail across a crater floor, curve it up the east wall, and throw ships off the rim. There is one condition. The elevator we will want later needs Munar cable, and the best cable only grows on the near side, close to the equator, where Kerbin hangs straight overhead. So the station goes there: within 15 degrees of the point directly under Kerbin. As luck would have it, a rail there pointing east throws ships backwards along the Mun's orbit, and they fall towards home, which is exactly where the cable will need to go. We are lending you a survey scanner. Bolt it to a ship and switch it on in orbit to map the near side: about half of that patch will do, and time warp is fine. The likeliest lines are then marked. Fly along each, low enough for a good look, and choose your favourite.",
                 done = "Site confirmed. Keep the scanner. Station parts and the canisters to carry them are now available.",
                 advance = 25000, funds = 70000, science = 25, reputation = 10,
                 goals = new[] { "mapmun", "survey3", "sitechosen" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
@@ -223,9 +223,9 @@ namespace Megastructures
                 case "towerorbit": return "Launch from the tower pad into orbit";
                 case "crookbuilt": return "Unload " + Cfg.CrookTonnes + " t of station parts at the tower for the crook";
                 case "crookorbit": return "Throw a ship off the crook, then reach orbit";
-                case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun between " + Mapping.CraterBand + "° north and south from orbit, with the survey scanner";
+                case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun's near side within " + Survey.NearSide + "° of the point under Kerbin, from orbit, with the survey scanner";
                 case "survey3": return "Map three possible launch sites up close with a survey scanner";
-                case "sitechosen": return "Choose the launch site in the Megastructures window";
+                case "sitechosen": return "Choose a launch site within " + Survey.NearSide + "° of the point under Kerbin, in the Megastructures window";
                 case "core": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
                 case "power": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
                 case "track": return "Unload " + Cfg.RailTonnes + " t of station parts for the rail";
@@ -299,7 +299,7 @@ namespace Megastructures
             {
                 return m.Stat(key) - start >= need - 1e-9;
             }
-            if (g == "mapmun") return Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed - 1e-9;
+            if (g == "mapmun") return Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;
             Vessel v = FlightGlobals.ActiveVessel;
             if (v == null || !v.loaded || v.isEVA) return false;

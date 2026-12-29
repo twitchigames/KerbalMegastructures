@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.23 - 2026-12-29 (test build)
+- **The tower contract has a reason.** Prospectors have found three deposits of a super alloy near the Space Center, and the tower goes on one of them: the three tower sites are those deposits. The window says so too.
+- **Career: the first Mun station goes on the near side.** The best Munar cable only grows near the equator under Kerbin, so the survey contract now wants the station within 15° of the point directly under Kerbin. Map that patch from orbit (half of it), scan the lines marked inside it, and choose one; sites outside it are turned down. The point is marked in red on the survey map. A rail there pointing east throws ships back along the Mun's orbit, towards home.
+- **Cable grows best under the planet.** On a moon that keeps one face to its planet, a station's cable grows at the full rate within 15° of the point under the planet, slowing to a quarter on the far side. Sandbox and science stations still go anywhere; the window shows each station's rate.
+
+
 ## 0.4.22 - 2026-12-29 (test build)
 - The crook checks from 0.4.19 and 0.4.20 are gone from the log, now that the ship stays on its sled.
 

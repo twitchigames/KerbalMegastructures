@@ -16,6 +16,7 @@ namespace Megastructures
         {
             if (b == null) return;
             Head("Space tower sites", Sky);
+            if (b.isHomeWorld) Note("The sites are the three super alloy deposits the prospectors found: build on one and the alloy never has to travel far.");
             Note("A lattice tower with a lift up the middle and a launch pad on top, " + Phys.Km(Cfg.TowerTop) + " above sea level. The higher the ground, the less tower to build: " + Cfg.TowerTonnesPerKm + " t of station parts for every kilometre, plus " + (Cfg.TowerFootTonnes + Cfg.TowerPowerTonnes) + " t for the foot and power plant.");
             List<TowerSite> list = M.towerCandidates.FindAll(c => c.body == b.bodyName);
             if (list.Count == 0 && !M.TowerSearching && towerSearched != b) { towerSearched = b; M.FindTowerSites(b); }

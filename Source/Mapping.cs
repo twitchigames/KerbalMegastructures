@@ -50,6 +50,26 @@ namespace Megastructures
             return all == 0 ? 0 : have / (double)all;
         }
 
+        /// <summary>Fraction mapped of the squares whose centres are within this many degrees of a point.</summary>
+        public double CoverageAround(double lat, double lon, double radius)
+        {
+            int have = 0, all = 0;
+            double r = radius * Math.PI / 180, la0 = lat * Math.PI / 180;
+            for (int y = 0; y < H; y++)
+            {
+                double cl = (y + 0.5) * Cell - 90;
+                if (Math.Abs(cl - lat) > radius) continue;
+                for (int x = 0; x < W; x++)
+                {
+                    double clo = x * Cell - 180 + Cell / 2.0, la1 = cl * Math.PI / 180, dlo = (clo - lon) * Math.PI / 180;
+                    double c = Math.Sin(la0) * Math.Sin(la1) + Math.Cos(la0) * Math.Cos(la1) * Math.Cos(dlo);
+                    if (Math.Acos(Math.Max(-1, Math.Min(1, c))) > r) continue;
+                    all++; if (cells[y * W + x]) have++;
+                }
+            }
+            return all == 0 ? 0 : have / (double)all;
+        }
+
         public void Save(ConfigNode n)
         {
             byte[] bits = new byte[(cells.Length + 7) / 8];

@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.22
+For Kerbal Space Program 1.12. Current version: 0.4.23
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -56,7 +56,7 @@ From far away it is drawn as a thin needle, so you can see it from the Space Cen
 ![The foot of the crook: the rail on its girder up the east face, with the sled](docs/crook.png)
 
 ## Launch stations
-Your first goes on the Mun. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. Press **Plan a launch station** (or **Plan another launch station**) under that world in the window.
+Your first goes on the Mun. In career it must stand on the near side, within 15° of the point directly under Kerbin, where the best Munar cable grows; a rail there pointing east throws ships back along the Mun's orbit towards home. After that, build as many as you like on any airless world at least 50 km in radius, with 5 km or more between them. On a moon that keeps one face to its planet, cable grows fastest near the point under the planet and slower further away, down to a quarter of the rate on the far side. Press **Plan a launch station** (or **Plan another launch station**) under that world in the window.
 
 1. **Map from orbit.** Put a survey scanner on a ship and switch it on in orbit. On the Mun that's between 15 and 150 km up. It maps a strip under your path about 60% of your height wide on each side. An inclined orbit covers the most ground, and time warp is fine. The window shows a map that fills in as you go. Only mapped ground is searched for sites. In career the search starts by itself once half of the crater belt (45° north to 45° south) is mapped. Otherwise press **Search the mapped ground**, and search again whenever you have mapped more.
 2. **Survey up close.** The search marks promising crater walls. Fly along each marked line with the scanner on, within 8 km either side and below 15 km. The side view in the window fills in as you go. Two thirds of the line is enough. It then shows the rail, its length, exit angle, score and which way it throws. You can also mark a line of your own due east of your ship, which needs no map.

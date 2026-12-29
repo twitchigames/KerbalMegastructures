@@ -73,9 +73,12 @@ namespace Megastructures
         {
             if (!Open) return 0;
             if (cableAt <= 0) { cableAt = ut; return cable; }
-            return Math.Min(Cfg.CableCap, cable + Math.Max(0, ut - cableAt) * Cfg.CableRate / 21600);
+            return Math.Min(Cfg.CableCap, cable + Math.Max(0, ut - cableAt) * CableRate / 21600);
         }
         /// <summary>Takes up to this much cable from the stock. Returns what was taken.</summary>
+        /// <summary>Tonnes of cable spun every six hours here: best near the point under the planet.</summary>
+        public double CableRate { get { return Cfg.CableRate * Survey.CableFactor(Body, lat, lon); } }
+
         public double TakeCable(double tonnes, double ut)
         {
             double have = Cable(ut), t = Math.Max(0, Math.Min(have, tonnes));
@@ -226,6 +229,80 @@ namespace Megastructures
         public const double ScanStep = 150, Reach = 17000, Clearance = 6, MinLength = 3000, MaxLength = 12000;
 
         /// <summary>The home world's nearest moon with a surface (the Mun).</summary>
+        // ---- the near side: where the best cable grows ----
+        /// <summary>How far from the point under its planet the career contract's station may stand, in degrees.</summary>
+        public const double NearSide = 15;
+        static readonly Dictionary<string, double[]> under = new Dictionary<string, double[]>();
+        static float underAt;
+
+        /// <summary>A moon that always shows its planet the same face.</summary>
+        public static bool Locked(CelestialBody b)
+        {
+            if (b == null || Phys.IsStar(b) || Phys.IsStar(b.referenceBody) || b.orbit == null || b.orbit.period <= 0) return false;
+            return Math.Abs(b.rotationPeriod - b.orbit.period) < 0.01 * b.orbit.period;
+        }
+
+        /// <summary>The point on a moon directly under its planet. False for a world that is not a moon.</summary>
+        public static bool Under(CelestialBody b, out double lat, out double lon)
+        {
+            lat = lon = 0;
+            if (b == null || Phys.IsStar(b) || Phys.IsStar(b.referenceBody)) return false;
+            if (Time.realtimeSinceStartup > underAt) { under.Clear(); underAt = Time.realtimeSinceStartup + 10; }
+            double[] got;
+            if (under.TryGetValue(b.bodyName, out got)) { lat = got[0]; lon = got[1]; return true; }
+            Vector3d p = Phys.Centre(b.referenceBody);
+            Func<double, double, double> far = (la, lo) => Phys.Sub(b.GetWorldSurfacePosition(la, lo, 0), p).magnitude;
+            double best = double.MaxValue;
+            for (double lo = -180; lo < 180; lo += 2) { double d = far(0, lo); if (d < best) { best = d; lon = lo; } }
+            double cl = lon;
+            for (double la = -6; la <= 6; la += 0.2)
+                for (double lo = cl - 3; lo <= cl + 3; lo += 0.2) { double d = far(la, lo); if (d < best) { best = d; lat = la; lon = lo; } }
+            lon = MegaMath.WrapDegrees(lon);
+            under[b.bodyName] = new[] { lat, lon };
+            return true;
+        }
+
+        /// <summary>Degrees across the ground from the point under the planet, or -1 for a world that is not a moon.</summary>
+        public static double FromUnder(CelestialBody b, double lat, double lon)
+        {
+            double ula, ulo;
+            if (!Under(b, out ula, out ulo)) return -1;
+            return Phys.GroundDistance(b, lat, lon, ula, ulo) / b.Radius * 180 / Math.PI;
+        }
+
+        /// <summary>
+        /// The career contract's rule for the first station: near side, near the equator, within NearSide degrees of
+        /// the point under Kerbin. Null when no rule applies (sandbox, science, or any later station).
+        /// </summary>
+        public static Func<double, double, bool> Rule(CelestialBody b)
+        {
+            MegaScenario m = MegaScenario.Instance;
+            if (!MegaScenario.Career || m == null || m.stage != Stage.Survey || b == null || b != Target) return null;
+            double ula, ulo;
+            if (!Under(b, out ula, out ulo)) return null;
+            return (la, lo) => Phys.GroundDistance(b, la, lo, ula, ulo) / b.Radius * 180 / Math.PI <= NearSide;
+        }
+
+        /// <summary>How much of the ground the survey needs is mapped: the near side patch under the rule, else the crater belt.</summary>
+        public static double MapCoverage(CelestialBody b)
+        {
+            double ula, ulo;
+            if (Rule(b) != null && Under(b, out ula, out ulo)) { WorldMap w = Mapping.For(b, false); return w == null ? 0 : w.CoverageAround(ula, ulo, NearSide); }
+            return Mapping.Coverage(b, -Mapping.CraterBand, Mapping.CraterBand);
+        }
+
+        /// <summary>
+        /// Cable grows best under the planet's steady pull: full rate within NearSide degrees of the point under it,
+        /// down to a quarter on the far side. Only on moons that keep one face to their planet; elsewhere, full rate.
+        /// </summary>
+        public static double CableFactor(CelestialBody b, double lat, double lon)
+        {
+            if (!Locked(b)) return 1;
+            double d = FromUnder(b, lat, lon);
+            if (d < 0) return 1;
+            return Math.Max(0.25, 1 - 0.75 * Math.Max(0, d - NearSide) / (180 - NearSide));
+        }
+
         public static CelestialBody Target
         {
             get
@@ -306,7 +383,10 @@ namespace Megastructures
         static bool Named(string n) { return n.Contains("Crater") && !n.Contains("Highland") && !n.Contains("Midland") && !n.Contains("Lowland") && !n.Contains("Polar"); }
 
         /// <summary>The search, chopped into small steps so the game keeps running. Yields progress from 0 to 1.</summary>
-        public static IEnumerable Search(CelestialBody b, List<RailSite> found)
+        public static IEnumerable Search(CelestialBody b, List<RailSite> found) { return Search(b, found, null); }
+
+        /// <summary>As above, only where ok allows: the career contract's near side rule.</summary>
+        public static IEnumerable Search(CelestialBody b, List<RailSite> found, Func<double, double, bool> ok)
         {
             Dictionary<string, List<double[]>> craters = new Dictionary<string, List<double[]>>();
             if (b.BiomeMap != null)
@@ -315,6 +395,7 @@ namespace Megastructures
                     for (int lo = -180; lo < 180; lo++)
                     {
                         if (!Mapping.Mapped(b, la, lo)) continue;          // only ground mapped from orbit
+                        if (ok != null && !ok(la, lo)) continue;
                         string n = b.BiomeMap.GetAtt(la * Math.PI / 180, lo * Math.PI / 180).name;
                         if (!Named(n)) continue;
                         List<double[]> l;
@@ -347,7 +428,18 @@ namespace Megastructures
                         foreach (object o in Best(b, c.Key, c.Value, found)) yield return (k + (double)o) / total;
                         k++;
                     }
-                    for (int z = 0; z < Zones && found.Count < Wanted; z++)
+                    // Under the near side rule, three strips of open ground across the allowed patch instead.
+                    double ula, ulo;
+                    if (ok != null && Under(b, out ula, out ulo))
+                        for (int z = 0; z < 3 && found.Count < Wanted; z++)
+                        {
+                            List<double[]> l = new List<double[]>();
+                            for (double la = ula - 12; la <= ula + 12; la += 3)
+                                for (double lo = ulo - 14 + z * 9.5; lo <= ulo - 4.5 + z * 9.5; lo += 2) { double ln = MegaMath.WrapDegrees(lo); if (Mapping.Mapped(b, la, ln) && ok(la, ln)) l.Add(new double[] { la, ln }); }
+                            if (l.Count == 0) continue;
+                            foreach (object o in Best(b, "Near side plain " + (z + 1), l, found)) yield return (craters.Count + z + (double)o) / total;
+                        }
+                    for (int z = 0; ok == null && z < Zones && found.Count < Wanted; z++)
                     {
                         List<double[]> l = new List<double[]>();
                         for (int la = -12; la <= 12; la += 4) for (int lo = 0; lo < 40; lo += 5) { double ln = MegaMath.WrapDegrees(z * 360.0 / Zones + lo); if (Mapping.Mapped(b, la, ln)) l.Add(new double[] { la, ln }); }

@@ -28,7 +28,7 @@ namespace Megastructures
             target = b; foundBases = null;
             M.candidates.RemoveAll(c => c.Body == b && !c.scanned);
             found = new List<RailSite>(); Progress = 0; CameUpEmpty = false;
-            search = Survey.Search(b, found).GetEnumerator();
+            search = Survey.Search(b, found, Survey.Rule(b)).GetEnumerator();
         }
 
         /// <summary>Looks for flat places on the equator for an elevator base.</summary>
@@ -51,7 +51,7 @@ namespace Megastructures
                 next = Time.realtimeSinceStartup + 0.5f;
                 // In career the crater search starts by itself once enough of the Mun is mapped from orbit.
                 if (MegaScenario.Career && M.stage == Stage.Survey && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(Stage.Survey)
-                    && Mapping.Coverage(Survey.Target, -Mapping.CraterBand, Mapping.CraterBand) >= Cfg.MapNeed) Begin(Survey.Target);
+                    && Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed) Begin(Survey.Target);
                 Passes();
                 Waypoints();
             }
@@ -134,11 +134,13 @@ namespace Megastructures
             if (orbit)
             {
                 double south, north; Belt(b, out south, out north);
-                int pc = (int)(Mapping.Coverage(b, south, north) * 100);
+                bool near = Survey.Rule(b) != null;
+                int pc = (int)((near ? Survey.MapCoverage(b) : Mapping.Coverage(b, south, north)) * 100);
+                string what = near ? "the near side under " + b.referenceBody.bodyName : north > 10 ? "the crater belt" : "the equator";
                 if (!s.status.StartsWith("Mapping") && !mapShown) { mapShown = true; Ui.OpenForMap(); }      // the first time in each flight, show the map
-                s.status = "Mapping from orbit: " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator");
+                s.status = "Mapping from orbit: " + pc + "% of " + what;
                 s.strip = Mapping.Swath(b, v.altitude) * Math.PI / 180 * b.Radius;
-                if (pc / 10 != mapNoted / 10 && mapNoted >= 0) Ui.Say(b.bodyName + ": " + pc + "% of " + (north > 10 ? "the crater belt" : "the equator") + " mapped");
+                if (pc / 10 != mapNoted / 10 && mapNoted >= 0) Ui.Say(b.bodyName + ": " + pc + "% of " + what + " mapped");
                 mapNoted = pc;
                 return;
             }

@@ -161,8 +161,9 @@ namespace Megastructures
         void MapPanel(CelestialBody b, double south, double north, List<RailSite> marks)
         {
             const int W = WorldMap.W, H = WorldMap.H;
-            double cov = Mapping.Coverage(b, south, north);
-            Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
+            bool near = Survey.Rule(b) != null;
+            double cov = near ? Survey.MapCoverage(b) : Mapping.Coverage(b, south, north);
+            Row("Mapped from orbit", (cov * 100).ToString("F0") + "%" + (near ? " of the near side patch" : north > 10 ? " of the crater belt" : " of the equator"), cov >= Cfg.MapNeed ? Leaf : Text);
             // In flight, only the map of the world you are at: any other world's map, empty or not, just confuses.
             Vessel here = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             if (here != null && here.mainBody != b) { Note("The map of " + b.bodyName + " shows when you are there."); return; }
@@ -191,6 +192,8 @@ namespace Megastructures
                 };
                 if (marks != null) foreach (RailSite s in marks) dot(s.lat, s.lon, new Color(1f, 0.72f, 0.25f, 1f));
                 foreach (RailSite s in M.sites) if (s.Body == b) dot(s.lat, s.lon, new Color(0.55f, 0.88f, 0.55f, 1f));
+                double ula, ulo;
+                if (Survey.Rule(b) != null && Survey.Under(b, out ula, out ulo)) dot(ula, ulo, new Color(1f, 0.35f, 0.3f, 1f));      // the point under the planet
                 foreach (ElevatorBase e in M.bases) if (e.Body == b) dot(e.lat, e.lon, new Color(0.55f, 0.88f, 0.55f, 1f));
                 foreach (ElevatorBase e in M.baseCandidates) if (e.Body == b) dot(e.lat, e.lon, new Color(1f, 0.72f, 0.25f, 1f));
                 Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;

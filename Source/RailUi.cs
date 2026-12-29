@@ -63,20 +63,28 @@ namespace Megastructures
                 NextLine(offered ? "accept the survey contract in Mission Control to begin." : "the survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
                 return;
             }
-            double cov = Mapping.Coverage(t, -Mapping.CraterBand, Mapping.CraterBand);
+            double cov = Survey.MapCoverage(t), ula, ulo;
+            bool rule = Survey.Rule(t) != null && Survey.Under(t, out ula, out ulo);
+            string patch = rule ? "the near side within " + Survey.NearSide + "° of the point under " + t.referenceBody.bodyName : t.bodyName;
+            if (rule)
+            {
+                Survey.Under(t, out ula, out ulo);
+                Row("Point under " + t.referenceBody.bodyName, ula.ToString("F1") + "°, " + ulo.ToString("F1") + "°");
+                Note("The best cable grows here, so the contract's station must stand within " + Survey.NearSide + "° of this point. It is marked on the map.");
+            }
             if (b != t)
             {
                 // Away from the world being surveyed: just where to go. Its map shows when you get there.
-                NextLine("fly to " + t.bodyName + " with the survey scanner (Utility tab) and map it from orbit; then fly low along the lines it marks. " + (cov * 100).ToString("F0") + "% mapped so far.");
+                NextLine("fly to " + t.bodyName + " with the survey scanner (Utility tab) and map " + patch + " from orbit; then fly low along the lines it marks. " + (cov * 100).ToString("F0") + "% mapped so far.");
                 foreach (RailSite s in list) Row(s.name, s.scanned ? "score " + s.score.ToString("F0") : s.Percent + "% surveyed");
                 return;
             }
-            MapPanel(t, -Mapping.CraterBand, Mapping.CraterBand, list);
+            MapPanel(t, rule ? -Survey.NearSide : -Mapping.CraterBand, rule ? Survey.NearSide : Mapping.CraterBand, list);
             if (M.Desk != null && M.Desk.Searching) Line("Studying maps... " + (M.Desk.Progress * 100).ToString("F0") + "%");
             else
             {
                 double lo, hi; Mapping.Band(t, out lo, out hi);
-                if (cov < Cfg.MapNeed) Note("Map " + t.bodyName + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == Stage.Survey ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
+                if (cov < Cfg.MapNeed) Note("Map " + patch + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == Stage.Survey ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
                 if (cov > 0 && GUILayout.Button(list.Count == 0 ? "Search the mapped ground of " + t.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% mapped")) Do("Search", () => M.Desk.Begin(t));
                 if (list.Count == 0 && cov > 0) Line("No sites yet.");
             }
@@ -96,6 +104,8 @@ namespace Megastructures
                     if (!v.LandedOrSplashed && v.altitude - Phys.Terrain(b, v.latitude, v.longitude) > 15000) { Say("Get below 15 km first"); return; }
                     int n = 1; string name;
                     do name = b.bodyName + " site " + n++; while (M.candidates.Exists(c => c.name == name) || M.sites.Exists(c => c.name == name));
+                    Func<double, double, bool> ok = Survey.Rule(b);
+                    if (ok != null && !ok(v.latitude, v.longitude)) { Say("Too far from the point under " + b.referenceBody.bodyName + ": the contract wants the station within " + Survey.NearSide + "°."); return; }
                     RailSite s = Survey.Try(b, name, v.latitude, v.longitude, 90, Survey.ScanStep);
                     if (s == null) { Say("Nothing usable here. The ground needs 3 to 12 km of run and then a climb."); return; }
                     M.candidates.Add(s); looking = s; Say(name + " marked. Now scan it.");
@@ -148,6 +158,8 @@ namespace Megastructures
         {
             RailSite near = Survey.Neighbour(s);
             if (near != null) { Say("Too close to " + near.name + ". Stations need 5 km between them."); return; }
+            Func<double, double, bool> rule = Survey.Rule(s.Body);
+            if (rule != null && !rule(s.lat, s.lon)) { Say(s.name + " is " + Survey.FromUnder(s.Body, s.lat, s.lon).ToString("F0") + "° from the point under " + s.Body.referenceBody.bodyName + ". The contract wants the station within " + Survey.NearSide + "°, where the best cable grows."); return; }
             // In career, a station after the first on a world is bought; the first comes from a contract.
             if (MegaScenario.Career && M.sites.Exists(x => x.body == s.body) && !Workers.Pay(Cfg.StationPrice)) { Say("Not enough funds: a launch station costs " + Cfg.StationPrice.ToString("N0") + "."); return; }
             RailSite fine = Survey.Refine(s);
@@ -250,7 +262,8 @@ namespace Megastructures
         {
             double ut = Planetarium.GetUniversalTime(), have = s.Cable(ut);
             Row("Munar cable in store", have.ToString("F1") + " of " + Cfg.CableCap + " t", have >= Cfg.CableCap - 0.05 ? Leaf : Text);
-            if (have < Cfg.CableCap - 0.05) Note("Spun at " + Cfg.CableRate + " t every six hours, for elevator bases. Carry it in cable casks.");
+            double rate = s.CableRate;
+            if (have < Cfg.CableCap - 0.05) Note("Spun at " + rate.ToString("0.#") + " t every six hours, for elevator bases. Carry it in cable casks." + (rate < Cfg.CableRate - 0.05 ? " Cable grows best near the point under " + s.Body.referenceBody.bodyName + ": " + Cfg.CableRate + " t there." : ""));
             if (!here) return;
             LoadCableButton(v, s);
         }
