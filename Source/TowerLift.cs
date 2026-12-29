@@ -139,6 +139,8 @@ namespace Megastructures
         }
 
         void Finish() { if (Current == this) Current = null; Destroy(this); }
+        /// <summary>Lets the ship go without setting it down, for the move across to the crook at the foot.</summary>
+        public void Leave() { Finish(); }
         void OnDestroy() { if (Current == this) Current = null; }
 
         void FixedUpdate()

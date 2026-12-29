@@ -194,10 +194,20 @@ namespace Megastructures
             Row("Leaves the rail", Phys.Km(t.Floor + t.Height) + " up, " + Phys.Km(c.Reach) + " east of the tower, climbing at " + CrookTrack.Exit.ToString("F0") + "°");
             Row("Apoapsis", double.IsInfinity(crookCast.ap) ? "escapes" : Phys.Km(crookCast.ap - b.Radius) + " without the air");
             Note("The sled carries the ship clamped down the whole way, so the air can't slow it, heat it or turn it over on the rail. Once it lets go, the air slows it, so the real apoapsis is lower. Then the engines take over: turn east and burn.");
+            if (TowerLift.Current == null && GUILayout.Button("Move across to the lift")) Do("Moving", () => { ride.Stop(); TowerLift.Load(v, t); Say("On the lift"); });
             if (GUILayout.Button("Get off: set the ship down at the foot")) Do("Unloading", () => { ride.Stop(); double la, lo; c.Parking(out la, out lo); Phys.LowerTo(v, la, lo, false); });
             GUILayout.Space(4);
             if (FireButton("THROW"))
                 Do("Launch", () => { ride.Fire(crookSpeed); Say("Hold on to something"); });
+        }
+
+        /// <summary>At the foot, a ship on the lift can cross to the crook's sled without being set down first.</summary>
+        void ToCrook(Vessel v, TowerLift lift)
+        {
+            TowerSite t = lift.site;
+            if (!t.CrookDone) return;
+            if (RailRide.Current != null) { Note("The crook's sled is busy."); return; }
+            if (GUILayout.Button("Move across to the crook")) Do("Moving", () => { lift.Leave(); RailRide.Load(v, t.Crook); Say("On the crook's sled"); });
         }
 
         void LiftPanel(Vessel v, TowerLift lift)
@@ -210,6 +220,7 @@ namespace Megastructures
                 case TowerLift.Phase.Parked:
                     Line("On the lift deck at the foot.");
                     if (GUILayout.Button("Go up")) Do("Lift", () => lift.Go());
+                    ToCrook(v, lift);
                     if (GUILayout.Button("Get off: set the ship down beside the tower")) Do("Unloading", () => lift.Unload());
                     break;
                 case TowerLift.Phase.Moving:
@@ -224,6 +235,7 @@ namespace Megastructures
                     break;
                 case TowerLift.Phase.Arrived:
                     Line("Back at the foot.");
+                    ToCrook(v, lift);
                     if (GUILayout.Button("Get off: set the ship down beside the tower")) Do("Unloading", () => lift.Unload());
                     break;
             }
