@@ -16,6 +16,7 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 | 0.5.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | Next |
 | — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the crook | To come |
 | 0.6.x | The elevator and the loop | **Orbital ring**, any number at different heights | Prototype |
+| — | A finished elevator | **Asteroid at the top**: an upgrade, as the crook is for the tower | Later |
 | — | Later stages | Duna-Ike cable, Jool's moons, towers and stations on every world | Later |
 
 1. **Space tower.** A compression tower about 20 km tall, built up from the ground from delivered segments. **Look: chosen.** A hexagonal lattice of white legs with orange cross-bracing, tapering from about 400 m across at the foot to 40 m at the top. Each delivery adds a 20 m bay, so you watch it grow. A lit lift shaft runs up the middle, and red warning lights mark its height. On top: a hex pad with clamps, where the lift lands your ship (stage 1). Upgrade, as a side contract: "the crook", a rail straight up the east face that swings out near the top and throws the ship east, climbing at 60°. The survey favours high, flat ground near the equator, close to the Space Center. Concept render: [docs/concepts/tower_lattice_vs_sleek.png](docs/concepts/tower_lattice_vs_sleek.png). Launching from its top skips a lot of the climb through the air. It is the mod's first hook: the survey-then-deliver loop on Kerbin, before anyone has been to the Mun.
@@ -25,6 +26,8 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 5. **Mass catcher.** A magnetic station, built with Minmus magnets, that catches what any mass driver fires, turning the Mun into a supply line to Kerbin orbit. Caught freight also tops up the skyhook's height.
 6. **Launch loop** (asked for by players). A mass driver held above the air: an iron rotor of Minmus magnets in a sheath, running east along the equator about 75 km up, held aloft by its own speed. On Kerbin it is about 150 to 250 km long. Two end stations are built from deliveries, the west one with its own lift up to the track; the rotor is filled with magnets carried or fired from Minmus, then spun up, and the track rises. Ships ride the lift up and are thrown along the top to orbital speed.
 7. **Orbital ring.** A ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the tonnage the elevator and the catcher deliver.
+
+8. **Asteroid at the top of the elevator.** An upgrade for a finished elevator: grab an asteroid with the Klaw and park it at the top of the elevator, out past stationary orbit, where the counterweight sits. It becomes the counterweight, or adds to it, and turns the top into a fuel stop: ore mined from the rock, refined into fuel for ships that ride up the cable. And it looks good: a mountain hanging off the end of the cable.
 
 ## Known issues
 - The tower is not yet one of the game's own launch sites in Making History's list: [issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1). Launching from the tower works through the Megastructures window instead.
