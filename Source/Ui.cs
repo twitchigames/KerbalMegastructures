@@ -85,12 +85,7 @@ namespace Megastructures
         {
             try
             {
-                inSection = false; drewMap = false;
-                if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null && !FlightGlobals.ActiveVessel.isEVA) Flight(FlightGlobals.ActiveVessel);
-                if (InEditor) PlanPanel();
-                Status();
-                Close();
-                if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>", body);
+                Contents();
             }
             catch (ArgumentException) { inSection = false; Unfold(); }   // contents changed between Unity's layout and repaint passes; next frame is fine
             catch (Exception e)
@@ -114,54 +109,12 @@ namespace Megastructures
             pending = a; pendingName = what; error = "";
         }
 
-        void Status()
-        {
-            Head("Programme", Sky);
-            if (MegaScenario.Career)
-            {
-                if (InEditor) { }      // the contract has its own box above
-                else if (M.stage >= Stage.Chain) Line("All contracts complete.");
-                else if (M.Working(M.stage)) { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title); }
-                else if (M.OnOffer(M.stage)) { Row("Contract", (M.stage + 1) + " of " + Stage.Chain); Note(Stage.All[M.stage].title + ". Waiting in Mission Control: accept it to begin."); }
-                else Note(Waiting());
-            }
-            if (M.sites.Count > 0)
-            {
-                Dictionary<string, int[]> per = new Dictionary<string, int[]>();
-                foreach (RailSite s in M.sites) { int[] n; if (!per.TryGetValue(s.body, out n)) per[s.body] = n = new int[2]; n[0]++; if (s.Open) n[1]++; }
-                foreach (KeyValuePair<string, int[]> k in per) Row(k.Key + " launch stations", k.Value[1] + " open of " + k.Value[0]);
-            }
-            foreach (Structure s in M.structures)
-            {
-                CelestialBody b = s.Body;
-                if (b == null) continue;
-                Row(b.bodyName + " ring at " + Phys.Km(s.radius - b.Radius), s.Complete ? "complete" : s.segments.Count + " of " + Structure.SegmentsNeeded);
-            }
-            if (M.structures.Count == 0 && M.sites.Count == 0 && M.bases.Count == 0 && M.towers.Count == 0) Note("Nothing built yet.");
-            TowerStatus();
-            ElevatorStatus();
-            if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && (M.sites.Count > 0 || M.bases.Count > 0))
-            {
-                Workers.Tidy();
-                int needed = (M.sites.FindAll(x => !x.crewed).Count + M.bases.FindAll(x => !x.crewed).Count) * Cfg.Crew;
-                Row("Station workers waiting", M.workers.Count + (needed > 0 ? ", need " + needed : ""), needed > M.workers.Count ? Rust : Text);
-                if (needed > M.workers.Count && GUILayout.Button("Hire " + Cfg.Crew + " station workers (" + (Workers.Wage * Cfg.Crew).ToString("N0") + " funds)"))
-                    Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
-            }
-            if (HighLogic.LoadedSceneIsFlight && (M.sites.Count > 0 || M.candidates.Count > 0))
-            {
-                Divider();
-                if (GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
-            }
-            if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
-        }
-
         /// <summary>Career, with no contract of ours out yet: what the next one is waiting for.</summary>
         string Waiting()
         {
-            if (M.stage == Stage.TowerSite && !MegaScenario.ReachedOrbit()) return "No megastructure contracts yet. Reach orbit, and the first one appears in Mission Control.";
-            if (M.stage == Stage.Survey && !MegaScenario.BackFromMoon()) return "The next contract comes once you have been to the Mun and back: orbit it or land on it, then come home.";
-            return "The next contract will appear in Mission Control in a moment.";
+            if (M.stage == Stage.TowerSite && !MegaScenario.ReachedOrbit()) return "reach orbit. Mission Control then offers the first megastructure contract.";
+            if (M.stage == Stage.Survey && !MegaScenario.BackFromMoon()) return "the next stage is the Mun: fly there, orbit it or land on it, and come home. Mission Control then offers a contract.";
+            return "the next contract will appear in Mission Control in a moment.";
         }
 
         int pickStep = -1;
@@ -179,22 +132,6 @@ namespace Megastructures
             if (pickStep != M.stage && GUILayout.Button("Set progress to step " + (pickStep + 1)))
                 Do("Resetting", () => { M.SetStep(pickStep); Say("Contracts set to step " + (pickStep + 1) + ". The new one appears in Mission Control in a few seconds."); });
             Note("Stations and surveys are kept. Contracts on offer or accepted are withdrawn without penalty.");
-        }
-
-        void Flight(Vessel v)
-        {
-            if (v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null) { Line("In transit..."); return; }
-            CelestialBody b = v.mainBody;
-            Structure ring = M.Find(Structure.Ring, b);
-            if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
-            if (TowerFlight(v, b)) return;
-            RailPanel(v, b);
-            if (v.GetComponent<RailRide>() != null) return;
-            DriverPanel(v, b);
-            ElevatorFlight(v, b);
-            MappingPanel(v, b);
-            if (Phys.HasPart(v, Phys.RingPart)) BuildRing(v, b, ring);
-            if (ring != null && ring.Complete) RideRing(v, b, ring);
         }
 
         // ---- mass driver ----

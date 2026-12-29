@@ -26,12 +26,7 @@ namespace Megastructures
                 for (int i = 1; i < Math.Min(here.Count, 6); i++) Line(here[i].name + ", " + Phys.Km(away(here[i])) + " away, " + (here[i].Open ? "open" : "under construction"));
                 if (here.Count > 6) Line("and " + (here.Count - 6) + " more");
             }
-            if (!Survey.CanHost(b) && M.sites.Count > 0) return;
-            if (M.sites.Count > 0 && GUILayout.Button(surveying ? "Hide the survey" : "Survey for another station")) { surveying = !surveying; if (M.Desk != null) M.Desk.ShowSurvey = surveying; }
-            if (M.SurveyOpen || surveying) SurveyPanel(v, b);
         }
-
-        bool surveying;
 
         void StationPanel(Vessel v, CelestialBody b, RailSite s, double far)
         {
@@ -55,23 +50,24 @@ namespace Megastructures
         }
 
         // ---- survey ----
-        void SurveyPanel(Vessel v, CelestialBody b)
+        /// <summary>The launch site survey for world t. The ship, if any, is at t; with none, only what to do there.</summary>
+        void SurveyPanel(Vessel v, CelestialBody t)
         {
-            CelestialBody t = Survey.CanHost(b) ? b : Survey.Target;      // where you are, or the Mun if this world will not do
+            CelestialBody b = v == null ? null : v.mainBody;
             if (t == null) return;
             List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
             if (!M.Working(Stage.Survey))
             {
                 bool offered = !MegaScenario.Career || M.stage > Stage.Survey || Cfg.Test || MegaScenario.BackFromMoon();
-                Line(offered ? "Accept the survey contract at Mission Control to begin." : "The survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
+                NextLine(offered ? "accept the survey contract in Mission Control to begin." : "the survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
                 return;
             }
             double cov = Mapping.Coverage(t, -Mapping.CraterBand, Mapping.CraterBand);
             if (b != t)
             {
                 // Away from the world being surveyed: just where to go. Its map shows when you get there.
-                Line("Launch sites are found on " + t.bodyName + ": map it from orbit there with the survey scanner, then fly low along the lines it marks. " + (cov * 100).ToString("F0") + "% mapped so far.");
+                NextLine("fly to " + t.bodyName + " with the survey scanner (Utility tab) and map it from orbit; then fly low along the lines it marks. " + (cov * 100).ToString("F0") + "% mapped so far.");
                 foreach (RailSite s in list) Row(s.name, s.scanned ? "score " + s.score.ToString("F0") : s.Percent + "% surveyed");
                 return;
             }
@@ -152,10 +148,12 @@ namespace Megastructures
         {
             RailSite near = Survey.Neighbour(s);
             if (near != null) { Say("Too close to " + near.name + ". Stations need 5 km between them."); return; }
+            // In career, a station after the first on a world is bought; the first comes from a contract.
+            if (MegaScenario.Career && M.sites.Exists(x => x.body == s.body) && !Workers.Pay(Cfg.StationPrice)) { Say("Not enough funds: a launch station costs " + Cfg.StationPrice.ToString("N0") + "."); return; }
             RailSite fine = Survey.Refine(s);
             fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); MegaScenario.Count("sitesChosen");
             M.candidates.RemoveAll(c => Survey.Neighbour(c) != null);      // nothing else left in that crater graphed = null; looking = null;
-            surveying = false; if (M.Desk != null) M.Desk.ShowSurvey = false;      // job done: take the survey markers down
+            stationWorld = null; if (M.Desk != null) M.Desk.ShowSurvey = false;      // job done: take the survey markers down
             Say(s.name + " it is! Survey markers cleared, station site marked.");
         }
 

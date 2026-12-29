@@ -48,13 +48,13 @@ static class T {
   // ---- the space tower: the first three contracts ----
   wait(); Is("no tower contract before reaching orbit",cs.Contracts.Count==0);
   { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
-    Is("  the window says what the first contract waits for",sw0.ToString().Contains("Reach orbit")&&!sw0.ToString().Contains("Contract")); }
+    Console.WriteLine(sw0.ToString()); Is("  the window says what the first contract waits for",sw0.ToString().Contains("Next: reach orbit")&&!sw0.ToString().Contains("Contract")); }
   ProgressTracking.I.celestialBodyHome.orbit.Done=true; wait(); Is("tower site contract offered after first orbit",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("tower"));
   { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
-    Is("  offered: the window says to accept it in Mission Control",sw0.ToString().Contains("accept it to begin")); }
+    Is("  offered: the window says to accept it in Mission Control",sw0.ToString().Contains("Accept it to start")); }
   accept();
   { K.pqsController.F=pv=>{ double pla=pv.x, plo=pv.y, dd=Math.Sqrt((pla+0.1)*(pla+0.1)+(plo+76.0)*(plo+76.0)); return 600000+70+(dd<0.15?1930:dd<0.4?1930*(0.4-dd)/0.25:0); };      // a plateau 2 km up, 15 km west of the Space Center
-    Action survey=()=>typeof(Ui).GetMethod("TowerSurveyPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
+    Action survey=()=>typeof(Ui).GetMethod("TowerSurveyPanel",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,new object[]{K});
     var sc0=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.SPACECENTER; survey(); Is("  the tower survey starts by itself",m.TowerSearching);
     for(int i=0;i<4000&&m.TowerSearching;i++) Call(m,"Update"); HighLogic.LoadedScene=sc0;
     Is("  tower sites found: "+string.Join("; ",m.towerCandidates.ConvertAll(c=>c.name+" "+c.Floor.ToString("F0")+" m, "+(Towers.FromKsc(c)/1000).ToString("F0")+" km").ToArray()),m.towerCandidates.Count==3);
@@ -95,7 +95,7 @@ static class T {
     Is("  with its spawn point",lsite!=null&&lsite.spawnPoints.Length==1&&lsite.spawnPoints[0].host==lsite&&lsite.spawnPoints[0].spawnTransformURL=="spawn"&&lsite.launchSiteTransformURL==TowerLaunchSite.Facility);
     Call(m,"Update"); Is("  only once",PSystemSetup.Instance.LaunchSites.Count==1);
     { double wl=tw.lon; tw.lon+=0.5; Call(m,"Update"); var ls2=PSystemSetup.Instance.LaunchSites.Find(l=>l.name==TowerLaunchSite.Facility); Is("  a different tower (another save) replaces it",PSystemSetup.Instance.LaunchSites.Count==1&&ls2!=lsite); tw.lon=wl; Call(m,"Update"); }
-    Action status2=()=>typeof(Ui).GetMethod("TowerStatus",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
+    Action status2=()=>typeof(Ui).GetMethod("Contents",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
     { var ws=HighLogic.LoadedScene; HighLogic.LoadedScene=GameScenes.EDITOR; EditorLogic.fetch=new EditorLogic{ship=new ShipConstruct{parts=new List<Part>()}};
       GUILayout.Press="Launch from the tower"; status2(); Call(ui,"Update"); Is("  in the editor: launch from the tower's own launch site, with the move from the pad armed too",EditorLogic.fetch.launchSiteName==TowerLaunchSite.Facility&&m.launchToTower);
       GUILayout.Press="Launch from the Space Center"; status2(); Call(ui,"Update"); Is("  and back to the launch pad",EditorLogic.fetch.launchSiteName=="LaunchPad");
@@ -349,10 +349,10 @@ static class T {
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
-  { Cfg.Test=true; var two=Ship(Mun,0,0,8,null); two.Crew=2; two.Landed=true; FlightGlobals.A=two; GUILayout.Press=null; press("Survey for another station"); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("markers return for a new survey, open station renamed",FinePrint.WaypointManager.On.Count==m.candidates.Count+1&&FinePrint.WaypointManager.On.Exists(x=>x.EndsWith("launch station"))); var spot2=m.candidates[0]; press(spot2.name); press("Build the station here");
+  { Cfg.Test=true; var two=Ship(Mun,0,0,8,null); two.Crew=2; two.Landed=true; FlightGlobals.A=two; GUILayout.Press=null; press("Plan another launch station"); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("markers return for a new survey, open station renamed",FinePrint.WaypointManager.On.Count==m.candidates.Count+1&&FinePrint.WaypointManager.On.Exists(x=>x.EndsWith("launch station"))); var spot2=m.candidates[0]; press(spot2.name); press("Build the station here");
     t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("two station markers, no survey ones",FinePrint.WaypointManager.On.Count==2); Is("two stations",m.sites.Count==2&&!m.candidates.Contains(spot2)); var s2=m.sites[1]; Is("first is untouched",st0.Open&&!s2.Open);
     two.latitude=s2.lat; two.longitude=s2.lon-.1; press("Shortcut: build it all now"); Is("nearest one was built",s2.Open); wait(); Is("each has a drawer",m.gameObject.GetComponents().FindAll(x=>x is Station).Count==2);
-    var close=Survey.Refine(s2); m.candidates.Add(close); close.scanned=true; close.name="Too near"; press("Survey for another station"); press("Too near"); press("Build the station here"); Is("refuses one on top of another",m.sites.Count==2); m.candidates.Remove(close);
+    var close=Survey.Refine(s2); m.candidates.Add(close); close.scanned=true; close.name="Too near"; press("Plan another launch station"); press("Too near"); press("Build the station here"); Is("refuses one on top of another",m.sites.Count==2); m.candidates.Remove(close);
     var Dres=new CelestialBody{bodyName="Dres",Radius=138000,rotationPeriod=34800,sphereOfInfluence=32832840,Mu=2.1484489e10,GeeASL=.115,pqsController=new PQS{F=v=>138000+800+500*Math.Sin(v.y*6)*Math.Cos(v.x*2)},parent=new CelestialBody{bodyName="Sun",Radius=2.6e8,Mu=1.1723328e18,rotationPeriod=432000,sphereOfInfluence=double.PositiveInfinity}};
     Dres.BiomeMap=new CBAttributeMapSO{F=(la,ln)=>"Ridges"}; Dres.Ob=new Orbit(0,0,4.0839e10,0,0,0,0,Dres.parent){W=Math.Sqrt(1.1723328e18/Math.Pow(4.0839e10,3))}; Dres.C=Dres.Ob.getPositionAtUT(0); FlightGlobals.B.Add(Dres);
     Is("Kerbin cannot host a rail, Dres can",!Survey.CanHost(K)&&Survey.CanHost(Dres)&&Survey.CanHost(Mun));
@@ -415,7 +415,7 @@ static class T {
   { var hi=Ship(K,eb.lat,eb.lon,5,null); hi.Landed=false; hi.altitude=2800000; hi.transform.position=K.GetWorldSurfacePosition(eb.lat,eb.lon,2800000); Is("high overhead: in range, without land here, and the real distance",Beacons.InRange(hi)=="In range"&&Beacons.Far(hi,K.GetWorldSurfacePosition(eb.lat,eb.lon,eb.Floor)).StartsWith("2,")); hi.altitude=5000; Is("  low: land here",Beacons.InRange(hi)=="In range: land here"); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,hi)); }
   { var kv=Ship(K,0,-100,5,Phys.ScannerPart,1e9); kv.Landed=false; kv.altitude=150000; var ksc2=kv.parts[0].gameObject.AddComponent<MegaSurveyScanner>(); ksc2.part=kv.parts[0]; ksc2.on=true; ksc2.status="Mapping from orbit: 5% of the equator"; FlightGlobals.A=kv; var keepSites=new List<RailSite>(m.sites); m.sites.Clear(); typeof(Ui).GetField("drewMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(ui,false);
     var cap=new System.IO.StringWriter(); var old=Console.Out; GUILayout.Show=true; Console.SetOut(cap); Call(ui,"DrawTest"); Console.SetOut(old); GUILayout.Show=false; m.sites.AddRange(keepSites);
-    Is("mapping Kerbin with the Mun survey open: Kerbin's map shows, the Mun survey just says where to go",cap.ToString().Contains("Mapping Kerbin from orbit")&&System.Text.RegularExpressions.Regex.Matches(cap.ToString(),"Mapped from orbit").Count==1&&cap.ToString().Contains("Launch sites are found on Mun")); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,kv)); FlightGlobals.A=tr; }
+    Is("mapping Kerbin with no station anywhere: Kerbin's map shows, and no Mun survey comes back by itself",cap.ToString().Contains("Mapping Kerbin from orbit")&&System.Text.RegularExpressions.Regex.Matches(cap.ToString(),"Mapped from orbit").Count==1&&!cap.ToString().Contains("Launch site survey")); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,kv)); FlightGlobals.A=tr; }
   { var mkr=m.gameObject.GetComponent<ElevatorMarkers>(); FlightGlobals.A=tr; MapView.MapIsEnabled=true; bool wf=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true;
     for(int i=0;i<5;i++) Call(mkr,"LateUpdate"); var ef=typeof(ElevatorMarkers).GetField("errors",BindingFlags.NonPublic|BindingFlags.Instance); var bx=(LineRenderer)typeof(ElevatorMarkers).GetField("box",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(mkr);
     Is("map view in an ordinary ship: the slot box draws without errors",(int)ef.GetValue(mkr)==0&&bx!=null); MapView.MapIsEnabled=false; HighLogic.LoadedSceneIsFlight=wf; }
@@ -514,10 +514,30 @@ static class T {
     var er=typeof(Ui).GetField("error",BindingFlags.NonPublic|BindingFlags.Instance); Is("  and drew without errors: '"+er.GetValue(ui)+"'",(string)er.GetValue(ui)==""); }
   { Action status=()=>typeof(Ui).GetMethod("Status",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null);
     Func<string> look=()=>{ var fcap=new System.IO.StringWriter(); var fo=Console.Out; GUILayout.Show=true; Console.SetOut(fcap); status(); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(fo); GUILayout.Show=false; return fcap.ToString(); };
-    string before=look(); GUILayout.Press="head:Programme"; look(); string after=look();
-    Is("box headings fold: the Programme box folds away",Ui.Collapsed.Contains("Programme")&&!before.Contains("(hidden:")&&after.Contains("(hidden:")&&GUILayout.Clipped==0&&GUI.enabled);
-    var fsn=new ConfigNode(); m.OnSave(fsn); Ui.Collapsed.Clear(); var fm=new MegaScenario(); fm.OnLoad(fsn); Is("  and stays folded in the save",Ui.Collapsed.Contains("Programme")); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
-    GUILayout.Press="head:Programme"; look(); Is("  and opens again",!Ui.Collapsed.Contains("Programme")); }
+    HighLogic.LoadedScene=GameScenes.SPACECENTER; HighLogic.LoadedSceneIsFlight=false;      // a flight scene opens the ship's world by itself after a load
+    string before=look(); GUILayout.Press="head:Kerbin"; look(); Call(ui,"Update"); string after=look();
+    Is("worlds fold: Kerbin folds to its name",m.foldedWorlds.Contains("Kerbin")&&before.Contains("Western annex")&&after.Contains("2 structures")&&!after.Contains("Western annex")&&!after.Contains("East Crater")&&GUILayout.Clipped==0&&GUI.enabled);
+    var fsn=new ConfigNode(); m.OnSave(fsn); var fm=new MegaScenario(); fm.OnLoad(fsn); Is("  and stays folded in the save",fm.foldedWorlds.Contains("Kerbin")); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    GUILayout.Press="head:Kerbin"; look(); Call(ui,"Update"); Is("  and opens again",!m.foldedWorlds.Contains("Kerbin")&&look().Contains("Western annex"));
+    var lost=new TowerSite{name="Lost tower",body="Planet X"}; m.towers.Add(lost); string miss=look();
+    Is("a tower on a world this game lacks: its own box under Missing worlds, with Hide",miss.Contains("Missing worlds")&&miss.Contains("Lost tower")&&miss.Contains("[Hide]"));
+    GUILayout.Press="Hide"; look(); Call(ui,"Update"); string hid=look();
+    Is("  hidden: gone from the window, one line says so",m.hidden.Contains("tower:Lost tower")&&!hid.Contains("Missing worlds")&&hid.Contains("1 broken thing hidden"));
+    var hsn=new ConfigNode(); m.OnSave(hsn); var hm=new MegaScenario(); hm.OnLoad(hsn); Is("  hiding is kept in the save, and so is the tower",hm.hidden.Contains("tower:Lost tower")&&hm.towers.Exists(x=>x.name=="Lost tower")); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    GUILayout.Press="Show"; look(); Call(ui,"Update"); Is("  Show brings it back",m.hidden.Count==0&&look().Contains("Missing worlds")); m.towers.Remove(lost);
+    m.towers.Add(new TowerSite{name="Twin",body="Kerbin"}); Is("a second tower of the same name gets a number",Towers.Unique("Twin")=="Twin 2"); m.towers.RemoveAll(x=>x.name=="Twin"); }
+  { // a reload drops what the window and the markers held from the save before
+    var wf=typeof(Ui).GetField("watching",BindingFlags.NonPublic|BindingFlags.Static); Ui.Watch(new RailSite{name="Old pick",body="Mun"}); ElevatorMarkers.Target=new ElevatorBase{name="Old base",body="Kerbin"};
+    var rsn=new ConfigNode(); m.OnSave(rsn); var rm=new MegaScenario(); rm.OnLoad(rsn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    Is("loading a save forgets the counterweight's target and the watched survey site",ElevatorMarkers.Target==null&&wf.GetValue(null)==null); }
+  { // sandbox, new save: only Kerbin, with start buttons and no Mun survey
+    var mode=HighLogic.CurrentGame.Mode; HighLogic.CurrentGame.Mode=Game.Modes.SANDBOX; var sc=HighLogic.LoadedScene; var fl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedScene=GameScenes.SPACECENTER; HighLogic.LoadedSceneIsFlight=false;
+    var nsn=new ConfigNode(); var sm=new MegaScenario(); sm.OnLoad(nsn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{sm});
+    var nsw=new System.IO.StringWriter(); var so=Console.Out; GUILayout.Show=true; Console.SetOut(nsw); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(so); GUILayout.Show=false; string w=nsw.ToString();
+    Is("sandbox new save: Kerbin with Plan a space tower, elevator and ring; no Mun, no survey",w.Contains("Kerbin")&&w.Contains("[Plan a space tower]")&&w.Contains("[Plan a space elevator]")&&w.Contains("[Plan an orbital ring]")&&!w.Contains("Mun")&&!w.Contains("survey"));
+    sm.visited.Add("Mun"); nsw=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(nsw); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(so); GUILayout.Show=false; w=nsw.ToString();
+    Is("  once a ship has been to the Mun: the Mun, with its own tower, launch station and ring buttons",w.Contains("Mun")&&w.Contains("[Plan a launch station]")&&System.Text.RegularExpressions.Regex.Matches(w,"Plan a space tower").Count==2&&System.Text.RegularExpressions.Regex.Matches(w,"Plan an orbital ring").Count==2);
+    HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

@@ -142,17 +142,21 @@ namespace Megastructures
         /// Places for a tower near the Space Center: flat and dry, as high as possible, not too far to fly the parts.
         /// Three picks: the highest, the nearest, and the best trade between the two. Yields progress from 0 to 1.
         /// </summary>
-        public static IEnumerable Find(CelestialBody b, List<TowerSite> found)
+        public static IEnumerable Find(CelestialBody b, List<TowerSite> found) { return Find(b, found, Elevators.KscLat, Elevators.KscLon); }
+
+        /// <summary>As above, around any point: the Space Center at home, the ship or the zero mark elsewhere.</summary>
+        public static IEnumerable Find(CelestialBody b, List<TowerSite> found, double lat0, double lon0)
         {
             List<double[]> spots = new List<double[]>();      // lat, lon, ground, distance, bearing
-            double near = Cfg.TowerMinKm * 1000, far = Cfg.TowerMaxKm * 1000;
-            for (double d = near; d <= far; d += 3000)
+            double far = Math.Min(Cfg.TowerMaxKm * 1000, Math.PI * b.Radius * 0.8), near = Math.Min(Cfg.TowerMinKm * 1000, far / 4);
+            double step = Math.Max(500, Math.Min(3000, far / 40));
+            for (double d = near; d <= far; d += step)
             {
-                int n = Math.Max(12, (int)(2 * Math.PI * d / 3000));
+                int n = Math.Max(12, (int)(2 * Math.PI * d / step));
                 for (int i = 0; i < n; i++)
                 {
                     double bearing = 360.0 * i / n, la, lo;
-                    ShotMath.Walk(Elevators.KscLat, Elevators.KscLon, bearing, d / b.Radius, out la, out lo);
+                    ShotMath.Walk(lat0, lon0, bearing, d / b.Radius, out la, out lo);
                     double g = Phys.RawTerrain(b, la, lo);
                     if (b.ocean && g < 20) continue;
                     spots.Add(new[] { la, lo, g, d, bearing });
@@ -178,6 +182,8 @@ namespace Megastructures
             {
                 List<double[]> l = flat.FindAll(s => !picked.Exists(p => Phys.GroundDistance(b, p[0], p[1], s[0], s[1]) < 20000));
                 if (l.Count == 0) return;
+                l = l.FindAll(s => !MegaScenario.Instance.towers.Exists(t => t.body == b.bodyName && Phys.GroundDistance(b, t.lat, t.lon, s[0], s[1]) < 5000));
+                if (l.Count == 0) return;
                 l.Sort(c); picked.Add(l[0]);
             };
             take((x, y) => value(y).CompareTo(value(x)));       // best trade
@@ -201,7 +207,24 @@ namespace Megastructures
         /// <summary>Distance from the Space Center, for the window.</summary>
         public static double FromKsc(TowerSite s) { return Phys.GroundDistance(s.Body, s.lat, s.lon, Elevators.KscLat, Elevators.KscLon); }
 
-        /// <summary>The tower on this world, if any. One per world.</summary>
-        public static TowerSite On(CelestialBody b) { return MegaScenario.Instance == null || b == null ? null : MegaScenario.Instance.towers.Find(t => t.body == b.bodyName); }
+        /// <summary>The towers on this world, any number.</summary>
+        public static List<TowerSite> On(CelestialBody b) { return MegaScenario.Instance == null || b == null ? new List<TowerSite>() : MegaScenario.Instance.towers.FindAll(t => t.body == b.bodyName); }
+
+        /// <summary>The tower on this world nearest a point, if any.</summary>
+        public static TowerSite Nearest(CelestialBody b, double lat, double lon)
+        {
+            TowerSite best = null; double d = double.MaxValue;
+            foreach (TowerSite t in On(b)) { double e = Phys.GroundDistance(b, lat, lon, t.lat, t.lon); if (e < d) { d = e; best = t; } }
+            return best;
+        }
+
+        /// <summary>A name no tower or tower site has yet.</summary>
+        public static string Unique(string name)
+        {
+            MegaScenario m = MegaScenario.Instance; if (m == null) return name;
+            string n = name; int i = 2;
+            while (m.towers.Exists(t => t.name == n)) n = name + " " + i++;
+            return n;
+        }
     }
 }

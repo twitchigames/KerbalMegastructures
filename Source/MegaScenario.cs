@@ -24,6 +24,9 @@ namespace Megastructures
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
+        /// <summary>Worlds a ship has been in the sphere of influence of; folded world sections; broken things hidden from the window.</summary>
+        public readonly HashSet<string> visited = new HashSet<string>(), foldedWorlds = new HashSet<string>(), hidden = new HashSet<string>();
+        float visitCheck;
         public bool launchToTower;          // ships launched from the VAB go to the tower lift
         public string crookLaunched = "";   // the ship last thrown off a crook, until it reaches orbit
         public string towerLaunched = ""; string liftedAtLaunch = "", settleFor = ""; bool editorChecked; float siteCheck, settleAt;    // the ship last let go from a tower pad, until it reaches orbit
@@ -117,7 +120,7 @@ namespace Megastructures
         public override void OnSave(ConfigNode node)
         {
             Safe("progress", () => { node.AddValue("version", 5); node.AddValue("stage", stage); foreach (int i in sideDone) node.AddValue("sideDone", i); });
-            Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); });
+            Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
@@ -155,6 +158,12 @@ namespace Megastructures
             if (saved < 5 && stage > 0) stage += Stage.Survey;
             towers.Clear(); towerCandidates.Clear(); towerSearch = null;
             Ui.Collapsed.Clear(); foreach (string k in node.GetValues("collapsed")) Ui.Collapsed.Add(k);
+            visited.Clear(); foldedWorlds.Clear(); hidden.Clear();
+            foreach (string k in node.GetValues("visited")) visited.Add(k);
+            foreach (string k in node.GetValues("foldedWorld")) foldedWorlds.Add(k);
+            foreach (string k in node.GetValues("hidden")) hidden.Add(k);
+            // Nothing from the save that was loaded before may linger: the window's picks and the markers' target.
+            Ui.Forget(); ElevatorMarkers.Target = null;
             foreach (ConfigNode n in node.GetNodes("TOWER")) { TowerSite t = TowerSite.Load(n); if (t != null) towers.Add(t); }
             foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
             towerLaunched = node.GetValue("towerLaunched") ?? ""; crookLaunched = node.GetValue("crookLaunched") ?? "";
@@ -272,6 +281,7 @@ namespace Megastructures
 
         void Update()
         {
+            if (HighLogic.LoadedSceneIsFlight && Time.realtimeSinceStartup > visitCheck) { visitCheck = Time.realtimeSinceStartup + 1; Visit(FlightGlobals.ActiveVessel); }
             Yard();
             Cables();
             if (savedRide != null && HighLogic.LoadedSceneIsFlight && ElevatorRide.Current == null) ResumeRide();
@@ -334,14 +344,14 @@ namespace Megastructures
                 {
                     while (w.ElapsedMilliseconds < 6)
                     {
-                        if (!towerSearch.MoveNext()) { towerSearch = null; Ui.Say(towerCandidates.Count > 0 ? "Found " + towerCandidates.Count + " places for a tower." : "No flat high ground found near the Space Center."); break; }
+                        if (!towerSearch.MoveNext()) { towerSearch = null; Ui.Say(towerCandidates.Count > 0 ? "Found " + towerCandidates.Count + " places for a tower." : "No flat high ground found for a tower."); break; }
                         if (towerSearch.Current is double) TowerSearchProgress = (double)towerSearch.Current;
                     }
                 }
                 catch (Exception e) { Debug.LogException(e); towerSearch = null; }
             }
             // A finished tower is one of the game's launch sites; a ship launched there goes straight onto the lift.
-            TowerSite openTower = towers.Find(x => x.Open);
+            TowerSite openTower = towers.Find(x => x.Open && x.Body != null && x.Body.isHomeWorld);
             if (openTower != null) TowerLaunchSite.Register(openTower);
             if (openTower != null && TowerLaunchSite.Enabled && HighLogic.LoadedScene == GameScenes.EDITOR && !editorChecked) { editorChecked = true; TowerLaunchSite.Refresh(); }
             else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
@@ -389,13 +399,25 @@ namespace Megastructures
         }
 
         /// <summary>Starts looking for tower sites on the home world, replacing any found before.</summary>
-        public void FindTowerSites()
+        public void FindTowerSites() { CelestialBody home = null; foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) home = c; FindTowerSites(home); }
+
+        /// <summary>Looks for tower sites on a world: around the Space Center at home, around the ship if it is there, else around the equator's zero mark.</summary>
+        public void FindTowerSites(CelestialBody b)
         {
-            CelestialBody home = null;
-            foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) home = c;
-            if (home == null) return;
+            if (b == null) return;
+            double lat = 0, lon = 0;
+            Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
+            if (b.isHomeWorld) { lat = Elevators.KscLat; lon = Elevators.KscLon; }
+            else if (v != null && v.mainBody == b) { lat = v.latitude; lon = v.longitude; }
             towerCandidates.Clear(); TowerSearchProgress = 0;
-            towerSearch = Towers.Find(home, towerCandidates).GetEnumerator();
+            towerSearch = Towers.Find(b, towerCandidates, lat, lon).GetEnumerator();
+        }
+
+        /// <summary>Marks the ship's world, and every world it is a moon of, as visited.</summary>
+        public void Visit(Vessel v)
+        {
+            if (v == null) return;
+            for (CelestialBody b = v.mainBody; b != null && !Phys.IsStar(b); b = b.referenceBody) visited.Add(b.bodyName);
         }
 
         /// <summary>Puts the saved lift ride back once its ship is loaded.</summary>
@@ -538,7 +560,7 @@ namespace Megastructures
         }
 
         /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
-        public bool SurveyOpen { get { return (!Career || stage >= Stage.Survey) && (sites.Count == 0 || desk != null && desk.ShowSurvey || Career && stage == Stage.Survey && Working(Stage.Survey)); } }
+        public bool SurveyOpen { get { return (!Career || stage >= Stage.Survey) && (desk != null && desk.ShowSurvey || Career && stage == Stage.Survey && Working(Stage.Survey)); } }
 
         /// <summary>Is this step's contract offered or accepted, and not yet done?</summary>
         public bool OnOffer(int step)

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 - 2026-12-29 (test build)
+The window, rebuilt to the agreed layout: one section per world.
+- **A section for each world.** Kerbin first, then the other planets outward from the Sun, each moon inside its planet. Click a world's name to fold it to one line, with a count of its structures. Folds are kept in the save; loading a flight scene opens the world the ship is at.
+- **Only worlds you have been to.** Kerbin always; another world once a ship has been in its sphere of influence, something is planned or built there, or (career) a contract points there. Visits are kept in the save, so a revert or quickload undoes them. A new sandbox save no longer offers a Mun survey.
+- **Inside a world:** a Next line (what to do, or what Mission Control is offering here), a box for each structure or plan, Start something here, then a Built line.
+- **Start something here** (sandbox and science): a space tower on any world with ground, a space elevator on Kerbin, launch stations on airless worlds, an orbital ring on Kerbin and airless worlds. Each opens its survey or plan box; press again to hide it.
+- **Any number of space towers, on any world with ground.** Towers need 5 km between them. Away from Kerbin the site search looks around the ship, or the equator's zero mark. Only the first open tower on Kerbin is a launch site.
+- **Career: no contract boxes.** Mission Control lists the contracts; the world they belong to says what to do. After the tower contracts, Kerbin offers Plan another space tower; after the Mun station, the Mun offers Plan another launch station. Each is bought when you press Build here: new settings `towerPrice` and `stationPrice`.
+- **The VAB's Launch from switch is in the tower's box.** Before the tower opens it shows greyed, so you can see what is coming.
+- **Broken data:** a structure whose world this game lacks shows greyed under Missing worlds, with Hide (every mode) and Shortcut: remove (sandbox and science). Hidden things leave one line with a Show button. Kept in the save.
+- **Rides take the window:** on the lift, the crook, a mass driver's sled or the climber, only the ride's box shows.
+- **Fixed: picks from one save lingering in the next.** Loading a save clears the counterweight's target base and the survey site being watched.
+
+
 ## 0.4.16 - 2026-12-28
 - **Career: the window says what the next contract is waiting for.** On a new career save it used to show "Contract 1 of 12" before any contract existed. Now, until there is one, it says what to do: reach orbit for the first, or go to the Mun and back for the survey. A contract on offer but not yet accepted shows its title and "Waiting in Mission Control: accept it to begin."
 

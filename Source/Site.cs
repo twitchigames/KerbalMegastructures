@@ -12,6 +12,7 @@ namespace Megastructures
         public static double CoreTonnes = 6, PowerTonnes = 5, RailTonnes = 9, MaxTonnes = 15, MaxSpeed = 1500, RechargeSeconds = 300, MinBend = 8000, ScanSwath = 8000, ScanCeiling = 15000, ScanPower = 4;
         public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, AirSpeed = 250, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
         public static double TowerTop = 20000, TowerTonnesPerKm = 2.5, TowerFootTonnes = 8, TowerPowerTonnes = 4, TowerMinKm = 12, TowerMaxKm = 150, LiftSpeed = 250, CrookTonnes = 20, CrookMaxSpeed = 1200;
+        public static double TowerPrice = 150000, StationPrice = 100000;
         public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static int Crew = 2;
         public static bool Test;
@@ -34,6 +35,7 @@ namespace Megastructures
                 Take(n, "mapStripPerAltitude", ref MapWidth); Take(n, "mapCoverageNeeded", ref MapNeed); Take(n, "lineCoverageNeeded", ref LineNeed);
                 Take(n, "towerTopAltitude", ref TowerTop); Take(n, "towerTonnesPerKm", ref TowerTonnesPerKm); Take(n, "towerFootTonnes", ref TowerFootTonnes);
                 Take(n, "towerPowerTonnes", ref TowerPowerTonnes); Take(n, "towerSiteMinKm", ref TowerMinKm); Take(n, "towerSiteMaxKm", ref TowerMaxKm); Take(n, "towerLiftSpeed", ref LiftSpeed);
+                Take(n, "towerPrice", ref TowerPrice); Take(n, "stationPrice", ref StationPrice);
                 Take(n, "crookTonnes", ref CrookTonnes); Take(n, "crookMaxSpeed", ref CrookMaxSpeed);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;
                 double t = 0; Take(n, "testMode", ref t); Test = t > 0;

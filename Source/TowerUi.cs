@@ -7,87 +7,89 @@ namespace Megastructures
     /// <summary>The space tower panels of the main window: choosing a site, building it, and the lift.</summary>
     public partial class Ui
     {
-        TowerSite lookingTower, removingTower; bool towerSurvey, towerSearchStarted;
+        TowerSite lookingTower, removingTower; CelestialBody towerSearched;
 
-        // ---- status and choosing a site ----
-        void TowerStatus()
-        {
-            foreach (TowerSite t in M.towers)
-            {
-                if (t.Body == null) continue;
-                Row(t.name, t.Open ? "open, " + Phys.Km(t.Height) + " tall" + (t.CrookDone ? ", with the crook" : "") : "building, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height), t.Open ? Leaf : Text);
-            }
-            TowerSite open = M.towers.Find(x => x.Open);
-            if (open != null && InEditor)
-            {
-                bool real = TowerLaunchSite.Registered;
-                bool from = M.launchToTower;
-                Row("Launch from", from ? TowerLaunchSite.DisplayName(open) : "the Space Center", from ? Leaf : Text);
-                if (from) Note("Press Launch as usual. The ship ends up on the lift deck at the foot of the tower, ready to ride up: launched there directly where the game takes the tower as a launch site, otherwise rolled out on the pad and carried over.");
-                if (GUILayout.Button(from ? "Launch from the Space Center instead" : "Launch from the tower"))
-                    Do("Launch site", () =>
-                    {
-                        // Both ways at once: the tower's own launch site where the game has taken it, and the move from
-                        // the pad wherever the game puts the ship instead. Whichever happens, the ship ends up on the lift.
-                        M.launchToTower = !from; TowerLaunchSite.Select(!from && real);
-                    });
-            }
-            if (M.towers.Count == 0 && !MegaScenario.Career && GUILayout.Button(towerSurvey ? "Hide the space tower survey" : "Plan a space tower")) towerSurvey = !towerSurvey;
-            if (TowerSurveyOpen) TowerSurveyPanel();
-        }
-
-        bool TowerSurveyOpen
-        {
-            get
-            {
-                if (MegaScenario.Career) return M.towers.Count == 0 && M.stage == Stage.TowerSite && M.Working(Stage.TowerSite);
-                return towerSurvey && M.towers.Count == 0;
-            }
-        }
-
+        // ---- choosing a site ----
         static CelestialBody Home { get { foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) return c; return null; } }
 
-        void TowerSurveyPanel()
+        void TowerSurveyPanel(CelestialBody b)
         {
-            CelestialBody b = Home;
             if (b == null) return;
             Head("Space tower sites", Sky);
             Note("A lattice tower with a lift up the middle and a launch pad on top, " + Phys.Km(Cfg.TowerTop) + " above sea level. The higher the ground, the less tower to build: " + Cfg.TowerTonnesPerKm + " t of station parts for every kilometre, plus " + (Cfg.TowerFootTonnes + Cfg.TowerPowerTonnes) + " t for the foot and power plant.");
-            List<TowerSite> list = M.towerCandidates;
-            if (list.Count == 0 && !M.TowerSearching && !towerSearchStarted) { towerSearchStarted = true; M.FindTowerSites(); }
-            if (M.TowerSearching) { Line("Looking for flat high ground near the Space Center... " + (M.TowerSearchProgress * 100).ToString("F0") + "%"); return; }
+            List<TowerSite> list = M.towerCandidates.FindAll(c => c.body == b.bodyName);
+            if (list.Count == 0 && !M.TowerSearching && towerSearched != b) { towerSearched = b; M.FindTowerSites(b); }
+            if (M.TowerSearching) { Line("Looking for flat high ground" + (b.isHomeWorld ? " near the Space Center" : "") + "... " + (M.TowerSearchProgress * 100).ToString("F0") + "%"); return; }
+            NextLine(list.Count == 0 ? "look for sites, or land a ship where you want the tower." : "pick a site. Higher ground needs less tower. The sites are marked on the map.");
             Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             foreach (TowerSite c in list)
             {
                 double fromKsc = Towers.FromKsc(c);
-                string d = v != null && v.mainBody == b ? ", " + Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon)) + " away" : ", " + Phys.Km(fromKsc) + " from the Space Center";
+                string d = v != null && v.mainBody == b ? ", " + Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, c.lat, c.lon)) + " away" : b.isHomeWorld ? ", " + Phys.Km(fromKsc) + " from the Space Center" : "";
                 if (lookingTower != c) { if (GUILayout.Button(c.name + d)) lookingTower = c; continue; }
                 BeginCard();
                 if (GUILayout.Button(c.name + d)) lookingTower = null;
                 Row("Ground", c.Floor.ToString("N0") + " m up");
                 Row("Tower to build", Phys.Km(c.Height));
                 Row("Station parts", (Cfg.TowerFootTonnes + Cfg.TowerPowerTonnes + c.BodyTonnes).ToString("N0") + " t");
-                Row("From the Space Center", Phys.Km(fromKsc) + " " + Towers.Compass(Phys.Bearing(b, Elevators.KscLat, Elevators.KscLon, c.lat, c.lon)).ToLowerInvariant());
+                if (b.isHomeWorld) Row("From the Space Center", Phys.Km(fromKsc) + " " + Towers.Compass(Phys.Bearing(b, Elevators.KscLat, Elevators.KscLon, c.lat, c.lon)).ToLowerInvariant());
                 GUILayout.Space(3);
-                if (GoButton("Build the tower here")) Do("Choosing", () => ChooseTower(c));
+                bool pay = TowerPays(b), was = GUI.enabled; GUI.enabled = was && (!pay || Afford(Cfg.TowerPrice));
+                if (GoButton("Build the tower here" + (pay ? Price(Cfg.TowerPrice) : ""))) Do("Choosing", () => ChooseTower(c));
+                GUI.enabled = was;
                 EndCard();
             }
-            if (GUILayout.Button(list.Count == 0 ? "Look for tower sites" : "Look again")) Do("Search", () => M.FindTowerSites());
+            if (GUILayout.Button(list.Count == 0 ? "Look for tower sites" : "Look again")) Do("Search", () => M.FindTowerSites(b));
             if (v != null && v.mainBody == b && v.LandedOrSplashed)
             {
-                double fromKsc = Phys.GroundDistance(b, v.latitude, v.longitude, Elevators.KscLat, Elevators.KscLon);
+                double fromKsc = b.isHomeWorld ? Phys.GroundDistance(b, v.latitude, v.longitude, Elevators.KscLat, Elevators.KscLon) : double.MaxValue;
                 if (fromKsc < 5000) Note("A tower can't go where this ship is: too close to the Space Center.");
                 else if (GUILayout.Button("Put the tower where this ship is"))
-                    Do("Choosing", () => ChooseTower(new TowerSite { name = Towers.Compass(Phys.Bearing(b, Elevators.KscLat, Elevators.KscLon, v.latitude, v.longitude)) + " tower", body = b.bodyName, lat = v.latitude, lon = v.longitude }));
+                    Do("Choosing", () => ChooseTower(new TowerSite { name = (b.isHomeWorld ? Towers.Compass(Phys.Bearing(b, Elevators.KscLat, Elevators.KscLon, v.latitude, v.longitude)) + " tower" : b.bodyName + " tower"), body = b.bodyName, lat = v.latitude, lon = v.longitude }));
             }
         }
 
+        /// <summary>In career, a tower after the first on a world is bought; the first comes from a contract.</summary>
+        static bool TowerPays(CelestialBody b) { return MegaScenario.Career && Towers.On(b).Count > 0; }
+
         void ChooseTower(TowerSite c)
         {
-            if (Towers.On(c.Body) != null) { Say("There is already a tower on " + c.body + "."); return; }
-            M.towers.Add(c); M.towerCandidates.Clear(); MegaScenario.Count("towerSitesChosen");
-            towerSurvey = false; lookingTower = null;
+            CelestialBody b = c.Body;
+            TowerSite near = M.towers.Find(t => t.body == c.body && Phys.GroundDistance(b, t.lat, t.lon, c.lat, c.lon) < 5000);
+            if (near != null) { Say("Too close to " + near.name + ". Towers need 5 km between them."); return; }
+            if (TowerPays(b) && !Workers.Pay(Cfg.TowerPrice)) { Say("Not enough funds: a space tower costs " + Cfg.TowerPrice.ToString("N0") + "."); return; }
+            c.name = Towers.Unique(c.name);
+            M.towers.Add(c); M.towerCandidates.RemoveAll(x => x.body == c.body); MegaScenario.Count("towerSitesChosen");
+            towerWorld = null; lookingTower = null; towerSearched = null;
             Say(c.name + " it is! Bring station parts in canisters and land inside the circle.");
+        }
+
+        /// <summary>
+        /// In the VAB and SPH, inside the tower's box: where the next launch goes from. Only the first open tower on
+        /// Kerbin is a launch site; an unfinished tower shows the switch greyed, so you can see what is coming.
+        /// </summary>
+        void LaunchFrom(TowerSite t)
+        {
+            TowerSite pad = M.towers.Find(x => x.Open && x.Body != null && x.Body.isHomeWorld);
+            if (pad != null && pad != t) { Note("Launches go from " + pad.name + "."); return; }
+            if (pad == null)
+            {
+                bool was = GUI.enabled; GUI.enabled = false;
+                GUILayout.Button("Launch from the tower");
+                GUI.enabled = was;
+                Note("Once the tower is open, ships can launch straight onto its lift.");
+                return;
+            }
+            bool real = TowerLaunchSite.Registered, from = M.launchToTower;
+            Row("Launch from", from ? TowerLaunchSite.DisplayName(t) : "the Space Center", from ? Leaf : Text);
+            if (from) Note("Press Launch as usual. The ship ends up on the lift deck at the foot of the tower, ready to ride up: launched there directly where the game takes the tower as a launch site, otherwise rolled out on the pad and carried over.");
+            if (GUILayout.Button(from ? "Launch from the Space Center instead" : "Launch from the tower"))
+                Do("Launch site", () =>
+                {
+                    // Both ways at once: the tower's own launch site where the game has taken it, and the move from
+                    // the pad wherever the game puts the ship instead. Whichever happens, the ship ends up on the lift.
+                    M.launchToTower = !from; TowerLaunchSite.Select(!from && real);
+                });
         }
 
         // ---- in flight ----
@@ -99,23 +101,21 @@ namespace Megastructures
             if (crook != null) { CrookPanel(v, crook, sled); return true; }
             TowerLift lift = v.GetComponent<TowerLift>();
             if (lift != null) { LiftPanel(v, lift); return true; }
-            TowerSite t = Towers.On(b);
-            if (t == null) return false;
-            double far = Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon);
-            if (!t.Open || v.LandedOrSplashed && far < 50000) TowerPanel(v, b, t, far);
             return false;
         }
 
         void TowerPanel(Vessel v, CelestialBody b, TowerSite t, double far)
         {
             Head(t.name, Sky);
-            bool here = far < Range && v.LandedOrSplashed;
-            if (far < Range) Row("Distance", "In range", Leaf);
+            bool here = v != null && far < Range && v.LandedOrSplashed;
+            if (InEditor && b.isHomeWorld) LaunchFrom(t);
+            if (v == null || far == double.MaxValue) { }
+            else if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far)) + ", bearing " + Phys.Bearing(b, v.latitude, v.longitude, t.lat, t.lon).ToString("000") + "°"); if (v.LandedOrSplashed) Note("Land inside the circle to use it."); }
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();
-                if (far > Range && GUILayout.Button("Shortcut: go there")) Do("Move", () => { double la, lo; TowerDrawer.Parking(t, out la, out lo); Phys.LowerTo(v, la, lo, false); });
+                if (v != null && far > Range && far != double.MaxValue && GUILayout.Button("Shortcut: go there")) Do("Move", () => { double la, lo; TowerDrawer.Parking(t, out la, out lo); Phys.LowerTo(v, la, lo, false); });
                 if (GUILayout.Button(removingTower == t ? "Really remove it?" : "Shortcut: remove tower"))
                 {
                     if (removingTower != t) removingTower = t;
@@ -128,7 +128,7 @@ namespace Megastructures
                 Bar("Foot and lift house", t.foot, Cfg.TowerFootTonnes, "t");
                 Bar("Power plant", t.power, Cfg.TowerPowerTonnes, "t");
                 Bar("Tower, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height), t.segments, t.BodyTonnes, "t");
-                Note("Next: bring station parts in canisters and land inside the circle. " + t.StillNeeds());
+                NextLine("bring station parts in canisters (Utility tab in the VAB) and land inside the circle. " + t.StillNeeds());
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: deliver all the tower parts now"))
                     Do("Building", () => { t.Deliver(t.TowerTonnesLeft); Say("The tower stands " + Phys.Km(t.Height) + " tall. The lift is running."); });
                 if (!here) return;

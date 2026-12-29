@@ -7,7 +7,7 @@ namespace Megastructures
     /// <summary>The elevator panels of the main window: choosing a base, building it, placing the counterweight and riding.</summary>
     public partial class Ui
     {
-        ElevatorBase lookingBase, removingBase; bool baseSurvey; double stopAt = -1;
+        ElevatorBase lookingBase, removingBase; double stopAt = -1;
 
         /// <summary>The elevator panels shown in flight. True if a ride owns the window.</summary>
         bool ElevatorFlight(Vessel v, CelestialBody b)
@@ -25,33 +25,13 @@ namespace Megastructures
         }
 
         // ---- choosing a base ----
-        bool BaseSurveyOpen(CelestialBody b)
-        {
-            if (MegaScenario.Career && (M.stage < Stage.ElevStudy || M.stage == Stage.ElevStudy && !M.Working(Stage.ElevStudy))) return false;
-            return baseSurvey || !M.bases.Exists(x => x.Body == b) && (MegaScenario.Career ? M.stage <= Stage.ElevStudy : true) && b == HomeOrHere(b);
-        }
+        bool BaseSurveyOpen(CelestialBody b) { return BaseSurveyOn(b); }
 
         static CelestialBody HomeOrHere(CelestialBody b)
         {
             if (b != null && Elevators.Problem(b) == null) return b;
             foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) return c;
             return b;
-        }
-
-        void ElevatorStatus()
-        {
-            foreach (ElevatorBase e in M.bases)
-            {
-                if (e.Body == null) continue;
-                string state = e.Open ? "open" : e.Deploying ? "lowering cable " + (e.Lowered(Planetarium.GetUniversalTime()) * 100).ToString("F0") + "%" : !e.PartsDone ? "under construction" : !e.deployed ? "waiting for the cable" : "waiting for a crew";
-                Row(e.name + " elevator", state, e.Open ? Leaf : Text);
-            }
-            Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
-            CelestialBody b = HomeOrHere(v == null ? null : v.mainBody);
-            if (b == null) return;
-            if (M.bases.Count > 0 && (!MegaScenario.Career || M.stage > Stage.ElevStudy))
-                if (GUILayout.Button(baseSurvey ? "Hide the elevator base survey" : "Look for another elevator base")) baseSurvey = !baseSurvey;
-            if (BaseSurveyOpen(b)) BaseSurveyPanel(v, b);
         }
 
         void BaseSurveyPanel(Vessel v, CelestialBody b)
@@ -102,7 +82,7 @@ namespace Megastructures
             ElevatorBase near = Elevators.Neighbour(c);
             if (near != null) { Say("Too close to " + near.name + ". Elevators need 5° of longitude between them."); return; }
             M.bases.Add(c); M.baseCandidates.RemoveAll(x => x.body == c.body); MegaScenario.Count("elevSitesChosen");
-            baseSurvey = false; lookingBase = null; ElevatorMarkers.Target = c;
+            baseWorld = null; lookingBase = null; ElevatorMarkers.Target = c;
             Say(c.name + " it is! The base site is marked. Bring station parts in canisters.");
         }
 
@@ -110,13 +90,14 @@ namespace Megastructures
         void BasePanel(Vessel v, CelestialBody b, ElevatorBase e, double far)
         {
             Head(e.name + " elevator base", Sky);
-            bool here = far < Range && v.LandedOrSplashed;
-            if (far < Range) Row("Distance", "In range", Leaf);
+            bool here = v != null && far < Range && v.LandedOrSplashed;
+            if (v == null) { }
+            else if (far < Range) Row("Distance", "In range", Leaf);
             else { Row("Distance", (far < 10000 ? (far / 1000).ToString("F1") + " km" : Phys.Km(far))); if (v.LandedOrSplashed) Note("Land inside the circle to use it."); }
             if (MegaScenario.Shortcuts)
             {
                 GUILayout.BeginHorizontal();
-                if (far > Range && GUILayout.Button("Shortcut: go there")) Do("Move", () => { double la, lo; ElevatorStation.Parking(e, out la, out lo); Phys.LowerTo(v, la, lo, false); });
+                if (v != null && far > Range && GUILayout.Button("Shortcut: go there")) Do("Move", () => { double la, lo; ElevatorStation.Parking(e, out la, out lo); Phys.LowerTo(v, la, lo, false); });
                 if (GUILayout.Button(removingBase == e ? "Really remove it?" : "Shortcut: remove base"))
                 {
                     if (removingBase != e) removingBase = e;
@@ -135,7 +116,7 @@ namespace Megastructures
                 Row("Counterweight in the slot", cableDone ? "Done" : slotted ? "Yes" : "Not yet", cableDone || slotted ? Leaf : Text);
                 Row("Cable", e.deployed ? "Anchored" : e.Deploying ? "Coming down, " + (e.Lowered(Planetarium.GetUniversalTime()) * 100).ToString("F0") + "%" : "Not yet", e.deployed ? Leaf : Text);
                 Row("Climber operators", e.crewed ? "Moved in" : Cfg.Crew + " needed", e.crewed ? Leaf : Text);
-                Note("Next: " + NextStep(e, wound, slotted));
+                NextLine(NextStep(e, wound, slotted));
                 Divider();
                 // Builds the base only. The cable still has to come down from a counterweight in the slot, and the crew still have to move in.
                 if (MegaScenario.Shortcuts && !e.PartsDone && GUILayout.Button("Shortcut: deliver all the base parts now"))

@@ -78,23 +78,6 @@ namespace Megastructures
             if (!InEditor) load = null;
             if (job < 0) job = MegaScenario.Career ? JobFor(M.stage) : 1;
 
-            if (MegaScenario.Career && M.stage < Stage.Chain)
-            {
-                Stage s = Stage.All[M.stage];
-                Head("Contract " + (M.stage + 1) + ": " + s.title);
-                if (!M.Working(M.stage)) Note("Not accepted yet. Look in Mission Control.");
-                foreach (string g in s.goals) Line("•  " + Goals.Title(g));
-            }
-            if (MegaScenario.Career)
-                for (int i = Stage.Chain; i < Stage.All.Length; i++)
-                {
-                    if (!M.OnOffer(i)) continue;
-                    Stage s = Stage.All[i];
-                    Head("Side contract: " + s.title);
-                    if (!M.Working(i)) Note("Not accepted yet. Look in Mission Control.");
-                    foreach (string g in s.goals) Line("•  " + Goals.Title(g));
-                }
-
             Head("Ship check: what is it for?", Leaf);
             for (int row = 0; row < 2; row++)
             {

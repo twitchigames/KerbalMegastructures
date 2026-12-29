@@ -13,7 +13,7 @@ namespace Megastructures
         public static readonly Color Amber = new Color(1f, 0.78f, 0.29f, 1f), Sky = new Color(0.45f, 0.78f, 1f, 1f), Leaf = new Color(0.55f, 0.88f, 0.55f, 1f),
             Rust = new Color(1f, 0.6f, 0.35f, 1f), Grey = new Color(0.66f, 0.68f, 0.72f, 1f), Text = new Color(0.9f, 0.92f, 0.95f, 1f);
 
-        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule, card, go;
+        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule, card, go, world, worldTitle, next;
         static GUIStyle markAmber, markSky, markLeaf, markRust;
         static bool inSection;
 
@@ -37,13 +37,19 @@ namespace Megastructures
         static void Styles()
         {
             // KSP unloads unused textures when the scene changes, which takes ours with them. Build again if so.
-            if (box != null && fill.normal.background != null && markSky.normal.background != null && card.normal.background != null && go.normal.background != null) return;
+            if (box != null && fill.normal.background != null && markSky.normal.background != null && card.normal.background != null && go.normal.background != null && next.normal.background != null) return;
             box = new GUIStyle(GUI.skin.box); box.padding = new RectOffset(8, 8, 5, 7);
             title = Font(13, FontStyle.Bold, Amber, TextAnchor.MiddleLeft); title.wordWrap = false;
             body = Font(12, FontStyle.Normal, Text, TextAnchor.UpperLeft);
             note = Font(11, FontStyle.Italic, Grey, TextAnchor.UpperLeft);
             value = Font(12, FontStyle.Bold, Text, TextAnchor.UpperRight); value.wordWrap = false;
             big = Font(22, FontStyle.Bold, Text, TextAnchor.MiddleCenter);
+            // A world's section: a faint frame round everything on that world, its name in large type.
+            world = new GUIStyle(GUI.skin.box); world.normal.background = Framed(new Color(1, 1, 1, 0.03f), new Color(1, 1, 1, 0.16f));
+            world.border = new RectOffset(3, 3, 3, 3); world.padding = new RectOffset(6, 6, 4, 6); world.margin = new RectOffset(0, 0, 2, 2);
+            worldTitle = Font(15, FontStyle.Bold, Text, TextAnchor.MiddleLeft); worldTitle.wordWrap = false;
+            // A Next line: the one step to do now, on an amber strip so it stands out from everything else.
+            next = Font(12, FontStyle.Bold, new Color(1f, 0.9f, 0.6f, 1f), TextAnchor.UpperLeft); next.normal.background = Solid(new Color(1f, 0.78f, 0.29f, 0.16f)); next.padding = new RectOffset(5, 5, 3, 3);
             fire = new GUIStyle(GUI.skin.button); fire.fontSize = 16; fire.fontStyle = FontStyle.Bold; fire.richText = true;
             fill = Block(Sky); done = Block(Leaf); back = Block(new Color(1, 1, 1, 0.08f)); rule = Block(new Color(1, 1, 1, 0.14f));
             markAmber = Block(Amber); markSky = Block(Sky); markLeaf = Block(Leaf); markRust = Block(Rust);

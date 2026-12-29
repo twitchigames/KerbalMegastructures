@@ -1,0 +1,391 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>
+    /// The window, world by world. Top to bottom: in the VAB, the ship check; then a section for each world, Kerbin
+    /// first and the other planets outward from the Sun, each moon inside its planet; then anything whose world is
+    /// missing; then the things tied to no world (beacons, workers, test mode). Inside a world: its Next line, a box
+    /// for each structure or plan, Start something here, and the Built line. A ride takes the whole window.
+    /// </summary>
+    public partial class Ui
+    {
+        // Plans opened from Start something here, one world each.
+        CelestialBody towerWorld, stationWorld, baseWorld, ringWorld;
+        bool unfoldedForFlight;
+        static bool forget;
+
+        /// <summary>A save was loaded: drop every pick that belonged to the one before.</summary>
+        public static void Forget() { watching = null; forget = true; }
+
+        void Contents()
+        {
+            inSection = false; drewMap = false;
+            if (forget)
+            {
+                forget = false; towerWorld = stationWorld = baseWorld = ringWorld = null;
+                looking = null; lookingTower = null; lookingBase = null; removing = null; removingTower = null; removingBase = null; removingBroken = null;
+                unfoldedForFlight = false;
+            }
+            Vessel active = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
+            if (active != null && !unfoldedForFlight)
+            {
+                // A flight scene opens the world the ship is at, and every world it is a moon of.
+                unfoldedForFlight = true;
+                for (CelestialBody b = active.mainBody; b != null && !Phys.IsStar(b); b = b.referenceBody) M.foldedWorlds.Remove(b.bodyName);
+            }
+            Vessel v = active != null && !active.isEVA ? active : null;
+            if (v != null && Riding(v)) RideView(v);
+            else
+            {
+                if (InEditor) PlanPanel();
+                foreach (CelestialBody b in Planets()) if (Shows(b)) World(b, v);
+                Missing();
+                Footer();
+            }
+            Close();
+            if (error != "") GUILayout.Label("<color=#ff9060>" + error + "</color>", body);
+        }
+
+        /// <summary>The whole window's contents; the tests read it by this name.</summary>
+        void Status() { Contents(); }
+
+        // ---- which worlds, in what order ----
+        static double Sma(CelestialBody b) { return b.orbit == null ? 0 : b.orbit.semiMajorAxis; }
+
+        /// <summary>The planets: Kerbin first, then the rest outward from the Sun.</summary>
+        static List<CelestialBody> Planets()
+        {
+            List<CelestialBody> l = FlightGlobals.Bodies.FindAll(b => !Phys.IsStar(b) && Phys.IsStar(b.referenceBody));
+            l.Sort((x, y) => x.isHomeWorld != y.isHomeWorld ? (x.isHomeWorld ? -1 : 1) : Sma(x).CompareTo(Sma(y)));
+            return l;
+        }
+
+        /// <summary>A world's moons, outward.</summary>
+        static List<CelestialBody> Moons(CelestialBody p)
+        {
+            List<CelestialBody> l = FlightGlobals.Bodies.FindAll(b => b != p && b.referenceBody == p);
+            l.Sort((x, y) => Sma(x).CompareTo(Sma(y)));
+            return l;
+        }
+
+        /// <summary>Kerbin always; another world once visited, once something is planned or built there, or while a contract points there.</summary>
+        bool Shows(CelestialBody b)
+        {
+            if (b == null || Phys.IsStar(b)) return false;
+            if (b.isHomeWorld || M.visited.Contains(b.bodyName) || Has(b)) return true;
+            if (b == towerWorld || b == stationWorld || b == baseWorld || b == ringWorld) return true;
+            if (MegaScenario.Career && M.stage < Stage.Chain && StageWorld(M.stage) == b && (M.OnOffer(M.stage) || M.Working(M.stage))) return true;
+            foreach (CelestialBody m in Moons(b)) if (Shows(m)) return true;
+            return false;
+        }
+
+        bool Has(CelestialBody b)
+        {
+            string n = b.bodyName;
+            return M.towers.Exists(x => x.body == n) || M.sites.Exists(x => x.body == n) || M.bases.Exists(x => x.body == n)
+                || M.structures.Exists(x => x.body == n) || M.candidates.Exists(x => x.body == n) || M.baseCandidates.Exists(x => x.body == n);
+        }
+
+        /// <summary>Structures on a world, built or being built, for the folded line.</summary>
+        int Count(CelestialBody b)
+        {
+            string n = b.bodyName;
+            return M.towers.FindAll(x => x.body == n).Count + M.sites.FindAll(x => x.body == n).Count + M.bases.FindAll(x => x.body == n).Count + M.structures.FindAll(x => x.body == n).Count;
+        }
+
+        /// <summary>The world a contract step's structure stands on.</summary>
+        static CelestialBody StageWorld(int step)
+        {
+            if (step == Stage.Survey || step == Stage.Station || step == Stage.FirstThrow) return Survey.Target;
+            return Home;
+        }
+
+        // ---- one world ----
+        void World(CelestialBody b, Vessel v)
+        {
+            Styles(); Close();
+            GUILayout.BeginVertical(world);
+            string n = b.bodyName; bool open = !M.foldedWorlds.Contains(n), now = open;
+            GUILayout.BeginHorizontal();
+            // Plain characters only: KSP's font has no arrows. The name folds the world, as a box heading does.
+            if (GUILayout.Toggle(false, n, worldTitle)) now = !now;
+            GUILayout.FlexibleSpace();
+            int c = Count(b);
+            if (!open && c > 0) GUILayout.Label(c + (c == 1 ? " structure" : " structures"), note);
+            GUILayout.Label(open ? "-" : "+", value, GUILayout.Width(14));
+            GUILayout.EndHorizontal();
+            if (now != open) Do("Folding", () => { if (now) M.foldedWorlds.Remove(n); else M.foldedWorlds.Add(n); });
+            if (open)
+            {
+                WorldNext(b);
+                Boxes(b, v);
+                Start(b);
+                Close();
+                BuiltLine(b);
+                foreach (CelestialBody m in Moons(b)) if (Shows(m)) World(m, v);
+            }
+            Close();
+            GUILayout.EndVertical();
+            GUILayout.Space(2);
+        }
+
+        static void NextLine(string s) { Styles(); GUILayout.Label("Next: " + s, next); }
+
+        /// <summary>The world's own Next line: what Mission Control is offering here, or what this world allows.</summary>
+        void WorldNext(CelestialBody b)
+        {
+            if (MegaScenario.Career)
+            {
+                int st = M.stage;
+                if (st < Stage.Chain)
+                {
+                    Stage s = Stage.All[st];
+                    bool working = M.Working(st), offered = M.OnOffer(st);
+                    if (working && StageWorld(st) == b) NextLine("contract " + (st + 1) + " of " + Stage.Chain + ", " + s.title + ": " + string.Join("; ", Array.ConvertAll(s.goals, g => Goals.Title(g))) + ".");
+                    else if (offered && StageWorld(st) == b) NextLine("Mission Control has a contract: " + s.title + ". Accept it to start.");
+                    else if (!working && !offered && b.isHomeWorld) NextLine(Waiting());
+                }
+                if (b.isHomeWorld && M.OnOffer(Stage.TowerCrook) && !M.Working(Stage.TowerCrook))
+                    NextLine("Mission Control offers the crook, an upgrade for the tower, whenever you like.");
+                return;
+            }
+            if (Has(b) || b == towerWorld || b == stationWorld || b == baseWorld || b == ringWorld) return;
+            if (b.isHomeWorld) NextLine("plan something below, or fly to another world.");
+            else if (b.pqsController == null) NextLine(b.bodyName + " has no ground to build on.");
+            else if (!b.atmosphere && Survey.CanHost(b)) NextLine(b.bodyName + " has no air, so a launch station can work here.");
+        }
+
+        void Boxes(CelestialBody b, Vessel v)
+        {
+            bool here = v != null && v.mainBody == b;
+            foreach (TowerSite t in Towers.On(b))
+                TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
+            if (TowerSurveyOn(b)) TowerSurveyPanel(b);
+
+            if (here) RailPanel(v, b);
+            else foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) StationSummary(s);
+            if (StationSurveyOn(b)) SurveyPanel(here ? v : null, b);
+
+            if (here) ElevatorFlight(v, b);
+            else foreach (ElevatorBase e in M.bases.FindAll(x => x.Body == b)) BasePanel(null, b, e, double.MaxValue);
+            if (BaseSurveyOn(b)) BaseSurveyPanel(here ? v : null, b);
+
+            Structure ring = M.Find(Structure.Ring, b);
+            bool welding = here && Phys.HasPart(v, Phys.RingPart) && (ring == null || !ring.Complete);
+            if (welding) BuildRing(v, b, ring);
+            else if (ring != null && !ring.Complete) RingSummary(b, ring);
+            if (here && ring != null && ring.Complete) RideRing(v, b, ring);
+            if (ringWorld == b && ring == null && !welding) RingPlan(b);
+
+            if (here) { DriverPanel(v, b); MappingPanel(v, b); }
+        }
+
+        // ---- when each plan shows ----
+        bool TowerSurveyOn(CelestialBody b)
+        {
+            if (b == towerWorld) return true;
+            return MegaScenario.Career && b.isHomeWorld && Towers.On(b).Count == 0 && M.stage == Stage.TowerSite && M.Working(Stage.TowerSite);
+        }
+
+        bool StationSurveyOn(CelestialBody b)
+        {
+            if (b == stationWorld) return true;
+            return MegaScenario.Career && M.stage == Stage.Survey && b == Survey.Target && (M.Working(Stage.Survey) || M.OnOffer(Stage.Survey));
+        }
+
+        bool BaseSurveyOn(CelestialBody b)
+        {
+            if (b == baseWorld) return true;
+            return MegaScenario.Career && b.isHomeWorld && M.stage == Stage.ElevStudy && M.Working(Stage.ElevStudy) && !M.bases.Exists(x => x.Body == b);
+        }
+
+        // ---- start something here ----
+        static bool Afford(double price) { Funding f = Funding.Instance; return f == null || f.Funds >= price; }
+        static string Price(double price) { return " (" + price.ToString("N0") + " funds)"; }
+
+        void Start(CelestialBody b)
+        {
+            bool career = MegaScenario.Career, surface = b.pqsController != null;
+            List<string> labels = new List<string>(); List<Action> acts = new List<Action>(); List<bool> can = new List<bool>();
+            CelestialBody w = b;
+            if (surface)
+            {
+                int n = Towers.On(b).Count;
+                // In career the first tower comes from a contract; once that is done, more can be bought.
+                if (!career || b.isHomeWorld && M.stage > Stage.TowerRide && n > 0)
+                {
+                    labels.Add(towerWorld == b ? "Hide the space tower survey" : (n > 0 ? "Plan another space tower" : "Plan a space tower") + (career ? Price(Cfg.TowerPrice) : ""));
+                    acts.Add(() => { towerWorld = towerWorld == w ? null : w; lookingTower = null; }); can.Add(towerWorld == b || !career || Afford(Cfg.TowerPrice));
+                }
+            }
+            if (b.isHomeWorld && !career && !M.bases.Exists(x => x.Body == b))
+            {
+                labels.Add(baseWorld == b ? "Hide the space elevator survey" : "Plan a space elevator");
+                acts.Add(() => { baseWorld = baseWorld == w ? null : w; lookingBase = null; }); can.Add(true);
+            }
+            if (surface && !b.atmosphere && Survey.CanHost(b))
+            {
+                int n = M.sites.FindAll(x => x.Body == b).Count;
+                if (!career || b == Survey.Target && M.stage > Stage.Station && n > 0)
+                {
+                    labels.Add(stationWorld == b ? "Hide the launch station survey" : (n > 0 ? "Plan another launch station" : "Plan a launch station") + (career ? Price(Cfg.StationPrice) : ""));
+                    acts.Add(() => { stationWorld = stationWorld == w ? null : w; looking = null; if (M.Desk != null) M.Desk.ShowSurvey = stationWorld != null; });
+                    can.Add(stationWorld == b || !career || Afford(Cfg.StationPrice));
+                }
+            }
+            if ((b.isHomeWorld || surface && !b.atmosphere) && !career && M.Find(Structure.Ring, b) == null)
+            {
+                labels.Add(ringWorld == b ? "Hide the orbital ring plan" : "Plan an orbital ring");
+                acts.Add(() => { ringWorld = ringWorld == w ? null : w; }); can.Add(true);
+            }
+            if (labels.Count == 0) return;
+            Head("Start something here", Leaf);
+            for (int i = 0; i < labels.Count; i++)
+            {
+                bool was = GUI.enabled; GUI.enabled = was && can[i];
+                if (GUILayout.Button(labels[i])) Do("Planning", acts[i]);
+                GUI.enabled = was;
+            }
+        }
+
+        void RingPlan(CelestialBody b)
+        {
+            Head("Orbital ring plan: " + b.bodyName, Sky);
+            NextLine("fly " + Structure.SegmentsNeeded + " ring segments (20 t each) into one circular orbit over the equator, between " + Phys.Km(Phys.LowestSafe(b) - b.Radius) + " and " + Phys.Km(b.Radius * 0.5) + " up, and weld each one from this window. The first segment sets the height.");
+        }
+
+        void RingSummary(CelestialBody b, Structure ring)
+        {
+            Head(b.bodyName + " orbital ring", Sky);
+            Row("Segments welded", ring.segments.Count + " of " + Structure.SegmentsNeeded);
+            Row("Height", Phys.Km(ring.radius - b.Radius));
+            NextLine("fly a ring segment into a circular equatorial orbit within 5 km of " + Phys.Km(ring.radius - b.Radius) + " and weld it.");
+        }
+
+        void StationSummary(RailSite s)
+        {
+            Head(s.name + " station");
+            if (!s.PartsDone || !s.CoreDone || !s.PowerDone)
+            {
+                Bar("Station core", s.core, Cfg.CoreTonnes, "t");
+                Bar("Power plant", s.power, Cfg.PowerTonnes, "t");
+                Bar("Rail", s.track, Cfg.RailTonnes, "t");
+                NextLine("land station parts inside the circle. " + s.StillNeeds());
+            }
+            else if (!s.crewed) NextLine("land " + Cfg.Crew + " station workers inside the circle and commission it.");
+            else Row("State", "open", Leaf);
+            if (MegaScenario.Shortcuts && GUILayout.Button(removing == s ? "Really remove it?" : "Shortcut: remove station"))
+            {
+                if (removing != s) removing = s;
+                else Do("Removing", () => { M.sites.Remove(s); removing = null; });
+            }
+        }
+
+        void BuiltLine(CelestialBody b)
+        {
+            List<string> l = new List<string>();
+            foreach (TowerSite t in Towers.On(b))
+                l.Add(t.name + ": " + (t.Open ? "open, " + Phys.Km(t.Height) + (t.CrookDone ? ", with the crook" : "") : "building, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height)));
+            foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) l.Add(s.name + " station: " + (s.Open ? "open" : s.PartsDone && s.CoreDone && s.PowerDone ? "built, no crew" : "building"));
+            foreach (ElevatorBase e in M.bases.FindAll(x => x.Body == b)) l.Add(e.name + " elevator: " + (e.Open ? "open" : e.deployed ? "cable down" : e.PartsDone ? "waiting for its cable" : "building"));
+            Structure r = M.Find(Structure.Ring, b);
+            if (r != null) l.Add("orbital ring: " + (r.Complete ? "complete" : r.segments.Count + " of " + Structure.SegmentsNeeded + " segments"));
+            Note("Built: " + (l.Count == 0 ? "nothing yet" : string.Join("; ", l.ToArray())));
+        }
+
+        // ---- broken data ----
+        object removingBroken;
+
+        /// <summary>Everything the save holds whose world this game does not have.</summary>
+        List<KeyValuePair<string, object>> Broken()
+        {
+            List<KeyValuePair<string, object>> l = new List<KeyValuePair<string, object>>();
+            foreach (TowerSite t in M.towers) if (t.Body == null) l.Add(new KeyValuePair<string, object>("tower:" + t.name, t));
+            foreach (RailSite s in M.sites) if (s.Body == null) l.Add(new KeyValuePair<string, object>("station:" + s.name, s));
+            foreach (ElevatorBase e in M.bases) if (e.Body == null) l.Add(new KeyValuePair<string, object>("elevator:" + e.name, e));
+            foreach (Structure r in M.structures) if (r.Body == null) l.Add(new KeyValuePair<string, object>("ring:" + r.body, r));
+            return l;
+        }
+
+        static string WorldOf(object o)
+        {
+            TowerSite t = o as TowerSite; if (t != null) return t.body;
+            RailSite s = o as RailSite; if (s != null) return s.body;
+            ElevatorBase e = o as ElevatorBase; if (e != null) return e.body;
+            Structure r = o as Structure; return r == null ? "" : r.body;
+        }
+
+        void Missing()
+        {
+            List<KeyValuePair<string, object>> l = Broken().FindAll(k => !M.hidden.Contains(k.Key));
+            if (l.Count == 0) return;
+            Styles(); Close();
+            GUILayout.BeginVertical(world);
+            GUILayout.Label("Missing worlds", worldTitle);
+            foreach (KeyValuePair<string, object> k in l)
+            {
+                string key = k.Key; object o = k.Value;
+                Head(key.Substring(key.IndexOf(':') + 1) + " (" + key.Substring(0, key.IndexOf(':')) + ")", Grey);
+                NextLine("its world, " + WorldOf(o) + ", is not in this game. It stays in the save, untouched, in case the world comes back.");
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Hide")) Do("Hiding", () => M.hidden.Add(key));
+                if (MegaScenario.Shortcuts && GUILayout.Button(removingBroken == o ? "Really remove it?" : "Shortcut: remove"))
+                {
+                    if (removingBroken != o) removingBroken = o;
+                    else Do("Removing", () => { M.towers.Remove(o as TowerSite); M.sites.Remove(o as RailSite); M.bases.Remove(o as ElevatorBase); M.structures.Remove(o as Structure); M.hidden.Remove(key); removingBroken = null; });
+                }
+                GUILayout.EndHorizontal();
+            }
+            Close();
+            GUILayout.EndVertical();
+        }
+
+        // ---- tied to no world ----
+        void Footer()
+        {
+            Close();
+            if (HighLogic.LoadedSceneIsFlight && (M.sites.Count > 0 || M.candidates.Count > 0 || M.towers.Count > 0 || M.bases.Count > 0))
+                if (GUILayout.Button(Beacons.On ? "Site beacons: on" : "Site beacons: off")) Do("Beacons", () => Beacons.On = !Beacons.On);
+            if (MegaScenario.Career && HighLogic.LoadedScene == GameScenes.SPACECENTER && (M.sites.Count > 0 || M.bases.Count > 0))
+            {
+                Workers.Tidy();
+                int needed = (M.sites.FindAll(x => !x.crewed).Count + M.bases.FindAll(x => !x.crewed).Count) * Cfg.Crew;
+                Row("Station workers waiting", M.workers.Count + (needed > 0 ? ", need " + needed : ""), needed > M.workers.Count ? Rust : Text);
+                if (needed > M.workers.Count && GUILayout.Button("Hire " + Cfg.Crew + " station workers (" + (Workers.Wage * Cfg.Crew).ToString("N0") + " funds)"))
+                    Do("Hiring", () => { if (!Workers.Pay(Workers.Wage * Cfg.Crew)) Say("Not enough funds"); else Say("Hired " + string.Join(" and ", Workers.Hire(Cfg.Crew).ToArray())); });
+            }
+            int hiddenCount = Broken().FindAll(k => M.hidden.Contains(k.Key)).Count;
+            if (hiddenCount > 0)
+            {
+                GUILayout.BeginHorizontal();
+                Note(hiddenCount + (hiddenCount == 1 ? " broken thing hidden" : " broken things hidden"));
+                if (GUILayout.Button("Show")) Do("Showing", () => M.hidden.Clear());
+                GUILayout.EndHorizontal();
+            }
+            if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
+        }
+
+        // ---- rides ----
+        static bool Riding(Vessel v)
+        {
+            return v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null || v.GetComponent<ElevatorRide>() != null
+                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null;
+        }
+
+        /// <summary>On a ride the window shows the worlds down to the one ridden in, and the ride's box.</summary>
+        void RideView(Vessel v)
+        {
+            CelestialBody b = v.mainBody;
+            List<string> path = new List<string>();
+            for (CelestialBody c = b; c != null && !Phys.IsStar(c); c = c.referenceBody) path.Insert(0, c.bodyName);
+            Styles(); GUILayout.Label(string.Join(" > ", path.ToArray()), worldTitle);
+            if (v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null) { Line("In transit..."); return; }
+            if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
+            if (TowerFlight(v, b)) return;
+            RailPanel(v, b);
+        }
+    }
+}
