@@ -179,6 +179,7 @@ namespace Megastructures
             else if (r != null) at = r.SledAt;
             else if (Time.realtimeSinceStartup < sledRests) at = t.Path.Length;
             Pose(sled.transform, t, at);
+            Watch(r, sled.transform, at);
             sounds.Tick(hall.transform, r, r == null ? new Vector3d(0, 0, 0) : (Vector3d)r.transform.position);
         }
 
@@ -238,6 +239,16 @@ namespace Megastructures
             double ny = df * c.RideSide, nz = -du * c.RideSide;
             at = new Vector3(0, (float)pu, (float)pf);
             turn = Quaternion.LookRotation(new Vector3(0, (float)du, (float)df), new Vector3(0, (float)ny, (float)nz));
+        }
+
+        // Test build: just before each camera draws, compare the ship with the sled as drawn.
+        static RailRide watchRide; static Transform watchSled; static double watchAt; static bool hooked;
+        static void Watch(RailRide r, Transform s, double at)
+        {
+            watchRide = r; watchSled = s; watchAt = at;
+            if (hooked) return;
+            hooked = true;
+            Camera.onPreCull += c => { try { if (watchRide != null && watchSled != null) watchRide.DiagnoseDrawn(watchSled, watchAt, c == null ? "" : c.name); } catch (Exception) { } };
         }
 
         static void Pose(Transform t, CrookTrack c, double d)

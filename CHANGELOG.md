@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.20 - 2026-12-29 (test build)
+- **Fixed: a ship on the crook rode ahead of its place.** KSP puts a ship's centre of mass where it is told, not its root part, so a ship whose root is far from its middle rode metres further up the rail than the sled. It is now told where the centre of mass goes.
+- **Test: a second crook check, just before the picture is drawn.** Lines starting `[Megastructures] Crook drawn` compare the ship with the sled as you see them.
+
+
 ## 0.4.19 - 2026-12-29 (test build)
 - **Test: the crook logs where the ship is during a throw.** Twice a second, a line starting `[Megastructures] Crook check:` in KSP.log: how far the ship as drawn is from where it was put on the rail, how far its nose and belly are turned from the rail, and where its centre of mass is. For tracking down the ship sinking into the sled in the bend.
 
