@@ -148,6 +148,29 @@ namespace Megastructures
 
         public void Fire(double v) { speed = v; armed = true; }
 
+        float nextDiag;
+        /// <summary>
+        /// Test build: on a carried ride, twice a second, how far the ship as drawn is from where it was put: along the
+        /// rail, towards the ship's side (positive) or into the rail (negative), and sideways; and how far its nose and
+        /// belly are turned from the rail. Called after everything has moved, so it is what you see.
+        /// </summary>
+        public void Diagnose()
+        {
+            if (!track.Carried || !fired || Time.realtimeSinceStartup < nextDiag) return;
+            nextDiag = Time.realtimeSinceStartup + 0.5f;
+            Vessel v = gameObject.GetComponent<Vessel>(); if (v == null) return;
+            Vector3d pos, dir, nrm; Rail(Math.Min(along, track.Path.Length - Middle), out pos, out dir, out nrm);
+            Vector3d side = Phys.Cross(dir, nrm), d = Phys.Sub(v.transform.position, pos + nrm * height);
+            Transform t = Control(v);
+            Func<Vector3d, Vector3d, double> ang = (x, y) => Math.Acos(Math.Max(-1, Math.Min(1, Vector3d.Dot(Phys.Norm(x), Phys.Norm(y))))) * 180 / Math.PI;
+            double nose = ang(t.up, dir), belly = ang(t.forward, nrm * -1.0);
+            Vector3d com = Late.Get(v, "CoMD") is Vector3d ? (Vector3d)Late.Get(v, "CoMD") : (Vector3d)v.transform.position;
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[Megastructures] Crook check: {0:F0} m along, {1:F0} m/s; ship root off its place by {2:F2} along, {3:F2} out from the rail, {4:F2} sideways; nose {5:F2} deg off the rail, belly {6:F2} deg; centre of mass {7:F2} m ahead of the root, {8:F2} m out",
+                along, now, Vector3d.Dot(d, dir), Vector3d.Dot(d, nrm), Vector3d.Dot(d, side), nose, belly,
+                Vector3d.Dot(Phys.Sub(com, v.transform.position), dir), Vector3d.Dot(Phys.Sub(com, v.transform.position), nrm)));
+        }
+
         /// <summary>Takes the ship off the sled. The sled is free for another ship at once.</summary>
         public void Stop() { if (Current == this) Current = null; Destroy(this); }
 

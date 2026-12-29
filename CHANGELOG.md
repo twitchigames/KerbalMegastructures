@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.19 - 2026-12-29 (test build)
+- **Test: the crook logs where the ship is during a throw.** Twice a second, a line starting `[Megastructures] Crook check:` in KSP.log: how far the ship as drawn is from where it was put on the rail, how far its nose and belly are turned from the rail, and where its centre of mass is. For tracking down the ship sinking into the sled in the bend.
+
+
 ## 0.4.18 - 2026-12-29 (test build)
 - **New: cross between the lift and the crook at the foot of the tower.** A ship on the lift deck at the foot has Move across to the crook; a ship on the crook's sled, before the throw, has Move across to the lift. No setting down and loading again.
 

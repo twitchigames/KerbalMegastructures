@@ -165,6 +165,7 @@ namespace Megastructures
             Lines(t, eye);
 
             RailRide r = Ride(t);
+            if (r != null) r.Diagnose();
             Sled(r != null ? r.Length : Time.realtimeSinceStartup < sledRests ? restLength : 9);
             double at = RailRide.Start;
             if (r != null && r.fired)
