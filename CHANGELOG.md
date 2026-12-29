@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.25 - 2026-12-29 (test build)
+- **A folded box folds right down to its heading.** It no longer shows a greyed first line underneath.
+
+
 ## 0.4.24 - 2026-12-29 (test build)
 - **Career contracts come in lines that run side by side.** The tower line starts once you reach orbit, as before, and is always offered first. The Mun line (survey, station, first throw, then the elevator) now starts as soon as you come home from the Mun, whether or not the tower is done. The ring line follows the elevator; the crook follows the tower. Each line has one contract out at a time.
 - **The window says what each line is waiting for**, on the world it belongs to: reach orbit, come home from the Mun, or a contract on offer.

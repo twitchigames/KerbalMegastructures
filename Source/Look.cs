@@ -73,7 +73,7 @@ namespace Megastructures
 
         static void Close()
         {
-            if (folded) { GUILayout.EndScrollView(); GUI.enabled = wasEnabled; folded = false; }
+            if (folded) { GUILayout.EndArea(); GUI.enabled = wasEnabled; folded = false; }
             if (inSection) { GUILayout.EndVertical(); inSection = false; GUILayout.Space(3); }
         }
 
@@ -102,8 +102,10 @@ namespace Megastructures
             if (now != open) { if (now) Collapsed.Remove(key); else Collapsed.Add(key); open = now; }
             if (!open)
             {
-                // Folded: the box's contents are still laid out, but clipped to nothing and switched off.
-                GUILayout.BeginScrollView(new Vector2(), GUIStyle.none, GUIStyle.none, GUILayout.Height(0));
+                // Folded: the box shows its heading and nothing else. Its contents are still drawn, as the code that
+                // draws them does not know, but in an area of their own far above the window, where nothing shows and
+                // nothing can be clicked. (A scroll view of no height still showed a line.)
+                GUILayout.BeginArea(new Rect(0, -100000, 360, 50000));
                 wasEnabled = GUI.enabled; GUI.enabled = false; folded = true;
                 return;
             }
