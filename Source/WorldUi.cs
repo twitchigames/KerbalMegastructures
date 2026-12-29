@@ -122,7 +122,7 @@ namespace Megastructures
             {
                 WorldNext(b);
                 Boxes(b, v);
-                Start(b);
+                StartPanel(b);
                 Close();
                 BuiltLine(b);
                 foreach (CelestialBody m in Moons(b)) if (Shows(m)) World(m, v);
@@ -206,7 +206,7 @@ namespace Megastructures
         static bool Afford(double price) { Funding f = Funding.Instance; return f == null || f.Funds >= price; }
         static string Price(double price) { return " (" + price.ToString("N0") + " funds)"; }
 
-        void Start(CelestialBody b)
+        void StartPanel(CelestialBody b)
         {
             bool career = MegaScenario.Career, surface = b.pqsController != null;
             List<string> labels = new List<string>(); List<Action> acts = new List<Action>(); List<bool> can = new List<bool>();
