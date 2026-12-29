@@ -90,6 +90,10 @@ namespace Megastructures
             }
             if (MegaScenario.Shortcuts && cov < 1 && GUILayout.Button("Shortcut: map it all now")) Do("Mapping", () => { WorldMap w = Mapping.For(t, true); for (int i = 0; i < w.cells.Length; i++) w.cells[i] = true; });
             ScannerPanel(v);
+            // Sandbox and science: no scanner needed to try the sites out.
+            List<RailSite> unscanned = list.FindAll(x => !x.scanned);
+            if (MegaScenario.Shortcuts && unscanned.Count > 0 && GUILayout.Button("Shortcut: scan " + (unscanned.Count == 1 ? "the marked line" : "all " + unscanned.Count + " marked lines") + " now"))
+                Do("Scan", () => { foreach (RailSite x in unscanned) { x.scanned = true; MegaScenario.Count("linesMapped"); } Say(unscanned.Count == 1 ? unscanned[0].name + " scores " + unscanned[0].score.ToString("F0") + " out of 100" : unscanned.Count + " lines scanned"); });
             foreach (RailSite s in list)
             {
                 string d = b == s.Body ? Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon)) : "";
@@ -108,7 +112,7 @@ namespace Megastructures
                     if (ok != null && !ok(v.latitude, v.longitude)) { Say("Too far from the point under " + b.referenceBody.bodyName + ": the contract wants the station within " + Survey.NearSide + "°."); return; }
                     RailSite s = Survey.Try(b, name, v.latitude, v.longitude, 90, Survey.ScanStep);
                     if (s == null) { Say("Nothing usable here. The ground needs 3 to 12 km of run and then a climb."); return; }
-                    M.candidates.Add(s); looking = s; Say(name + " marked. Now scan it.");
+                    M.candidates.Add(s); looking = s; Say(name + " marked. " + (MegaScenario.Shortcuts ? "Scan it, or use the shortcut." : "Now scan it."));
                 });
         }
 

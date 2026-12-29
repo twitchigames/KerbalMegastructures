@@ -2,6 +2,7 @@
 
 ## 0.4.25 - 2026-12-29 (test build)
 - **A folded box folds right down to its heading.** It no longer shows a greyed first line underneath.
+- **Sandbox and science: "Shortcut: scan all marked lines now"** right under the scanner line of the launch site survey, so the sites can be tried without a survey scanner. The per-site shortcut is still in each site's details.
 
 
 ## 0.4.24 - 2026-12-29 (test build)
