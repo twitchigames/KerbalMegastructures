@@ -166,6 +166,7 @@ static class T {
       press("Load onto the crook"); var cride=cv.GetComponent<RailRide>(); Is("  on the crook's sled",cride!=null&&cride.track==ct&&cride.site==null&&RailRide.Current==cride&&cride.startAt>=RailRide.Start);
       capc=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(capc); Call(ui,"DrawTest"); Console.SetOut(oldc); GUILayout.Show=false;
       Is("  the throw panel: speed, g and apoapsis",capc.ToString().Contains("THROW")&&capc.ToString().Contains("Apoapsis")&&capc.ToString().Contains(" g"));
+      { Vector3d fo,ff,fu; ct.Frame(out fo,out ff,out fu); Is("  the crook's east and up are exactly square, so the drawing matches the path",Math.Abs(Vector3d.Dot(ff,fu))<1e-9); }
       press("Move across to the lift"); Is("  crook to lift: off the sled, onto the lift deck at the foot",cv.GetComponent<RailRide>()==null&&RailRide.Current==null&&cv.GetComponent<TowerLift>()!=null&&TowerLift.Current.phase==TowerLift.Phase.Parked);
       press("Move across to the crook"); Is("  and back: off the lift, onto the sled",cv.GetComponent<TowerLift>()==null&&TowerLift.Current==null&&cv.GetComponent<RailRide>()!=null&&RailRide.Current.track==ct);
       press("Get off: set the ship down at the foot"); Is("  get off: off the sled, lowered to the ground",cv.GetComponent<RailRide>()==null&&RailRide.Current==null&&cv.GetComponent<TetherBrake>()!=null);

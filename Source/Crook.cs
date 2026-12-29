@@ -76,6 +76,9 @@ namespace Megastructures
             origin = b.GetWorldSurfacePosition(site.lat, site.lon, site.Floor);
             up = Phys.Norm(Phys.Sub(origin, Phys.Centre(b)));
             forward = Phys.Aim(b, site.lat, site.lon, 90, 0);
+            // Square east off against up exactly. East is found from a short chord along the ground, so it dips by 0.005 degrees, and the drawing,
+            // which Unity squares up for itself, would then lean away from the path: over a metre at the crook's top.
+            forward = Phys.Norm(Phys.Sub(forward, up * Vector3d.Dot(forward, up)));
         }
 
         public void Cleared(Vessel v, double speed)

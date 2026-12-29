@@ -92,6 +92,7 @@ namespace Megastructures
             if (!here) { if (root != null) Clear(); return; }
             CelestialBody b = s.Body;
             Vector3d o = b.GetWorldSurfacePosition(s.lat, s.lon, s.Floor), u = Phys.Norm(Phys.Sub(o, Phys.Centre(b))), n = Phys.Aim(b, s.lat, s.lon, 0, 0);
+            n = Phys.Norm(Phys.Sub(n, u * Vector3d.Dot(n, u)));      // exactly level, so the tower is drawn plumb
             Vector3d me = v != null ? Phys.Pos(v) : (Vector3d)cam.transform.position;
             double eye = Vector3d.Dot(Phys.Sub(me, o), u), side = Phys.Sub(Phys.Sub(me, o), u * eye).magnitude;
             if (side > ShowWithin && Lift == null && (RailRide.Current == null || RailRide.Current.track != s.Crook)) { if (root != null) Clear(); return; }
