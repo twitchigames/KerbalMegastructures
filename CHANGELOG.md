@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.22 - 2026-12-29 (test build)
+- The crook checks from 0.4.19 and 0.4.20 are gone from the log, now that the ship stays on its sled.
+
+
 ## 0.4.21 - 2026-12-29 (test build)
 - **Fixed: the ship sank into the crook's sled as it climbed.** The ride and the drawing disagreed, very slightly, about which way is up: "east" was worked out from a short chord along the ground, which dips 0.005° below level, and the drawing squared "up" off against it. The rail and sled were drawn leaning away from the path the ship follows, 8 cm for every kilometre, 1.5 m at the top. The crook now uses an exactly level east for both.
 - The crook checks from 0.4.19 and 0.4.20 are still in the log, to confirm.
