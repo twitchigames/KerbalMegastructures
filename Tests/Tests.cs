@@ -556,6 +556,17 @@ static class T {
     GUILayout.Press="head:Start something here"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
     Is("  two boxes of the same name in different worlds fold apart",Ui.Collapsed.Contains("Kerbin/Start something here")&&!Ui.Collapsed.Contains("Mun/Start something here")); Ui.Collapsed.Clear();
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
+  { // several open towers on Kerbin: the VAB picks which one ships launch from
+    var keepT=new List<TowerSite>(m.towers); m.towers.Clear(); string keepL=m.launchTower; bool keepTo=m.launchToTower;
+    var ta=new TowerSite{name="Alpha tower",body="Kerbin",lat=-0.2,lon=-74.8}; ta.Deliver(1e6); var tb=new TowerSite{name="Beta tower",body="Kerbin",lat=0.3,lon=-74.2}; tb.Deliver(1e6); m.towers.Add(ta); m.towers.Add(tb);
+    m.launchTower=""; Is("two open towers: the first is the launch tower until another is picked",ta.Open&&tb.Open&&m.LaunchTower==ta);
+    var sc=HighLogic.LoadedScene; var fl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedScene=GameScenes.EDITOR; HighLogic.LoadedSceneIsFlight=false;
+    GUILayout.Press="Launch from this tower"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Call(ui,"Update");
+    Is("  Launch from this tower in the other tower's box picks it",m.LaunchTower==tb&&m.launchToTower);
+    var ltn=new ConfigNode(); m.OnSave(ltn); var ltm=new MegaScenario(); ltm.OnLoad(ltn); Is("  and the pick is saved",ltm.launchTower=="Beta tower"&&ltm.LaunchTower!=null&&ltm.LaunchTower.name=="Beta tower");
+    typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    m.towers.Remove(tb); Is("  if the picked tower goes, the first open one takes over",m.LaunchTower==ta);
+    HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; m.towers.Clear(); m.towers.AddRange(keepT); m.launchTower=keepL; m.launchToTower=keepTo; }
   { double R=600000; Is("far lines by day: full brightness",Visuals.Lit(0.8,R,0)>0.99); Is("  at night: a faint glow",Visuals.Lit(-0.5,R,20000)<0.08);
     double dusk=Math.Sin(-3*Math.PI/180); Is("  just after sunset the top of a 20 km tower is still lit, the foot is not",Visuals.Lit(dusk,R,20000)>0.9&&Visuals.Lit(dusk,R,0)<0.1); }
   Is("no logged errors",Debug.Errors==0);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.28 - 2026-12-29 (test build)
+- **Pick which tower to launch from.** With more than one open tower on Kerbin, each other open tower's box in the VAB has Launch from this tower. The pick is kept in the save; if that tower is removed, the first open one takes over. Before, launches always went from the first tower built.
+
+
 ## 0.4.27 - 2026-12-29 (test build)
 - **The tower and the crook darken at night.** Seen from far away they are drawn as thin unlit lines, which glowed grey against the night side. Those lines now follow the sun: full colour by day, a faint glow at night, and at dawn and dusk the top of the tower catches the light before and after the foot.
 

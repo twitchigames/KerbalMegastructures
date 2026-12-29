@@ -66,14 +66,20 @@ namespace Megastructures
         }
 
         /// <summary>
-        /// In the VAB and SPH, inside the tower's box: where the next launch goes from. Only the first open tower on
-        /// Kerbin is a launch site; an unfinished tower shows the switch greyed, so you can see what is coming.
+        /// In the VAB and SPH, inside the tower's box: where the next launch goes from. One open tower on Kerbin at a
+        /// time is the launch site, and any other open one can be picked instead; an unfinished tower shows the switch
+        /// greyed, so you can see what is coming.
         /// </summary>
         void LaunchFrom(TowerSite t)
         {
-            TowerSite pad = M.towers.Find(x => x.Open && x.Body != null && x.Body.isHomeWorld);
-            if (pad != null && pad != t) { Note("Launches go from " + pad.name + "."); return; }
-            if (pad == null)
+            TowerSite pad = M.LaunchTower;
+            if (t.Open && pad != null && pad != t)
+            {
+                Note(M.launchToTower ? "Launches go from " + pad.name + "." : "Launches go from the Space Center.");
+                if (GUILayout.Button("Launch from this tower")) Do("Launch site", () => { M.launchTower = t.name; M.launchToTower = true; TowerLaunchSite.Select(TowerLaunchSite.Registered); Say("Launching from " + t.name); });
+                return;
+            }
+            if (!t.Open)
             {
                 bool was = GUI.enabled; GUI.enabled = false;
                 GUILayout.Button("Launch from the tower");

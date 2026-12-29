@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.27
+For Kerbal Space Program 1.12. Current version: 0.4.28
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -45,7 +45,7 @@ A lattice tower near the Space Center, with a lift up the middle and a launch pa
 2. **Build it.** Bring station parts in canisters and land inside the circle: 8 t for the foot, 4 t for the power plant, then 2.5 t for every kilometre of tower. The tower rises with every load, so you can watch it grow. Planes, rovers and suborbital hops all work.
 3. **Ride up.** Land beside the tower and press **Load onto the lift**, then **Go up**. The lift climbs at up to 250 m/s, and time warp is fine. At the top the pad's clamps hold your ship until its engines make more thrust than it weighs, then let go, like stock launch clamps: just stage. You can also release the clamps by hand, or ride back down.
 
-4. **Launch from the VAB.** Press **Launch from the tower** in the Megastructures window in the VAB, then launch as usual. With Making History the tower is a real launch site, also in the editor's launch site list, and the ship appears at its foot. Without it, the ship rolls out on the pad and is carried to the tower. Either way it ends up on the lift deck, ready: press **Go up**.
+4. **Launch from the VAB.** Press **Launch from the tower** in the tower's box in the Megastructures window in the VAB, then launch as usual. With more than one open tower on Kerbin, press **Launch from this tower** in the box of the one you want; the pick is kept in the save. With Making History the tower is a real launch site, also in the editor's launch site list, and the ship appears at its foot. Without it, the ship rolls out on the pad and is carried to the tower. Either way it ends up on the lift deck, ready: press **Go up**.
 
 5. **The crook (upgrade).** A launch rail straight up the tower's east face that swings out to the east near the top, like a shepherd's crook, and leaves the top climbing at 60°. In career it comes with its own side contract; outside career, unload station parts at a finished tower, or use the shortcut. Land beside the tower and press **Load onto the crook**: the ship goes onto the sled at the foot of the rail, nose up, its back to the rail. Pick a throw speed of up to 1,200 m/s and press **THROW**. The sled carries it the whole way up, about 18 km of rail, held on rails like the lift, so the thick air low down can't slow it, heat it or turn it over. The window shows the ride time and the apoapsis it would reach without the air.
 

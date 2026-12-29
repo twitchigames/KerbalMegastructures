@@ -28,6 +28,17 @@ namespace Megastructures
         public readonly HashSet<string> visited = new HashSet<string>(), foldedWorlds = new HashSet<string>(), hidden = new HashSet<string>();
         float visitCheck;
         public bool launchToTower;          // ships launched from the VAB go to the tower lift
+        public string launchTower = "";     // which tower, when Kerbin has more than one open
+
+        /// <summary>The tower ships launch from: the one picked in the VAB if it is open, else the first open tower on Kerbin.</summary>
+        public TowerSite LaunchTower
+        {
+            get
+            {
+                List<TowerSite> open = towers.FindAll(x => x.Open && x.Body != null && x.Body.isHomeWorld);
+                return open.Find(x => x.name == launchTower) ?? (open.Count > 0 ? open[0] : null);
+            }
+        }
         public string crookLaunched = "";   // the ship last thrown off a crook, until it reaches orbit
         public string towerLaunched = ""; string liftedAtLaunch = "", settleFor = ""; bool editorChecked; float siteCheck, settleAt;    // the ship last let go from a tower pad, until it reaches orbit
         IEnumerator towerSearch; public bool TowerSearching { get { return towerSearch != null; } }
@@ -140,7 +151,7 @@ namespace Megastructures
         {
             Safe("progress", () => { node.AddValue("version", 6); foreach (int i in done) node.AddValue("done", i); });
             Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
-            Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); });
+            Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); if (launchTower != "") node.AddValue("launchTower", launchTower); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
@@ -192,6 +203,7 @@ namespace Megastructures
             foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
             towerLaunched = node.GetValue("towerLaunched") ?? ""; crookLaunched = node.GetValue("crookLaunched") ?? "";
             launchToTower = Structure.Num(node, "launchToTower") > 0;
+            launchTower = node.GetValue("launchTower") ?? "";
             savedLift = node.GetNode("LIFT");
             candidates.Clear(); sites.Clear(); workers.Clear(); bases.Clear(); baseCandidates.Clear();
             workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed");
@@ -378,7 +390,7 @@ namespace Megastructures
                 catch (Exception e) { Debug.LogException(e); towerSearch = null; }
             }
             // A finished tower is one of the game's launch sites; a ship launched there goes straight onto the lift.
-            TowerSite openTower = towers.Find(x => x.Open && x.Body != null && x.Body.isHomeWorld);
+            TowerSite openTower = LaunchTower;
             if (openTower != null) TowerLaunchSite.Register(openTower);
             if (openTower != null && TowerLaunchSite.Enabled && HighLogic.LoadedScene == GameScenes.EDITOR && !editorChecked) { editorChecked = true; TowerLaunchSite.Refresh(); }
             else if (towers.Count == 0 && Time.realtimeSinceStartup > siteCheck) { siteCheck = Time.realtimeSinceStartup + 2; TowerLaunchSite.Unregister(); }
