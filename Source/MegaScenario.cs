@@ -59,7 +59,7 @@ namespace Megastructures
         {
             switch (line)
             {
-                case Stage.TowerLine: return Cfg.Test || ReachedOrbit();
+                case Stage.TowerLine: return true;          // the prospecting contract is there from the start
                 case Stage.MunLine: return Cfg.Test || BackFromMoon();
                 case Stage.RingLine: return Done(Stage.ElevRide);
                 case Stage.CrookLine: return Done(Stage.TowerRide);
@@ -191,6 +191,8 @@ namespace Megastructures
                 for (int i = 0; i < Math.Min(old, Stage.Chain); i++) done.Add(i);
                 foreach (string v in node.GetValues("sideDone")) { int i; if (int.TryParse(v, out i) && i >= Stage.Chain && i < Stage.All.Length && !done.Contains(i)) done.Add(i); }
             }
+            // Saves from before prospecting: it counts as done once the tower site is.
+            if (done.Contains(Stage.TowerSite) && !done.Contains(Stage.Prospect)) done.Add(Stage.Prospect);
             towers.Clear(); towerCandidates.Clear(); towerSearch = null;
             Ui.Collapsed.Clear(); foreach (string k in node.GetValues("collapsed")) Ui.Collapsed.Add(k);
             visited.Clear(); foldedWorlds.Clear(); hidden.Clear();
@@ -251,6 +253,7 @@ namespace Megastructures
             // Test: every chain step before this one done, the rest not; side steps not yet reached are offered again in their turn.
             List<int> side = done.FindAll(i => Stage.All[i].Side && Stage.All[i].after < step);
             done.Clear(); for (int i = 0; i < step; i++) done.Add(i); done.AddRange(side);
+            if (step > Stage.TowerSite) done.Add(Stage.Prospect);      // prospecting comes before the tower site
             staffed = step > 2; elevStaffed = step > Stage.ElevRide; lent = false;
             if (step == 0) candidates.Clear();      // a fresh survey, which will not offer craters that already have a station
             nextCheck = 0; started = Time.realtimeSinceStartup - 10;
@@ -340,7 +343,7 @@ namespace Megastructures
             if (Career && !lent && Time.realtimeSinceStartup > started + 3 && Time.realtimeSinceStartup > lendCheck)
             {
                 lendCheck = Time.realtimeSinceStartup + 1;
-                try { if (Working(Stage.Survey)) { Grant(Phys.ScannerPart, Reached(Stage.Survey)); lent = true; } }
+                try { if (Working(Stage.Survey) || Working(Stage.Prospect)) { Grant(Phys.ScannerPart, true); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
             if (Career && !agencyChecked && Time.realtimeSinceStartup > started + 4) { agencyChecked = true; CheckAgencies(); }    // once per scene

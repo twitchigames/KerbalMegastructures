@@ -46,9 +46,15 @@ static class T {
   Is("stock generator gets nothing",Contract.Generate(typeof(MegaContract),0,1,Contract.State.Generated)==null);
   var mt=new KSPAchievements.CelestialBodySubtree{Body=Mun}; ProgressTracking.I.celestialBodyNodes=new[]{new KSPAchievements.CelestialBodySubtree{Body=K},mt};
   // ---- the space tower: the first three contracts ----
-  wait(); Is("no tower contract before reaching orbit",cs.Contracts.Count==0);
+  wait(); Is("from the start, before orbit: only the prospecting contract on offer",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("Prospecting"));
   { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
-    Console.WriteLine(sw0.ToString()); Is("  the window says what the first contract waits for",sw0.ToString().Contains("Next: reach orbit")&&!sw0.ToString().Contains("Contract")); }
+    Is("  the window says Mission Control has it",sw0.ToString().Contains("Mission Control has a contract: Prospecting")); }
+  accept(); wait();
+  { var sw1=new System.IO.StringWriter(); var ow1=Console.Out; GUILayout.Show=true; Console.SetOut(sw1); Call(ui,"Status"); Console.SetOut(ow1); GUILayout.Show=false;
+    Is("  accepted: a prospecting box with the share mapped, and the scanner lent",sw1.ToString().Contains("Prospecting around the Space Center")&&sw1.ToString().Contains("0% of 50%")); }
+  { var kw=Mapping.For(K,true); for(int i=0;i<kw.cells.Length;i++) kw.cells[i]=true; tick(); tick();
+    Is("  the ground round the Space Center mapped: prospecting complete, the tower line moves on",cs.Contracts[0].ContractState==Contract.State.Completed&&m.Done(Stage.Prospect));
+    for(int i=0;i<kw.cells.Length;i++) kw.cells[i]=false; cs.Contracts.Clear(); }
   ProgressTracking.I.celestialBodyHome.orbit.Done=true; wait(); Is("tower site contract offered after first orbit",cs.Contracts.Count==1&&cs.Contracts[0].Title.Contains("tower"));
   { var sw0=new System.IO.StringWriter(); var ow0=Console.Out; GUILayout.Show=true; Console.SetOut(sw0); Call(ui,"Status"); Console.SetOut(ow0); GUILayout.Show=false;
     Is("  offered: the window says to accept it in Mission Control",sw0.ToString().Contains("Accept it to start")); }
@@ -208,7 +214,7 @@ static class T {
   { var af=typeof(Contract).GetField("agent",BindingFlags.NonPublic|BindingFlags.Instance); var al=Contracts.Agents.AgentList.Instance; var rescue=new Contract(); af.SetValue(rescue,al.Ours); cs.Contracts.Add(rescue); t+=10; UnityEngine.Time.Now=t; Call(m,"Update"); Is("no polling: left alone until an event",ReferenceEquals(af.GetValue(rescue),al.Ours)); GameEvents.Contract.onOffered.Fire(rescue);
     Is("a stock contract with our agency is handed back when offered",ReferenceEquals(af.GetValue(rescue),al.Stock)&&ReferenceEquals(af.GetValue(cs.Contracts[0]),al.Ours)); af.SetValue(rescue,al.Ours); GameEvents.Contract.onContractsLoaded.Fire(); Is("  and when the save's contracts load",ReferenceEquals(af.GetValue(rescue),al.Stock)); cs.Contracts.Remove(rescue); }
   wait(); Is("only one at a time",cs.Contracts.Count==1); Call(desk,"Update"); Is("no search until accepted",!desk.Searching);
-  Is("no scanner before accepting",!ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("no search before mapping from orbit",!desk.Searching);
+  Is("the scanner is already lent from prospecting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); accept(); wait(); Is("scanner lent on accepting",ResearchAndDevelopment.Exp.Contains(Phys.ScannerPart)); t+=1; UnityEngine.Time.Now=t; Call(desk,"Update"); Is("no search before mapping from orbit",!desk.Searching);
   // ---- mapping the Mun from orbit ----
   { bool wasFlight=HighLogic.LoadedSceneIsFlight; var wasScene=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; var mv=Ship(Mun,0,0,5,Phys.ScannerPart,1e9); mv.Landed=false; double ma=250000; mv.O=new Orbit(40,0,ma,0,0,0,0,Mun){W=Math.Sqrt(Mun.Mu/(ma*ma*ma))}; var sc=mv.parts[0].gameObject.AddComponent<MegaSurveyScanner>(); sc.part=mv.parts[0]; sc.on=true; FlightGlobals.A=mv;
     Func<double,double,double> orbitMap=(mdt,until)=>{ m.maps.Clear(); Planetarium.UT=0; for(double ut=0;ut<=until;ut+=mdt){ Planetarium.UT=ut; var q=mv.O.getRelativePositionAtUT(ut); double rr=q.magnitude; mv.latitude=Math.Asin(q.z/rr)*180/Math.PI; mv.longitude=MegaMath.WrapDegrees(Math.Atan2(q.y,q.x)*180/Math.PI-360/Mun.rotationPeriod*ut+17); mv.altitude=rr-Mun.Radius; t+=.6f; UnityEngine.Time.Now=t; Call(desk,"Update"); } return Mapping.Coverage(Mun,-45,45); };
@@ -348,7 +354,7 @@ static class T {
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
   { var ov=new ConfigNode(); ov.AddValue("version",4); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("a save from before the tower moves on past the three tower steps",mo.stage==3+Stage.Survey); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   foreach(var oc in new[]{0,3,4}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
-  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",7); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
+  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",8); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -515,10 +521,10 @@ static class T {
     var lm=new MegaScenario(); lm.OnLoad(new ConfigNode()); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{lm});
     Func<List<int>> offered=()=>cs.Contracts.FindAll(c=>c is MegaContract&&c.ContractState==Contract.State.Offered).ConvertAll(c=>((MegaContract)c).StageIndex);
     Call(lm,"OfferNext"); var o1=offered();
-    Is("a new career: the tower and the Mun survey on offer together, nothing else",o1.Contains(Stage.TowerSite)&&o1.Contains(Stage.Survey)&&o1.Count==2);
+    Is("a new career: prospecting and the Mun survey on offer together, nothing else",o1.Contains(Stage.Prospect)&&o1.Contains(Stage.Survey)&&o1.Count==2);
     Call(lm,"OfferNext"); Is("  one contract per line, not offered twice",offered().Count==2);
     cs.Contracts.Clear(); for(int i=Stage.Survey;i<=Stage.ElevRide;i++) lm.done.Add(i); Call(lm,"OfferNext"); var o2=offered();
-    Is("  Mun line done, tower untouched: the ring survey and the tower on offer",o2.Contains(Stage.RingStudy)&&o2.Contains(Stage.TowerSite)&&!o2.Contains(Stage.TowerCrook));
+    Is("  Mun line done, tower line untouched: the ring survey and prospecting on offer",o2.Contains(Stage.RingStudy)&&o2.Contains(Stage.Prospect)&&!o2.Contains(Stage.TowerCrook));
     var ln=new ConfigNode(); lm.OnSave(ln); var lm2=new MegaScenario(); lm2.OnLoad(ln); Is("  steps done are saved by line",lm2.Done(Stage.ElevRide)&&!lm2.Done(Stage.TowerSite)&&lm2.stage==Stage.TowerSite);
     var oldn=new ConfigNode(); oldn.AddValue("version",5); oldn.AddValue("stage",4); oldn.AddValue("sideDone",Stage.TowerCrook); var lm3=new MegaScenario(); lm3.OnLoad(oldn);
     Is("  a save from before lines keeps its progress",lm3.Done(3)&&!lm3.Done(4)&&lm3.Done(Stage.TowerCrook));

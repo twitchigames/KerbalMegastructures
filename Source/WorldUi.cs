@@ -170,9 +170,9 @@ namespace Megastructures
             bool open = M.LineOpen(line);
             switch (line)
             {
-                case Stage.TowerLine: return open ? "the next contract will appear in Mission Control in a moment." : "reach orbit. Mission Control then offers the first megastructure contract.";
+                case Stage.TowerLine: return "the next contract will appear in Mission Control in a moment.";
                 case Stage.MunLine:
-                    if (!M.LineOpen(Stage.TowerLine)) return null;
+                    if (!M.Done(Stage.Prospect)) return null;
                     return open ? "the next contract will appear in Mission Control in a moment." : "the Mun line opens when a ship comes home from the Mun: fly there, orbit it or land on it, and come back.";
                 default: return open ? "the next contract will appear in Mission Control in a moment." : null;
             }
@@ -181,6 +181,13 @@ namespace Megastructures
         void Boxes(CelestialBody b, Vessel v)
         {
             bool here = v != null && v.mainBody == b;
+            if (Survey.Prospecting(b))
+            {
+                double cov = Survey.KscCoverage();
+                Head("Prospecting around the Space Center", Sky);
+                Row("Mapped from orbit", (cov * 100).ToString("F0") + "% of " + (Cfg.MapNeed * 100).ToString("F0") + "%", cov >= Cfg.MapNeed ? Leaf : Text);
+                NextLine(cov >= Cfg.MapNeed ? "done: the contract completes in a moment." : "put the survey scanner (Utility tab) on a rocket, reach orbit, switch it on and pass over the Space Center a few times. Time warp is fine.");
+            }
             foreach (TowerSite t in Towers.On(b))
                 TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
             if (TowerSurveyOn(b)) TowerSurveyPanel(b);

@@ -134,9 +134,9 @@ namespace Megastructures
             if (orbit)
             {
                 double south, north; Belt(b, out south, out north);
-                bool near = Survey.Rule(b) != null;
-                int pc = (int)((near ? Survey.MapCoverage(b) : Mapping.Coverage(b, south, north)) * 100);
-                string what = near ? "the near side under " + b.referenceBody.bodyName : north > 10 ? "the crater belt" : "the equator";
+                bool near = Survey.Rule(b) != null, ksc = Survey.Prospecting(b);
+                int pc = (int)((ksc ? Survey.KscCoverage() : near ? Survey.MapCoverage(b) : Mapping.Coverage(b, south, north)) * 100);
+                string what = ksc ? "the ground around the Space Center" : near ? "the near side under " + b.referenceBody.bodyName : north > 10 ? "the crater belt" : "the equator";
                 if (!s.status.StartsWith("Mapping") && !mapShown) { mapShown = true; Ui.OpenForMap(); }      // the first time in each flight, show the map
                 s.status = "Mapping from orbit: " + pc + "% of " + what;
                 s.strip = Mapping.Swath(b, v.altitude) * Math.PI / 180 * b.Radius;

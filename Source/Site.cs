@@ -283,6 +283,25 @@ namespace Megastructures
             return (la, lo) => Phys.GroundDistance(b, la, lo, ula, ulo) / b.Radius * 180 / Math.PI <= NearSide;
         }
 
+        /// <summary>How far around the Space Center the first contract wants mapped, in degrees: 150 km on Kerbin.</summary>
+        public static double KscDegrees(CelestialBody home) { return home == null ? 14 : 150000 / home.Radius * 180 / Math.PI; }
+
+        /// <summary>Career, while the prospecting contract is being worked, on the home world.</summary>
+        public static bool Prospecting(CelestialBody b)
+        {
+            MegaScenario m = MegaScenario.Instance;
+            return MegaScenario.Career && m != null && b != null && b.isHomeWorld && !m.Done(Stage.Prospect) && m.Working(Stage.Prospect);
+        }
+
+        /// <summary>How much of the ground within 150 km of the Space Center is mapped from orbit.</summary>
+        public static double KscCoverage()
+        {
+            CelestialBody home = null; foreach (CelestialBody c in FlightGlobals.Bodies) if (c.isHomeWorld) home = c;
+            if (home == null) return 0;
+            WorldMap w = Mapping.For(home, false);
+            return w == null ? 0 : w.CoverageAround(Elevators.KscLat, Elevators.KscLon, KscDegrees(home));
+        }
+
         /// <summary>How much of the ground the survey needs is mapped: the near side patch under the rule, else the crater belt.</summary>
         public static double MapCoverage(CelestialBody b)
         {

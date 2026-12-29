@@ -21,6 +21,8 @@ namespace Megastructures
         /// <summary>Steps in the chain. Side steps come after them in the list.</summary>
         public const int Chain = 12;
         public const int TowerCrook = 12;
+        /// <summary>The very first contract: map the ground around the Space Center from orbit. It finds the alloy.</summary>
+        public const int Prospect = 13;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -28,7 +30,7 @@ namespace Megastructures
         /// the crook after the tower. Lines overlap.
         /// </summary>
         public static readonly int[][] Lines = {
-            new[] { TowerSite, TowerBuild, TowerRide },
+            new[] { Prospect, TowerSite, TowerBuild, TowerRide },
             new[] { Survey, Station, FirstThrow, ElevStudy, ElevBase, ElevCable, ElevRide },
             new[] { RingStudy, Ring },
             new[] { TowerCrook } };
@@ -54,8 +56,8 @@ namespace Megastructures
                 advance = 40000, funds = 160000, science = 25, reputation = 20,
                 goals = new[] { "towerfoot", "towerpower", "towerbuilt" }, unlocks = new string[0] },
             new Stage { title = "Top floor: launch from the tower", prestige = "Significant",
-                synopsis = "Ride the tower lift to the pad, then launch from there into orbit.",
-                description = "Drive a rocket to the foot of the tower, load it onto the lift and ride to the top. The pad's clamps hold it until its engines can lift it. From there it is only the last 50 km to space, through air a few percent as thick as at the bottom.",
+                synopsis = "Launch from the tower in the VAB (or load a rocket at its foot), ride the lift to the pad, then launch from there into orbit.",
+                description = "Get a rocket onto the tower's lift and ride it to the top. The easy way: in the VAB, press Launch from the tower in the tower's box in the Megastructures window, then launch as usual, and the rocket starts on the lift at the foot. You can also drive or fly one to the foot and load it there. At the top the pad's clamps hold it until its engines can lift it. From there it is only the last 50 km to space, through air a few percent as thick as at the bottom.",
                 done = "Orbit, from the top of a tower. The engineers are already talking about the Mun.",
                 advance = 30000, funds = 140000, science = 30, reputation = 20,
                 goals = new[] { "towerup", "towerorbit" }, unlocks = new string[0] },
@@ -119,6 +121,14 @@ namespace Megastructures
                 done = "The crook is open. Ships now leave the top of the tower already moving. Please keep arms and solar panels inside the sled.",
                 advance = 40000, funds = 180000, science = 30, reputation = 20,
                 goals = new[] { "crookbuilt", "crookorbit" }, unlocks = new string[0] },
+
+            // ---- the first contract, first in the tower line ----
+            new Stage { title = "Prospecting: map the ground around the Space Center", prestige = "Trivial",
+                synopsis = "Reach orbit with the survey scanner and map the ground within 150 km of the Space Center.",
+                description = "The company's geologists are sure there is something worth having under the hills around the Space Center, and equally sure they will not find it on foot. They would like a look from above. We are lending you a survey scanner (Utility tab in the VAB). Put it on any rocket that can reach orbit, switch it on, and let it sweep the land around the Space Center: about half of it will do, and time warp is fine. Pass over it a few times; an orbit that is not quite over the equator covers more.",
+                done = "The scans show three deposits of something nobody can quite name: light, cold and absurdly strong. The engineers have stopped laughing at the geologists.",
+                advance = 8000, funds = 30000, science = 15, reputation = 5,
+                goals = new[] { "mapksc" }, unlocks = new[] { Phys.ScannerPart } },
         };
     }
 
@@ -179,7 +189,7 @@ namespace Megastructures
         /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
         /// </summary>
         public bool Outdated { get; private set; }
-        const int Plan = 7;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
+        const int Plan = 8;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
         protected override void OnSave(ConfigNode node)
         {
             node.AddValue("step", stage); node.AddValue("plan", Plan);
@@ -240,6 +250,7 @@ namespace Megastructures
                 case "towerorbit": return "Launch from the tower pad into orbit";
                 case "crookbuilt": return "Unload " + Cfg.CrookTonnes + " t of station parts at the tower for the crook";
                 case "crookorbit": return "Throw a ship off the crook, then reach orbit";
+                case "mapksc": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the ground within 150 km of the Space Center, from orbit, with the survey scanner";
                 case "mapmun": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of the Mun's near side within " + Survey.NearSide + "° of the point under Kerbin, from orbit, with the survey scanner";
                 case "survey3": return "Map three possible launch sites up close with a survey scanner";
                 case "sitechosen": return "Choose a launch site within " + Survey.NearSide + "° of the point under Kerbin, in the Megastructures window";
@@ -317,6 +328,7 @@ namespace Megastructures
                 return m.Stat(key) - start >= need - 1e-9;
             }
             if (g == "mapmun") return Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed - 1e-9;
+            if (g == "mapksc") return Survey.KscCoverage() >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;
             Vessel v = FlightGlobals.ActiveVessel;
             if (v == null || !v.loaded || v.isEVA) return false;

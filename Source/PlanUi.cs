@@ -65,6 +65,7 @@ namespace Megastructures
 
         static int JobFor(int step)
         {
+            if (step == Stage.Prospect) return 0;      // the scanner, to orbit
             if (step < Stage.Survey) return 1;          // the tower is all station parts deliveries
             if (step == Stage.Survey) return 0;
             if (step == Stage.Station) return 1;

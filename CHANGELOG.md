@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.29 - 2026-12-29 (test build)
+- **A first contract from day one: Prospecting.** Take the survey scanner (lent to you) to orbit and map half the ground within 150 km of the Space Center. The scans find the three alloy deposits, and the tower site contract follows. While it runs, Kerbin's section has a Prospecting box with the share mapped, and the scanner's map marks the Space Center.
+- **The launch-from-the-tower contract mentions the VAB button.** It used to say to drive a rocket to the tower; it now starts with Launch from the tower in the VAB, with driving there as the other way.
+- Career saves past the tower site count prospecting as done.
+
+
 ## 0.4.28 - 2026-12-29 (test build)
 - **Pick which tower to launch from.** With more than one open tower on Kerbin, each other open tower's box in the VAB has Launch from this tower. The pick is kept in the save; if that tower is removed, the first open one takes over. Before, launches always went from the first tower built.
 
