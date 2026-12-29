@@ -34,8 +34,27 @@ namespace Megastructures
         public double TowerSearchProgress { get; private set; }
         ConfigNode savedLift;
         readonly List<TowerDrawer> towerDrawers = new List<TowerDrawer>();
-        public int stage;                // contract steps finished
-        public readonly List<int> sideDone = new List<int>();     // side steps finished
+        /// <summary>Contract steps finished, in any line.</summary>
+        public readonly List<int> done = new List<int>();
+        public bool Done(int step) { return done.Contains(step); }
+        /// <summary>The first chain step not yet finished: how far the tower-then-Mun story has got, for old checks and tests.</summary>
+        public int stage { get { for (int i = 0; i < Stage.Chain; i++) if (!done.Contains(i)) return i; return Stage.Chain; } }
+        /// <summary>This step is the next one in its line: the ones before it are done, it is not.</summary>
+        public bool Reached(int step) { int b = Stage.Before(step); return !Done(step) && (b < 0 || Done(b)); }
+        /// <summary>A line's next step, or -1 when the line is finished.</summary>
+        public int Next(int line) { foreach (int s in Stage.Lines[line]) if (!Done(s)) return s; return -1; }
+        /// <summary>Whether a line's trip or earlier step has happened, so its contracts can be offered.</summary>
+        public bool LineOpen(int line)
+        {
+            switch (line)
+            {
+                case Stage.TowerLine: return Cfg.Test || ReachedOrbit();
+                case Stage.MunLine: return Cfg.Test || BackFromMoon();
+                case Stage.RingLine: return Done(Stage.ElevRide);
+                case Stage.CrookLine: return Done(Stage.TowerRide);
+            }
+            return false;
+        }
         ConfigNode savedRide; float beaconCheck;            // an elevator ride in progress when the game was saved
         float started, nextCheck;
         bool agencyChecked, agencyBroken;
@@ -119,7 +138,7 @@ namespace Megastructures
         /// </summary>
         public override void OnSave(ConfigNode node)
         {
-            Safe("progress", () => { node.AddValue("version", 5); node.AddValue("stage", stage); foreach (int i in sideDone) node.AddValue("sideDone", i); });
+            Safe("progress", () => { node.AddValue("version", 6); foreach (int i in done) node.AddValue("done", i); });
             Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
@@ -148,14 +167,19 @@ namespace Megastructures
         void Load(ConfigNode node)
         {
             structures.Clear(); stats.Clear();
-            stage = (int)Structure.Num(node, "stage");
-            sideDone.Clear();
-            foreach (string v in node.GetValues("sideDone")) { int i; if (int.TryParse(v, out i) && i >= Stage.Chain && i < Stage.All.Length && !sideDone.Contains(i)) sideDone.Add(i); }
-            // 0.1 had two steps before the elevator study where there are now five.
-            // 0.1 had two steps before the elevator study, 0.2 had four deliveries-and-crew steps, now there are two.
+            done.Clear();
             int saved = (int)Structure.Num(node, "version");
-            // Alpha: saves are not kept compatible. Before 0.4 there was no tower; its three steps now come first.
-            if (saved < 5 && stage > 0) stage += Stage.Survey;
+            if (saved >= 6)
+                foreach (string v in node.GetValues("done")) { int i; if (int.TryParse(v, out i) && i >= 0 && i < Stage.All.Length && !done.Contains(i)) done.Add(i); }
+            else
+            {
+                // Before contract lines, one count of chain steps done, and side steps listed apart.
+                // Alpha: saves are not kept compatible. Before 0.4 there was no tower; its three steps now come first.
+                int old = (int)Structure.Num(node, "stage");
+                if (saved < 5 && old > 0) old += Stage.Survey;
+                for (int i = 0; i < Math.Min(old, Stage.Chain); i++) done.Add(i);
+                foreach (string v in node.GetValues("sideDone")) { int i; if (int.TryParse(v, out i) && i >= Stage.Chain && i < Stage.All.Length && !done.Contains(i)) done.Add(i); }
+            }
             towers.Clear(); towerCandidates.Clear(); towerSearch = null;
             Ui.Collapsed.Clear(); foreach (string k in node.GetValues("collapsed")) Ui.Collapsed.Add(k);
             visited.Clear(); foldedWorlds.Clear(); hidden.Clear();
@@ -212,8 +236,10 @@ namespace Megastructures
                     if (st != "Offered" && st != "Active") continue;
                     c.Unregister(); cs.Contracts.Remove(c);
                 }
-            sideDone.RemoveAll(i => Stage.All[i].after >= step);      // side steps not yet reached are offered again in their turn
-            stage = step; staffed = step > 2; elevStaffed = step > Stage.ElevRide; lent = false;
+            // Test: every chain step before this one done, the rest not; side steps not yet reached are offered again in their turn.
+            List<int> side = done.FindAll(i => Stage.All[i].Side && Stage.All[i].after < step);
+            done.Clear(); for (int i = 0; i < step; i++) done.Add(i); done.AddRange(side);
+            staffed = step > 2; elevStaffed = step > Stage.ElevRide; lent = false;
             if (step == 0) candidates.Clear();      // a fresh survey, which will not offer craters that already have a station
             nextCheck = 0; started = Time.realtimeSinceStartup - 10;
             if (cs != null) GameEvents.Contract.onContractsListChanged.Fire();
@@ -223,22 +249,23 @@ namespace Megastructures
         public static void StageCompleted(int done)
         {
             if (Instance == null) { Debug.LogError("[Megastructures] Stage finished with no scenario loaded"); return; }
-            if (done >= 0 && done < Stage.All.Length && Stage.All[done].Side) { if (!Instance.sideDone.Contains(done)) Instance.sideDone.Add(done); }
-            else Instance.stage = Math.Max(Instance.stage, done + 1);
-            Instance.GrantParts(true);
+            if (done >= 0 && done < Stage.All.Length && !Instance.done.Contains(done)) Instance.done.Add(done);
+            Instance.GrantParts(true, done);
             Instance.nextCheck = Time.realtimeSinceStartup + 5;
         }
 
         /// <summary>Career: parts from finished stages. Science and sandbox have no contracts, so everything.</summary>
-        void GrantParts(bool announce)
+        void GrantParts(bool announce) { GrantParts(announce, -1); }
+
+        void GrantParts(bool announce, int just)
         {
             if (ResearchAndDevelopment.Instance == null) return;   // sandbox: already available
             for (int i = 0; i < Stage.All.Length; i++)
             {
-                if (Career && (Stage.All[i].Side ? !sideDone.Contains(i) : i >= stage)) continue;
+                if (Career && !Done(i)) continue;
                 foreach (string name in Stage.All[i].unlocks)
                 {
-                    Grant(name, announce && i == stage - 1);
+                    Grant(name, announce && i == just);
                 }
             }
         }
@@ -301,7 +328,7 @@ namespace Megastructures
             if (Career && !lent && Time.realtimeSinceStartup > started + 3 && Time.realtimeSinceStartup > lendCheck)
             {
                 lendCheck = Time.realtimeSinceStartup + 1;
-                try { if (Working(Stage.Survey)) { Grant(Phys.ScannerPart, stage == Stage.Survey); lent = true; } }
+                try { if (Working(Stage.Survey)) { Grant(Phys.ScannerPart, Reached(Stage.Survey)); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
             if (Career && !agencyChecked && Time.realtimeSinceStartup > started + 4) { agencyChecked = true; CheckAgencies(); }    // once per scene
@@ -311,14 +338,14 @@ namespace Megastructures
                 try { Workers.FixRecruits(); } catch (Exception e) { recruitsBroken = true; Debug.LogException(e); }
             }
             // And two operators with the elevator riding contract.
-            if (Career && !elevStaffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.ElevRide) && stage <= Stage.ElevRide)
+            if (Career && !elevStaffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.ElevRide) && !Done(Stage.ElevRide))
             {
                 elevStaffed = true;
                 try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " climber operators have joined. Fly them to the elevator base as passengers."); }
                 catch (Exception e) { Debug.LogException(e); }
             }
             // The first two workers come with the commissioning contract.
-            if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.FirstThrow) && stage <= Stage.FirstThrow)
+            if (Career && !staffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.FirstThrow) && !Done(Stage.FirstThrow))
             {
                 staffed = true;
                 try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " station workers have joined. Fly them to the station as passengers."); }
@@ -475,8 +502,8 @@ namespace Megastructures
             bool rebranded = false;
             foreach (Contract c in cs.Contracts) if (c is MegaContract && ((MegaContract)c).EnsureAgent()) rebranded = true;
             if (rebranded) GameEvents.Contract.onContractsListChanged.Fire();
-            // The chain has one contract out at a time; each side step has its own.
-            bool chainOut = false; List<int> sideOut = new List<int>();
+            // Each line has one contract out at a time.
+            List<int> linesOut = new List<int>();
             foreach (Contract c in cs.Contracts.ToArray())
             {
                 MegaContract old = c as MegaContract;
@@ -484,14 +511,13 @@ namespace Megastructures
                 if (old == null) continue;
                 string s = c.ContractState.ToString();
                 if (s != "Offered" && s != "Active") continue;
-                if (old.StageIndex >= Stage.Chain) sideOut.Add(old.StageIndex); else chainOut = true;
+                linesOut.Add(Stage.LineOf(old.StageIndex));
             }
-            for (int i = Stage.Chain; i < Stage.All.Length; i++)
-                if (stage > Stage.All[i].after && !sideDone.Contains(i) && !sideOut.Contains(i)) Offer(cs, i);
-            if (chainOut || stage >= Stage.Chain) return;
-            if (stage == Stage.TowerSite && !Cfg.Test && !ReachedOrbit()) return;
-            if (stage == Stage.Survey && !Cfg.Test && !BackFromMoon()) return;
-            Offer(cs, stage);
+            for (int l = 0; l < Stage.Lines.Length; l++)
+            {
+                int next = Next(l);
+                if (next >= 0 && !linesOut.Contains(l) && LineOpen(l)) Offer(cs, next);
+            }
         }
 
         void Offer(ContractSystem cs, int step)
@@ -560,7 +586,7 @@ namespace Megastructures
         }
 
         /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
-        public bool SurveyOpen { get { return (!Career || stage >= Stage.Survey) && (desk != null && desk.ShowSurvey || Career && stage == Stage.Survey && Working(Stage.Survey)); } }
+        public bool SurveyOpen { get { return desk != null && desk.ShowSurvey || Career && Reached(Stage.Survey) && Working(Stage.Survey); } }
 
         /// <summary>Is this step's contract offered or accepted, and not yet done?</summary>
         public bool OnOffer(int step)
@@ -576,7 +602,7 @@ namespace Megastructures
 
         public bool Working(int step)
         {
-            if (!Career || (step < Stage.Chain ? stage > step : sideDone.Contains(step))) return true;
+            if (!Career || Done(step)) return true;
             if (ContractSystem.Instance == null) return false;
             foreach (Contract c in ContractSystem.Instance.Contracts)
             {

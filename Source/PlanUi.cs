@@ -76,7 +76,13 @@ namespace Megastructures
         {
             if (InEditor && Time.realtimeSinceStartup > loadNext) { load = Load.Read(); loadNext = Time.realtimeSinceStartup + 0.4f; }
             if (!InEditor) load = null;
-            if (job < 0) job = MegaScenario.Career ? JobFor(M.stage) : 1;
+            if (job < 0)
+            {
+                // Career: the job for whichever line has a contract being worked, the Mun line first.
+                int st = M.Next(Stage.MunLine);
+                if (st < 0 || !M.Working(st)) st = M.Next(Stage.TowerLine) >= 0 ? M.Next(Stage.TowerLine) : M.Next(Stage.MunLine);
+                job = MegaScenario.Career ? JobFor(st < 0 ? Stage.Chain : st) : 1;
+            }
 
             Head("Ship check: what is it for?", Leaf);
             for (int row = 0; row < 2; row++)

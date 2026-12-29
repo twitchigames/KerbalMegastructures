@@ -50,7 +50,7 @@ namespace Megastructures
                 if (Time.realtimeSinceStartup < next) return;
                 next = Time.realtimeSinceStartup + 0.5f;
                 // In career the crater search starts by itself once enough of the Mun is mapped from orbit.
-                if (MegaScenario.Career && M.stage == Stage.Survey && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(Stage.Survey)
+                if (MegaScenario.Career && M.Reached(Stage.Survey) && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(Stage.Survey)
                     && Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed) Begin(Survey.Target);
                 Passes();
                 Waypoints();

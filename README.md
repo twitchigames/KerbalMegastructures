@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.23
+For Kerbal Space Program 1.12. Current version: 0.4.24
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -15,7 +15,7 @@ The mod comes with a Kerbal Megastructures flag, which you can pick in the flag 
 Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
-Contracts appear one at a time in Mission Control, starting once you have reached orbit. The Mun contracts start once you have also come home from Mun orbit or a landing.
+Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line (1 to 3) starts once you have reached orbit. The Mun line (4 to 10: the station, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (11 and 12) starts once the elevator is done.
 
 | # | Do this | Unlocks |
 |---|---|---|

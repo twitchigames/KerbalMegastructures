@@ -192,9 +192,9 @@ static class T {
       Is("  thrown: off the end at "+cExitV.ToString("F0")+" m/s after "+secs.ToString("F0")+" s, "+Phys.Sub(endP,railEnd).magnitude.ToString("F1")+" m from the rail's end",cleared&&Math.Abs(cride.now-1000)<1&&Math.Abs(cExitV-1000)<5&&secs>30&&secs<45&&Phys.Sub(endP,railEnd).magnitude<20);
       Is("  counted, and watched for orbit",m.Stat("crookThrows")>=1&&m.crookLaunched==cv.id.ToString()&&RailRide.Current==null);
       cv.situation="ORBITING"; Call(m,"Update"); Is("  orbit after the crook counted",m.Stat("crookOrbits")>=1&&m.crookLaunched=="");
-      tick(); Is("  crook contract complete, the chain where it was",ck.ContractState==Contract.State.Completed&&m.sideDone.Contains(Stage.TowerCrook)&&m.stage==Stage.Survey);
+      tick(); Is("  crook contract complete, the chain where it was",ck.ContractState==Contract.State.Completed&&m.done.Contains(Stage.TowerCrook)&&m.stage==Stage.Survey);
       wait(); Is("  not offered again",cs.Contracts.FindAll(c=>c.Title.Contains("crook")&&c.ContractState==Contract.State.Offered).Count==0);
-      var ccn=new ConfigNode(); m.OnSave(ccn); Is("  saved: side step done, crook built",new List<string>(ccn.GetValues("sideDone")).Contains(Stage.TowerCrook.ToString())&&ccn.GetNode("TOWER").GetValue("crook")!=null);
+      var ccn=new ConfigNode(); m.OnSave(ccn); Is("  saved: side step done, crook built",new List<string>(ccn.GetValues("done")).Contains(Stage.TowerCrook.ToString())&&ccn.GetNode("TOWER").GetValue("crook")!=null);
       var cdraw=new CrookDrawing(); cdraw.Tick(tw,co+cfw*200+cup*500); var pools=(Dictionary<string,List<GameObject>>)typeof(CrookDrawing).GetField("pools",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(cdraw);
       int trusses=pools.ContainsKey("crook_truss")?pools["crook_truss"].FindAll(pg=>pg.activeSelf).Count:0, rails=pools.ContainsKey("rail")?pools["rail"].FindAll(pg=>pg.activeSelf).Count:0;
       Is("  drawn near the camera from a small pool: "+trusses+" girder, "+rails+" rail pieces",trusses>20&&trusses<250&&rails>10&&rails<120);
@@ -348,7 +348,7 @@ static class T {
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
   { var ov=new ConfigNode(); ov.AddValue("version",4); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("a save from before the tower moves on past the three tower steps",mo.stage==3+Stage.Survey); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   foreach(var oc in new[]{0,3,4}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
-  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",6); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
+  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",7); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -510,6 +510,19 @@ static class T {
   // save and load
   var node=new ConfigNode(); m.OnSave(node); var m2=new MegaScenario(); m2.OnLoad(node);
   Is("save round trip",m2.stage==Stage.Chain&&m2.structures.Count==1&&m2.structures[0].segments.Count==6&&m2.bases.Count==1&&m2.bases[0].Body==K&&m2.Stat("elevatorUp")>=120&&m2.Stat("ringsBuilt")>=1);
+  { // contract lines run side by side: the tower and the Mun at once, the ring once the elevator is done, whatever the tower's state
+    var keep=new List<Contract>(cs.Contracts); cs.Contracts.Clear(); bool wasT=Cfg.Test; Cfg.Test=true;
+    var lm=new MegaScenario(); lm.OnLoad(new ConfigNode()); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{lm});
+    Func<List<int>> offered=()=>cs.Contracts.FindAll(c=>c is MegaContract&&c.ContractState==Contract.State.Offered).ConvertAll(c=>((MegaContract)c).StageIndex);
+    Call(lm,"OfferNext"); var o1=offered();
+    Is("a new career: the tower and the Mun survey on offer together, nothing else",o1.Contains(Stage.TowerSite)&&o1.Contains(Stage.Survey)&&o1.Count==2);
+    Call(lm,"OfferNext"); Is("  one contract per line, not offered twice",offered().Count==2);
+    cs.Contracts.Clear(); for(int i=Stage.Survey;i<=Stage.ElevRide;i++) lm.done.Add(i); Call(lm,"OfferNext"); var o2=offered();
+    Is("  Mun line done, tower untouched: the ring survey and the tower on offer",o2.Contains(Stage.RingStudy)&&o2.Contains(Stage.TowerSite)&&!o2.Contains(Stage.TowerCrook));
+    var ln=new ConfigNode(); lm.OnSave(ln); var lm2=new MegaScenario(); lm2.OnLoad(ln); Is("  steps done are saved by line",lm2.Done(Stage.ElevRide)&&!lm2.Done(Stage.TowerSite)&&lm2.stage==Stage.TowerSite);
+    var oldn=new ConfigNode(); oldn.AddValue("version",5); oldn.AddValue("stage",4); oldn.AddValue("sideDone",Stage.TowerCrook); var lm3=new MegaScenario(); lm3.OnLoad(oldn);
+    Is("  a save from before lines keeps its progress",lm3.Done(3)&&!lm3.Done(4)&&lm3.Done(Stage.TowerCrook));
+    cs.Contracts.Clear(); cs.Contracts.AddRange(keep); Cfg.Test=wasT; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   var cn=new ConfigNode(); cs.Contracts[3].SaveIt(cn); var c2=new MegaContract(); c2.LoadIt(cn); Is("contract round trip",c2.StageIndex==((MegaContract)cs.Contracts[3]).StageIndex&&c2.Title==cs.Contracts[3].Title);
   foreach(var st in Stage.All) foreach(var gl in st.goals) if(Goals.Title(gl)==gl) Is("goal has a title: "+gl,false);
   Is("version "+Ui.Version+" matches VERSION",Ui.Version==System.IO.File.ReadAllText("VERSION").Trim());

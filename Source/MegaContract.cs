@@ -22,6 +22,23 @@ namespace Megastructures
         public const int Chain = 12;
         public const int TowerCrook = 12;
 
+        /// <summary>
+        /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
+        /// another line's step: the tower once in orbit, the Mun once home from the Mun, the ring after the elevator,
+        /// the crook after the tower. Lines overlap.
+        /// </summary>
+        public static readonly int[][] Lines = {
+            new[] { TowerSite, TowerBuild, TowerRide },
+            new[] { Survey, Station, FirstThrow, ElevStudy, ElevBase, ElevCable, ElevRide },
+            new[] { RingStudy, Ring },
+            new[] { TowerCrook } };
+        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3;
+
+        public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
+
+        /// <summary>The step before this one in its line, or -1 for a line's first.</summary>
+        public static int Before(int step) { int l = LineOf(step); if (l < 0) return -1; int i = Array.IndexOf(Lines[l], step); return i > 0 ? Lines[l][i - 1] : -1; }
+
         public static readonly Stage[] All =
         {
             new Stage { title = "Tall order: choose a space tower site", prestige = "Trivial",
@@ -162,7 +179,7 @@ namespace Megastructures
         /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
         /// </summary>
         public bool Outdated { get; private set; }
-        const int Plan = 6;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
+        const int Plan = 7;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
         protected override void OnSave(ConfigNode node)
         {
             node.AddValue("step", stage); node.AddValue("plan", Plan);

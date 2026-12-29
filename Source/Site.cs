@@ -277,7 +277,7 @@ namespace Megastructures
         public static Func<double, double, bool> Rule(CelestialBody b)
         {
             MegaScenario m = MegaScenario.Instance;
-            if (!MegaScenario.Career || m == null || m.stage != Stage.Survey || b == null || b != Target) return null;
+            if (!MegaScenario.Career || m == null || !m.Reached(Stage.Survey) || b == null || b != Target) return null;
             double ula, ulo;
             if (!Under(b, out ula, out ulo)) return null;
             return (la, lo) => Phys.GroundDistance(b, la, lo, ula, ulo) / b.Radius * 180 / Math.PI <= NearSide;

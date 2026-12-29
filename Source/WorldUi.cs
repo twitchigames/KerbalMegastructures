@@ -77,7 +77,8 @@ namespace Megastructures
             if (b == null || Phys.IsStar(b)) return false;
             if (b.isHomeWorld || M.visited.Contains(b.bodyName) || Has(b)) return true;
             if (b == towerWorld || b == stationWorld || b == baseWorld || b == ringWorld) return true;
-            if (MegaScenario.Career && M.stage < Stage.Chain && StageWorld(M.stage) == b && (M.OnOffer(M.stage) || M.Working(M.stage))) return true;
+            if (MegaScenario.Career)
+                for (int l = 0; l < Stage.Lines.Length; l++) { int st = M.Next(l); if (st >= 0 && StageWorld(st) == b && (M.OnOffer(st) || M.Working(st))) return true; }
             foreach (CelestialBody m in Moons(b)) if (Shows(m)) return true;
             return false;
         }
@@ -139,23 +140,40 @@ namespace Megastructures
         {
             if (MegaScenario.Career)
             {
-                int st = M.stage;
-                if (st < Stage.Chain)
+                // One line for each contract line with something to say about this world.
+                HashSet<string> said = new HashSet<string>();
+                for (int l = 0; l < Stage.Lines.Length; l++)
                 {
+                    int st = M.Next(l);
+                    if (st < 0) continue;
                     Stage s = Stage.All[st];
                     bool working = M.Working(st), offered = M.OnOffer(st);
-                    if (working && StageWorld(st) == b) NextLine("contract " + (st + 1) + " of " + Stage.Chain + ", " + s.title + ": " + string.Join("; ", Array.ConvertAll(s.goals, g => Goals.Title(g))) + ".");
-                    else if (offered && StageWorld(st) == b) NextLine("Mission Control has a contract: " + s.title + ". Accept it to start.");
-                    else if (!working && !offered && b.isHomeWorld) NextLine(Waiting());
+                    string line = null;
+                    if (working && StageWorld(st) == b) line = "contract " + s.title + ": " + string.Join("; ", Array.ConvertAll(s.goals, g => Goals.Title(g))) + ".";
+                    else if (offered && StageWorld(st) == b) line = st == Stage.TowerCrook ? "Mission Control offers the crook, an upgrade for the tower, whenever you like." : "Mission Control has a contract: " + s.title + ". Accept it to start.";
+                    else if (!working && !offered && b.isHomeWorld) line = LineWaiting(l);
+                    if (line != null && said.Add(line)) NextLine(line);
                 }
-                if (b.isHomeWorld && M.OnOffer(Stage.TowerCrook) && !M.Working(Stage.TowerCrook))
-                    NextLine("Mission Control offers the crook, an upgrade for the tower, whenever you like.");
                 return;
             }
             if (Has(b) || b == towerWorld || b == stationWorld || b == baseWorld || b == ringWorld) return;
             if (b.isHomeWorld) NextLine("plan something below, or fly to another world.");
             else if (b.pqsController == null) NextLine(b.bodyName + " has no ground to build on.");
             else if (!b.atmosphere && Survey.CanHost(b)) NextLine(b.bodyName + " has no air, so a launch station can work here.");
+        }
+
+        /// <summary>Career, home world: what a line with no contract out is waiting for. Null when it need not say.</summary>
+        string LineWaiting(int line)
+        {
+            bool open = M.LineOpen(line);
+            switch (line)
+            {
+                case Stage.TowerLine: return open ? "the next contract will appear in Mission Control in a moment." : "reach orbit. Mission Control then offers the first megastructure contract.";
+                case Stage.MunLine:
+                    if (!M.LineOpen(Stage.TowerLine)) return null;
+                    return open ? "the next contract will appear in Mission Control in a moment." : "the Mun line opens when a ship comes home from the Mun: fly there, orbit it or land on it, and come back.";
+                default: return open ? "the next contract will appear in Mission Control in a moment." : null;
+            }
         }
 
         void Boxes(CelestialBody b, Vessel v)
@@ -187,19 +205,19 @@ namespace Megastructures
         bool TowerSurveyOn(CelestialBody b)
         {
             if (b == towerWorld) return true;
-            return MegaScenario.Career && b.isHomeWorld && Towers.On(b).Count == 0 && M.stage == Stage.TowerSite && M.Working(Stage.TowerSite);
+            return MegaScenario.Career && b.isHomeWorld && Towers.On(b).Count == 0 && M.Reached(Stage.TowerSite) && M.Working(Stage.TowerSite);
         }
 
         bool StationSurveyOn(CelestialBody b)
         {
             if (b == stationWorld) return true;
-            return MegaScenario.Career && M.stage == Stage.Survey && b == Survey.Target && (M.Working(Stage.Survey) || M.OnOffer(Stage.Survey));
+            return MegaScenario.Career && M.Reached(Stage.Survey) && b == Survey.Target && (M.Working(Stage.Survey) || M.OnOffer(Stage.Survey));
         }
 
         bool BaseSurveyOn(CelestialBody b)
         {
             if (b == baseWorld) return true;
-            return MegaScenario.Career && b.isHomeWorld && M.stage == Stage.ElevStudy && M.Working(Stage.ElevStudy) && !M.bases.Exists(x => x.Body == b);
+            return MegaScenario.Career && b.isHomeWorld && M.Reached(Stage.ElevStudy) && M.Working(Stage.ElevStudy) && !M.bases.Exists(x => x.Body == b);
         }
 
         // ---- start something here ----
@@ -215,7 +233,7 @@ namespace Megastructures
             {
                 int n = Towers.On(b).Count;
                 // In career the first tower comes from a contract; once that is done, more can be bought.
-                if (!career || b.isHomeWorld && M.stage > Stage.TowerRide && n > 0)
+                if (!career || b.isHomeWorld && M.Done(Stage.TowerRide) && n > 0)
                 {
                     labels.Add(towerWorld == b ? "Hide the space tower survey" : (n > 0 ? "Plan another space tower" : "Plan a space tower") + (career ? Price(Cfg.TowerPrice) : ""));
                     acts.Add(() => { towerWorld = towerWorld == w ? null : w; lookingTower = null; }); can.Add(towerWorld == b || !career || Afford(Cfg.TowerPrice));
@@ -229,7 +247,7 @@ namespace Megastructures
             if (surface && !b.atmosphere && Survey.CanHost(b))
             {
                 int n = M.sites.FindAll(x => x.Body == b).Count;
-                if (!career || b == Survey.Target && M.stage > Stage.Station && n > 0)
+                if (!career || b == Survey.Target && M.Done(Stage.Station) && n > 0)
                 {
                     labels.Add(stationWorld == b ? "Hide the launch station survey" : (n > 0 ? "Plan another launch station" : "Plan a launch station") + (career ? Price(Cfg.StationPrice) : ""));
                     acts.Add(() => { stationWorld = stationWorld == w ? null : w; looking = null; if (M.Desk != null) M.Desk.ShowSurvey = stationWorld != null; });

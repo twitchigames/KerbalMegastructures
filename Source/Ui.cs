@@ -109,14 +109,6 @@ namespace Megastructures
             pending = a; pendingName = what; error = "";
         }
 
-        /// <summary>Career, with no contract of ours out yet: what the next one is waiting for.</summary>
-        string Waiting()
-        {
-            if (M.stage == Stage.TowerSite && !MegaScenario.ReachedOrbit()) return "reach orbit. Mission Control then offers the first megastructure contract.";
-            if (M.stage == Stage.Survey && !MegaScenario.BackFromMoon()) return "the next stage is the Mun: fly there, orbit it or land on it, and come home. Mission Control then offers a contract.";
-            return "the next contract will appear in Mission Control in a moment.";
-        }
-
         int pickStep = -1;
 
         /// <summary>Test mode only: move contract progress to any step.</summary>

@@ -59,7 +59,7 @@ namespace Megastructures
             Head("Launch site survey: " + t.bodyName);
             if (!M.Working(Stage.Survey))
             {
-                bool offered = !MegaScenario.Career || M.stage > Stage.Survey || Cfg.Test || MegaScenario.BackFromMoon();
+                bool offered = !MegaScenario.Career || M.Done(Stage.Survey) || Cfg.Test || MegaScenario.BackFromMoon();
                 NextLine(offered ? "accept the survey contract in Mission Control to begin." : "the survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
                 return;
             }

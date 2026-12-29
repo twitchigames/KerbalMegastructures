@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.24 - 2026-12-29 (test build)
+- **Career contracts come in lines that run side by side.** The tower line starts once you reach orbit, as before, and is always offered first. The Mun line (survey, station, first throw, then the elevator) now starts as soon as you come home from the Mun, whether or not the tower is done. The ring line follows the elevator; the crook follows the tower. Each line has one contract out at a time.
+- **The window says what each line is waiting for**, on the world it belongs to: reach orbit, come home from the Mun, or a contract on offer.
+- Career saves keep their progress. Contracts on offer from older builds are withdrawn and offered again under the new plan.
+
+
 ## 0.4.23 - 2026-12-29 (test build)
 - **The tower contract has a reason.** Prospectors have found three deposits of a super alloy near the Space Center, and the tower goes on one of them: the three tower sites are those deposits. The window says so too.
 - **Career: the first Mun station goes on the near side.** The best Munar cable only grows near the equator under Kerbin, so the survey contract now wants the station within 15° of the point directly under Kerbin. Map that patch from orbit (half of it), scan the lines marked inside it, and choose one; sites outside it are turned down. The point is marked in red on the survey map. A rail there pointing east throws ships back along the Mun's orbit, towards home.
