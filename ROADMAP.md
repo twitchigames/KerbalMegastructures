@@ -11,10 +11,10 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 |---------|-----------|---------------|--------|
 | 0.4.x | Reaching orbit | **Space tower**, then the crook | Done, final checks in game |
 | 0.2.x | Coming home from the Mun | **Mun mass driver** (near side, makes cable) | Done |
-| — | The Mun station's first throw | **Mass catcher**: catches what any mass driver fires, a side line like the crook | To come |
 | — | The Mun station's first throw | **Skyhook**, made of Munar cable, the step before the elevator | To come |
 | 0.3.x | The skyhook | **Space elevator** | Works, needs a career playthrough and polish |
 | 0.5.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | Next |
+| — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the crook | To come |
 | 0.6.x | The elevator and the loop | **Orbital ring**, any number at different heights | Prototype |
 | — | Later stages | Duna-Ike cable, Jool's moons, towers and stations on every world | Later |
 
@@ -22,7 +22,7 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 2. **Mun mass driver.** Site surveys, a station and rail built from deliveries, and launches off the crater wall. It is where Munar cable comes from.
 3. **Skyhook / rotovator.** A spinning tether a few hundred kilometres long in low Kerbin orbit, made of Munar cable. Its tip dips down slower than orbital speed: you meet it, it grabs you, and it flings you higher. The grab window is generous, so this is not a precision wall. Every catch costs it height. Until the mass catcher exists, it gets that back from its own engines, slowly.
 4. **Space elevator.** The same cable, ten times longer, hanging from stationary orbit: an orbital survey, a base, a counterweight placed in its slot, and the climb. Every step works, but it is rough and needs a full career playthrough and polish.
-5. **Mass catcher.** A station that catches what the Mun driver fires, turning the Mun into a supply line to Kerbin orbit. Caught freight also tops up the skyhook's height.
+5. **Mass catcher.** A magnetic station, built with Minmus magnets, that catches what any mass driver fires, turning the Mun into a supply line to Kerbin orbit. Caught freight also tops up the skyhook's height.
 6. **Launch loop** (asked for by players). A mass driver held above the air: an iron rotor of Minmus magnets in a sheath, running east along the equator about 75 km up, held aloft by its own speed. On Kerbin it is about 150 to 250 km long. Two end stations are built from deliveries, the west one with its own lift up to the track; the rotor is filled with magnets carried or fired from Minmus, then spun up, and the track rises. Ships ride the lift up and are thrown along the top to orbital speed.
 7. **Orbital ring.** A ring in low orbit spinning faster than orbital speed, with lifts hanging down to the ground. It is built from the tonnage the elevator and the catcher deliver.
 
