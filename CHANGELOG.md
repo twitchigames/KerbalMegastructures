@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.18 - 2026-12-29 (test build)
+- **New: cross between the lift and the crook at the foot of the tower.** A ship on the lift deck at the foot has Move across to the crook; a ship on the crook's sled, before the throw, has Move across to the lift. No setting down and loading again.
+
+
 ## 0.4.17 - 2026-12-29 (test build)
 The window, rebuilt to the agreed layout: one section per world.
 - **A section for each world.** Kerbin first, then the other planets outward from the Sun, each moon inside its planet. Click a world's name to fold it to one line, with a count of its structures. Folds are kept in the save; loading a flight scene opens the world the ship is at.
@@ -10,7 +14,6 @@ The window, rebuilt to the agreed layout: one section per world.
 - **Career: no contract boxes.** Mission Control lists the contracts; the world they belong to says what to do. After the tower contracts, Kerbin offers Plan another space tower; after the Mun station, the Mun offers Plan another launch station. Each is bought when you press Build here: new settings `towerPrice` and `stationPrice`.
 - **The VAB's Launch from switch is in the tower's box.** Before the tower opens it shows greyed, so you can see what is coming.
 - **Broken data:** a structure whose world this game lacks shows greyed under Missing worlds, with Hide (every mode) and Shortcut: remove (sandbox and science). Hidden things leave one line with a Show button. Kept in the save.
-- **New: cross between the lift and the crook at the foot of the tower.** A ship on the lift deck at the foot has Move across to the crook; a ship on the crook's sled, before the throw, has Move across to the lift. No setting down and loading again.
 - **Rides take the window:** on the lift, the crook, a mass driver's sled or the climber, only the ride's box shows.
 - **Fixed: picks from one save lingering in the next.** Loading a save clears the counterweight's target base and the survey site being watched.
 
