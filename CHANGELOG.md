@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 - 2026-12-29 (test build)
+## 0.4.17 - 2026-12-29 (test build)
 The window, rebuilt to the agreed layout: one section per world.
 - **A section for each world.** Kerbin first, then the other planets outward from the Sun, each moon inside its planet. Click a world's name to fold it to one line, with a count of its structures. Folds are kept in the save; loading a flight scene opens the world the ship is at.
 - **Only worlds you have been to.** Kerbin always; another world once a ship has been in its sphere of influence, something is planned or built there, or (career) a contract points there. Visits are kept in the save, so a revert or quickload undoes them. A new sandbox save no longer offers a Mun survey.
