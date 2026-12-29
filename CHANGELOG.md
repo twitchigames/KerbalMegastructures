@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.26 - 2026-12-29 (test build)
+- **Boxes fold on their own.** Two boxes with the same heading in different worlds (each world's Start something here, say) used to fold and open together. Each box is now known by its world as well as its heading. Folds saved by earlier builds start open.
+
+
 ## 0.4.25 - 2026-12-29 (test build)
 - **A folded box folds right down to its heading.** It no longer shows a greyed first line underneath.
 - **Sandbox and science: "Shortcut: scan all marked lines now"** right under the scanner line of the launch site survey, so the sites can be tried without a survey scanner. The per-site shortcut is still in each site's details.

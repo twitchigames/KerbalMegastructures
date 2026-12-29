@@ -81,7 +81,9 @@ namespace Megastructures
         public static readonly HashSet<string> Collapsed = new HashSet<string>();
         static bool folded, wasEnabled = true;
         static void Unfold() { if (folded) { GUI.enabled = wasEnabled; folded = false; } }
-        static string FoldKey(string s) { int c = s.IndexOf(':'); return (c > 0 ? s.Substring(0, c) : s).Trim(); }
+        /// <summary>The world whose section is being drawn: boxes of the same name in different worlds fold apart.</summary>
+        static string foldScope = "";
+        static string FoldKey(string s) { int c = s.IndexOf(':'); string k = (c > 0 ? s.Substring(0, c) : s).Trim(); return foldScope == "" ? k : foldScope + "/" + k; }
 
         /// <summary>Starts a new boxed section.</summary>
         static void Head(string s) { Head(s, Amber); }

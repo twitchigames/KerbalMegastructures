@@ -22,7 +22,7 @@ namespace Megastructures
 
         void Contents()
         {
-            inSection = false; drewMap = false;
+            inSection = false; drewMap = false; foldScope = "";
             if (forget)
             {
                 forget = false; towerWorld = stationWorld = baseWorld = ringWorld = null;
@@ -109,7 +109,8 @@ namespace Megastructures
         {
             Styles(); Close();
             GUILayout.BeginVertical(world);
-            string n = b.bodyName; bool open = !M.foldedWorlds.Contains(n), now = open;
+            string n = b.bodyName, outer = foldScope; bool open = !M.foldedWorlds.Contains(n), now = open;
+            foldScope = n;
             GUILayout.BeginHorizontal();
             // Plain characters only: KSP's font has no arrows. The name folds the world, as a box heading does.
             if (GUILayout.Toggle(false, n, worldTitle)) now = !now;
@@ -129,6 +130,7 @@ namespace Megastructures
                 foreach (CelestialBody m in Moons(b)) if (Shows(m)) World(m, v);
             }
             Close();
+            foldScope = outer;
             GUILayout.EndVertical();
             GUILayout.Space(2);
         }
@@ -343,6 +345,7 @@ namespace Megastructures
             Styles(); Close();
             GUILayout.BeginVertical(world);
             GUILayout.Label("Missing worlds", worldTitle);
+            foldScope = "Missing worlds";
             foreach (KeyValuePair<string, object> k in l)
             {
                 string key = k.Key; object o = k.Value;
@@ -358,6 +361,7 @@ namespace Megastructures
                 GUILayout.EndHorizontal();
             }
             Close();
+            foldScope = "";
             GUILayout.EndVertical();
         }
 
@@ -397,6 +401,7 @@ namespace Megastructures
         void RideView(Vessel v)
         {
             CelestialBody b = v.mainBody;
+            foldScope = b.bodyName;
             List<string> path = new List<string>();
             for (CelestialBody c = b; c != null && !Phys.IsStar(c); c = c.referenceBody) path.Insert(0, c.bodyName);
             Styles(); GUILayout.Label(string.Join(" > ", path.ToArray()), worldTitle);

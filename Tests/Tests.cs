@@ -553,6 +553,8 @@ static class T {
     Is("sandbox new save: Kerbin with Plan a space tower, elevator and ring; no Mun, no survey",w.Contains("Kerbin")&&w.Contains("[Plan a space tower]")&&w.Contains("[Plan a space elevator]")&&w.Contains("[Plan an orbital ring]")&&!w.Contains("Mun")&&!w.Contains("survey"));
     sm.visited.Add("Mun"); nsw=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(nsw); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(so); GUILayout.Show=false; w=nsw.ToString();
     Is("  once a ship has been to the Mun: the Mun, with its own tower, launch station and ring buttons",w.Contains("Mun")&&w.Contains("[Plan a launch station]")&&System.Text.RegularExpressions.Regex.Matches(w,"Plan a space tower").Count==2&&System.Text.RegularExpressions.Regex.Matches(w,"Plan an orbital ring").Count==2);
+    GUILayout.Press="head:Start something here"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
+    Is("  two boxes of the same name in different worlds fold apart",Ui.Collapsed.Contains("Kerbin/Start something here")&&!Ui.Collapsed.Contains("Mun/Start something here")); Ui.Collapsed.Clear();
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
