@@ -630,6 +630,13 @@ static class T {
     bool open0=m.LineOpen(Stage.BoostLine); h.Caught(20); bool open1=m.LineOpen(Stage.BoostLine);
     Is("  the boost line opens only when a hub has sunk, after the hride contract",!open0&&open1==m.Done(Stage.HookRide));
     FlightGlobals.V.Remove(hv); FlightGlobals.V.Remove(rv); m.towers.Clear(); m.towers.AddRange(keepT); m.hooks.Clear(); m.hooks.AddRange(keepH); Planetarium.UT=0; }
+  { // far lines keep an even width on screen instead of a long thin triangle
+    var a0=new Vector3d(0,0,0); var b0=new Vector3d(200000,0,0); var eye=new Vector3d(-10,5,0);
+    var pts=Visuals.Along(a0,b0,eye); var lr=new GameObject("t").AddComponent<LineRenderer>(); Visuals.Even(lr,pts,eye,3,0.0015);
+    var ks=lr.widthCurve.keys; double wNear=ks[0].value*lr.widthMultiplier, wFar=ks[ks.Length-1].value*lr.widthMultiplier;
+    Is("a 200 km line seen from its end: many points, closer together near the eye",pts.Count>10&&Phys.Sub(pts[1],pts[0]).magnitude<100);
+    Near("  real width up close (m)",wNear,3,1e-3); Near("  a couple of pixels wide far off (m)",wFar,200010*0.0015,5);
+    bool rising=true; for(int i=1;i<ks.Length;i++) if(ks[i].value<ks[i-1].value-1e-6) rising=false; Is("  widening smoothly with distance",rising); }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

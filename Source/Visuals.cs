@@ -66,6 +66,78 @@ namespace Megastructures
 
         static void Kill(LineRenderer l) { if (l != null) Destroy(l.gameObject); }
 
+        /// <summary>Where the flight camera is, in the world.</summary>
+        static Vector3d Eye()
+        {
+            Camera cam = null;
+            try { if (FlightCamera.fetch != null) cam = Late.Get(FlightCamera.fetch, "mainCamera") as Camera; } catch (Exception) { }
+            if (cam == null) cam = Camera.main;
+            return cam == null ? new Vector3d(0, 0, 0) : (Vector3d)cam.transform.position;
+        }
+
+        /// <summary>The eye for lines in scaled space: the map camera, or the flight camera moved into scaled space.</summary>
+        static Vector3d ScaledEye(bool map) { return map ? (Vector3d)MapView.MapCamera.transform.position : (Vector3d)Scaled(Eye()); }
+
+        /// <summary>Angular width, radians, that far lines are kept to: about two pixels.</summary>
+        public const double Px = 0.0015, MapPx = 0.0025;
+
+        /// <summary>
+        /// Points along a straight line from a to b, close together near the eye and spreading out away from it, so
+        /// widths set per point follow the distance. A line with one width along its whole length looks like a long
+        /// thin triangle when the eye is near one end: wide where it is close, a point far off.
+        /// </summary>
+        public static List<Vector3d> Along(Vector3d a, Vector3d b, Vector3d eye)
+        {
+            Vector3d d = Phys.Sub(b, a); double len = d.magnitude;
+            List<double> at = new List<double> { 0, len };
+            if (len > 0)
+            {
+                Vector3d u = d * (1 / len);
+                double s0 = Math.Max(0, Math.Min(len, Vector3d.Dot(Phys.Sub(eye, a), u)));
+                double gap = Math.Max(len / 4000, Phys.Sub(eye, a + u * s0).magnitude * 0.5);
+                at.Add(s0);
+                for (double q = gap; q < len && at.Count < 60; q *= 1.6) { if (s0 + q < len) at.Add(s0 + q); if (s0 - q > 0) at.Add(s0 - q); }
+                at.Sort();
+            }
+            List<Vector3d> pts = new List<Vector3d>();
+            for (int i = 0; i < at.Count; i++) if (i == 0 || at[i] > at[i - 1]) pts.Add(len > 0 ? a + d * (at[i] / len) : a);
+            if (pts.Count < 2) pts.Add(b);
+            return pts;
+        }
+
+        /// <summary>
+        /// Sets a line's points with a width at each: its real width where that is wider than the eye's few pixels, and
+        /// otherwise as wide as a few pixels at that distance. So it reads as a thin even line however it is seen.
+        /// </summary>
+        public static void Even(LineRenderer l, List<Vector3d> pts, Vector3d eye, double real, double px)
+        {
+            int n = pts.Count;
+            l.positionCount = n;
+            double total = 0; double[] run = new double[n], w = new double[n]; double top = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (i > 0) total += Phys.Sub(pts[i], pts[i - 1]).magnitude;
+                run[i] = total;
+                l.SetPosition(i, (Vector3)pts[i]);
+                w[i] = Math.Max(real, Phys.Sub(pts[i], eye).magnitude * px); top = Math.Max(top, w[i]);
+            }
+            if (top <= 0) top = 1;
+            Keyframe[] keys = new Keyframe[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)(total > 0 ? run[i] / total : i), v = (float)(w[i] / top);
+                keys[i] = new Keyframe(t, v);
+            }
+            for (int i = 0; i < n; i++)      // straight between points, no overshoot
+            {
+                float slopeIn = i > 0 && keys[i].time > keys[i - 1].time ? (keys[i].value - keys[i - 1].value) / (keys[i].time - keys[i - 1].time) : 0;
+                float slopeOut = i < n - 1 && keys[i + 1].time > keys[i].time ? (keys[i + 1].value - keys[i].value) / (keys[i + 1].time - keys[i].time) : 0;
+                Keyframe k = keys[i]; k.inTangent = i > 0 ? slopeIn : slopeOut; k.outTangent = i < n - 1 ? slopeOut : slopeIn; keys[i] = k;
+            }
+            l.widthCurve = new AnimationCurve(keys);
+            l.widthMultiplier = (float)top;
+        }
+
         void OnDestroy()
         {
             foreach (LineRenderer l in far.Values) Kill(l);
@@ -136,11 +208,10 @@ namespace Megastructures
             if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
             Vector3d centreWorld = Phys.Centre(b);
             Vector3 centre = Scaled(centreWorld);
-            float unit = Unit(b), width = 40f * unit;
-            if (map) width = Math.Max(width, Vector3.Distance(MapView.MapCamera.transform.position, centre) * 0.0025f);
-            l.widthMultiplier = width;
+            float unit = Unit(b);
             l.startColor = HubColour; l.endColor = CableColour;
-            l.SetPosition(0, Scaled(hub)); l.SetPosition(1, Scaled(tip));
+            Vector3d seye = ScaledEye(map);
+            Even(l, Along((Vector3d)Scaled(hub), (Vector3d)Scaled(tip), seye), seye, 40f * unit, map ? MapPx : Px);
 
             bool near = flight && !map && h.Spinning;
             LineRenderer c;
@@ -148,8 +219,8 @@ namespace Megastructures
             c.gameObject.SetActive(near);
             if (!near) return;
             Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
-            c.widthMultiplier = 3f;
-            c.SetPosition(0, tip); c.SetPosition(1, tip + up * Math.Min(h.length, 80000));
+            Vector3d eye = Eye();
+            Even(c, Along(tip, tip + up * Math.Min(h.length, 80000), eye), eye, 3f, Px);
         }
 
         void Draw(Structure s, bool map, bool flight)
@@ -191,12 +262,9 @@ namespace Megastructures
             Vector3d centreWorld = Phys.Centre(b);
             Vector3 centre = Scaled(centreWorld);
             float unit = Vector3.Distance(Scaled(centreWorld + new Vector3d(1000000, 0, 0)), centre) / 1000000f;
-            float width = 40f * unit;
-            if (map) width = Math.Max(width, Vector3.Distance(MapView.MapCamera.transform.position, centre) * 0.0025f);
-            l.widthMultiplier = width;
             double low = b.Radius + e.Floor, tip = e.radius - e.Lowered(Planetarium.GetUniversalTime()) * (e.radius - low);
-            l.SetPosition(0, Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, tip - b.Radius)));
-            l.SetPosition(1, Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, e.tail - b.Radius)));
+            Vector3d ceye = ScaledEye(map);
+            Even(l, Along((Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, tip - b.Radius)), (Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, e.tail - b.Radius)), ceye), ceye, 40f * unit, map ? MapPx : Px);
         }
 
         void Track(bool show)

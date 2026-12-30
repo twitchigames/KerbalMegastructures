@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 - 2026-12-30 (test build)
+- **No more long blue triangles.** The skyhook's cable, and the elevator cable, were each drawn as one straight line of a single width. Seen from near one end, perspective turned that into a long thin wedge: huge beside you, a point far off. They are now drawn in many short pieces, close together near the camera, each as wide as its real width up close or about two pixels further off, so they read as an even thin line from anywhere.
+
+
 ## 0.5.1 - 2026-12-30 (test build)
 - **A hub you can meet.** Each skyhook now has a marker vessel at its hub, "Skyhook hub: ...", from the moment it is planned. It shows on the map with its orbit, and the hub's box has **Target the hub**, so you get the closest-approach markers and relative speed. Deliveries now need you alongside it (within 2.5 km, under 10 m/s) instead of just in the right orbit. The box shows how far off the hub is.
 - **Full time warp on the pad.** KSP stops at 4x when a ship is 20 km up in the air, which made the wait for the tip long. While a ship waits on the pad under a spinning skyhook, the full warp rates are there; Warp to the pass works too. Warp still drops back before the tip arrives, and the limits go back to normal once you stop waiting.
