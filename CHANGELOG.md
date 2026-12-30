@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5 - 2026-12-30 (test build)
+- **The wide blue band from a ship on the skyhook is gone.** The bottom 80 km of the cable is drawn up close at its real 3 m width, and the rest is drawn far off in scaled space. The far line was being drawn over the same stretch too, and 40 m wide, so from the tip it showed as a wedge reaching out to where the near line stopped, with a point at that end. Now the far line starts where the near one stops, at the same width.
+
+
 ## 0.5.4 - 2026-12-30 (test build)
 - **A ship standing on the tower lift counts as landed:** waiting at the foot, at the bottom after a ride down, and clamped on the pad. KSP had been treating it as a ship in flight 20 km up, so it said it was about to crash, would not let you switch ships, and would not time warp past 4x. Now full time warp works there (Warp to the pass included), and you can switch away. It goes back to flying the moment the lift moves, the clamps let go or the skyhook takes it.
 

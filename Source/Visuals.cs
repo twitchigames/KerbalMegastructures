@@ -204,24 +204,31 @@ namespace Megastructures
                 double down = h.SpinningUp ? Math.Max(0.01, Math.Min(1, (ut - h.spinStart) / Cfg.HookSpinSeconds)) : 0.01;
                 tip = hub + Phys.Norm(Phys.Sub(Phys.Centre(b), hub)) * (h.length * down);
             }
+            // Up close the near line draws the bottom of the cable at its real width; the far line, in scaled space,
+            // draws the rest, from where the near one stops. Drawn over the same stretch, the far line showed as a
+            // wide band from the ship out to where the near one ended.
+            bool near = flight && !map && h.Spinning;
+            double nearLength = Math.Min(h.length, NearCable);
+            Vector3d up = Phys.Norm(Phys.Sub(hub, tip)), farEnd = near ? tip + up * nearLength : tip;
             LineRenderer l;
             if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
-            Vector3d centreWorld = Phys.Centre(b);
-            Vector3 centre = Scaled(centreWorld);
             float unit = Unit(b);
             l.startColor = HubColour; l.endColor = CableColour;
             Vector3d seye = ScaledEye(map);
-            Even(l, Along((Vector3d)Scaled(hub), (Vector3d)Scaled(tip), seye), seye, 40f * unit, map ? MapPx : Px);
+            l.gameObject.SetActive(!near || h.length > nearLength + 1);
+            Even(l, Along((Vector3d)Scaled(hub), (Vector3d)Scaled(farEnd), seye), seye, CableWidth * unit, map ? MapPx : Px);
 
-            bool near = flight && !map && h.Spinning;
             LineRenderer c;
             if (!hookNear.TryGetValue(h, out c) || c == null) hookNear[h] = c = Make("MegaSkyhookTip", 0, 2, CableColour);
             c.gameObject.SetActive(near);
             if (!near) return;
-            Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
             Vector3d eye = Eye();
-            Even(c, Along(tip, tip + up * Math.Min(h.length, 80000), eye), eye, 3f, Px);
+            Even(c, Along(tip, tip + up * nearLength, eye), eye, CableWidth, Px);
         }
+
+        /// <summary>The skyhook cable's real width, metres, and how much of it, from the tip up, is drawn up close.</summary>
+        const float CableWidth = 3f;
+        const double NearCable = 80000;
 
         void Draw(Structure s, bool map, bool flight)
         {
