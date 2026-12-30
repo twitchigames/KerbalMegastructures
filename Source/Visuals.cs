@@ -213,21 +213,67 @@ namespace Megastructures
             LineRenderer l;
             if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
             float unit = Unit(b);
-            l.startColor = HubColour; l.endColor = CableColour;
+            Vector3d hubSun = Phys.Centre(b) + Phys.Norm(Phys.Sub(hub, Phys.Centre(b))) * b.Radius;
+            float lit = Lit(SunDot(b, hubSun), b.Radius, h.radius - b.Radius);
+            l.startColor = Dim(HubColour, lit); l.endColor = Dim(FarCable, lit);
             Vector3d seye = ScaledEye(map);
             l.gameObject.SetActive(!near || h.length > nearLength + 1);
             Even(l, Along((Vector3d)Scaled(hub), (Vector3d)Scaled(farEnd), seye), seye, CableWidth * unit, map ? MapPx : Px);
 
             LineRenderer c;
-            if (!hookNear.TryGetValue(h, out c) || c == null) hookNear[h] = c = Make("MegaSkyhookTip", 0, 2, CableColour);
+            if (!hookNear.TryGetValue(h, out c) || c == null)
+            {
+                hookNear[h] = c = Make("MegaSkyhookTip", 0, 2, new Color(1, 1, 1, 1));
+                c.material = LatticeMaterial(); c.textureMode = LineTextureMode.Tile;
+            }
             c.gameObject.SetActive(near);
             if (!near) return;
             Vector3d eye = Eye();
+            float tlit = Lit(SunDot(b, tip), b.Radius, Phys.Sub(tip, Phys.Centre(b)).magnitude - b.Radius);
+            c.startColor = Dim(LatticeColour, tlit); c.endColor = Dim(LatticeColour, tlit);
             Even(c, Along(tip, tip + up * nearLength, eye), eye, CableWidth, Px);
         }
 
+        static readonly Color FarCable = new Color(0.78f, 0.78f, 0.8f, 0.55f), LatticeColour = new Color(0.85f, 0.85f, 0.88f, 1f);
+        static Material lattice;
+
+        /// <summary>
+        /// The skyhook's cable is a Hoytether: a flat net of strands, two rails along the edges and diagonal links
+        /// between them, so a cut strand leaves the rest holding. Drawn here as a repeating picture, one diamond for
+        /// every few metres of cable; far off it blurs to a pale grey band.
+        /// </summary>
+        /// <summary>How solid the net is at a point of one tile: across the ribbon 0 to 1, along it 0 to 1, for a tile this many pixels across.</summary>
+        public static double LatticeAlpha(double across, double along, int w)
+        {
+            double rail = Math.Min(across, 1 - across) * w;                                  // pixels from the nearer edge
+            double d1 = Math.Abs(across - along) * w, d2 = Math.Abs(across - (1 - along)) * w;   // the two diagonals of the diamond
+            double mid = Math.Abs(across - 0.5) * w;
+            if (rail < 2.2) return 1;
+            if (d1 < 1.3 || d2 < 1.3) return 0.9;
+            if (mid < 0.8) return 0.45;                                                       // a thin middle strand
+            return 0;
+        }
+
+        static Material LatticeMaterial()
+        {
+            if (lattice != null) return lattice;
+            const int W = 32, H = 64;
+            Texture2D t = new Texture2D(H, W, TextureFormat.RGBA32, true);       // u runs along the cable, v across it
+            for (int x = 0; x < H; x++)
+                for (int y = 0; y < W; y++)
+                {
+                    t.SetPixel(x, y, new Color(1, 1, 1, (float)LatticeAlpha(y / (double)(W - 1), x / (double)H, W)));
+                }
+            t.wrapMode = TextureWrapMode.Repeat; t.filterMode = FilterMode.Trilinear;
+            t.Apply();
+            lattice = new Material(LineShader());
+            lattice.mainTexture = t;
+            lattice.mainTextureScale = new Vector2 { x = 1f / (CableWidth * 2.5f), y = 1 };       // one diamond every 7.5 m
+            return lattice;
+        }
+
         /// <summary>The skyhook cable's real width, metres, and how much of it, from the tip up, is drawn up close.</summary>
-        const float CableWidth = 3f;
+        const float CableWidth = 3f;        // a Hoytether's net is a ribbon a few metres wide
         const double NearCable = 80000;
 
         void Draw(Structure s, bool map, bool flight)

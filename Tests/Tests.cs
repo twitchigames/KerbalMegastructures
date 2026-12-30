@@ -651,6 +651,8 @@ static class T {
     Is("a 200 km line seen from its end: many points, closer together near the eye",pts.Count>10&&Phys.Sub(pts[1],pts[0]).magnitude<100);
     Near("  real width up close (m)",wNear,3,1e-3); Near("  a couple of pixels wide far off (m)",wFar,200010*0.0015,5);
     bool rising=true; for(int i=1;i<ks.Length;i++) if(ks[i].value<ks[i-1].value-1e-6) rising=false; Is("  widening smoothly with distance",rising); }
+  Is("skyhook lattice: solid rails along both edges",Visuals.LatticeAlpha(0,0.3,32)==1&&Visuals.LatticeAlpha(1,0.7,32)==1);
+  Is("  diagonal links cross in the middle of each tile, open gaps between",Visuals.LatticeAlpha(0.5,0.5,32)>0.8&&Visuals.LatticeAlpha(0.25,0.75,32)>0.8&&Visuals.LatticeAlpha(0.3,0.1,32)==0&&Visuals.LatticeAlpha(0.7,0.1,32)==0);
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }
