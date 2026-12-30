@@ -23,6 +23,10 @@ namespace Megastructures
         public const int TowerCrook = 12;
         /// <summary>The very first contract: map the ground around the Space Center from orbit. It finds the alloy.</summary>
         public const int Prospect = 13;
+        /// <summary>The skyhook, between the first throw and the elevator: the cable's test before the big one.</summary>
+        public const int HookHub = 14, HookCable = 15, HookRide = 16;
+        /// <summary>Offered whenever a skyhook's hub has sunk too far, as often as it does.</summary>
+        public const int HookBoost = 17;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -31,10 +35,11 @@ namespace Megastructures
         /// </summary>
         public static readonly int[][] Lines = {
             new[] { Prospect, TowerSite, TowerBuild, TowerRide },
-            new[] { Survey, Station, FirstThrow, ElevStudy, ElevBase, ElevCable, ElevRide },
+            new[] { Survey, Station, FirstThrow, HookHub, HookCable, HookRide, ElevStudy, ElevBase, ElevCable, ElevRide },
             new[] { RingStudy, Ring },
-            new[] { TowerCrook } };
-        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3;
+            new[] { TowerCrook },
+            new[] { HookBoost } };
+        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4;
 
         public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
 
@@ -129,6 +134,32 @@ namespace Megastructures
                 done = "The scans show three deposits of something nobody can quite name: light, cold and absurdly strong. The engineers have stopped laughing at the geologists.",
                 advance = 8000, funds = 30000, science = 15, reputation = 5,
                 goals = new[] { "mapksc" }, unlocks = new[] { Phys.ScannerPart } },
+
+            // ---- the skyhook, in the Mun line after the first throw ----
+            new Stage { title = "Hanging by a thread: build a skyhook hub", prestige = "Significant",
+                synopsis = "Plan a skyhook over your space tower, then unload " + (Cfg.HookCoreTonnes + Cfg.HookPowerTonnes + Cfg.HookReelTonnes) + " t of station parts in its slot: the core, the power plant and the reel.",
+                description = "Before we hang several thousand kilometres of cable off the sky, the engineers want to try a short one. A skyhook is a hub in low orbit with a cable that turns like the spoke of a wheel rolling along the orbit. At the bottom of each turn the tip comes down to the top of the space tower moving with the ground, so a ship waiting on the pad can simply be picked up; half a turn later it is at the top, going faster than anything we have launched. Plan it in the Megastructures window, over your tower. The hub's slot is a circular orbit over the equator about 220 km up. Fly station parts into it and unload them there. Where in the orbit does not matter.",
+                done = "The hub is up. It looks like a very expensive bobbin. Cable casks are now available.",
+                advance = 60000, funds = 220000, science = 35, reputation = 25,
+                goals = new[] { "hookplan", "hookhub" }, unlocks = new[] { Phys.CablePart } },
+            new Stage { title = "Paying out: reel down the skyhook cable", prestige = "Significant",
+                synopsis = "Bring " + Cfg.HookCableTonnes + " t of Munar cable to the hub in cable casks, then lower the tip and spin it up.",
+                description = "The hub needs cable, and the cable comes from the Mun. Fill cable casks at the Mun station and carry them up, or fire them off the rail towards Kerbin and catch them in the slot, then unload them at the hub. When the reel is full, let the cable down and spin it up. It takes a couple of hours; you need not wait around.",
+                done = "The tip now brushes the top of the tower on every pass. The tower crew have started ducking.",
+                advance = 60000, funds = 220000, science = 40, reputation = 25,
+                goals = new[] { "hookcable", "hookspun" }, unlocks = new string[0] },
+            new Stage { title = "Catch a ride: up the skyhook from the tower top", prestige = "Significant",
+                synopsis = "Ride the tower lift to the pad, let the skyhook's tip take the ship, then let go of it.",
+                description = "Ride the lift to the top of the tower and wait on the pad. As the tip comes down it all but stops overhead, and its grapple pulls the ship in, like docking. Then you are on the hook. Let go whenever you like: early for a low orbit, at the top of the turn for something a great deal faster.",
+                done = "From the top of a tower to the far side of orbit, on a piece of string. The elevator people are taking notes.",
+                advance = 60000, funds = 240000, science = 50, reputation = 30,
+                goals = new[] { "hookcatch", "hookrelease" }, unlocks = new string[0] },
+            new Stage { title = "Keep it up: boost the skyhook", prestige = "Trivial",
+                synopsis = "Unload propellant at the skyhook's hub to raise it back to its height.",
+                description = "Every ship the skyhook throws takes some of its speed, and the hub sinks a little. It has sunk far enough that the tip will soon hit the tower. Fly propellant into the hub's slot, liquid fuel, oxidiser or monopropellant, and unload it there; the hub's engines will raise it back up.",
+                done = "Back up where it belongs. The tower crew have stopped ducking, for now.",
+                advance = 10000, funds = 60000, science = 5, reputation = 5,
+                goals = new[] { "hookboost" }, unlocks = new string[0] },
         };
     }
 
@@ -189,7 +220,7 @@ namespace Megastructures
         /// The old single deliveries, and anything from 0.1, are withdrawn and the right contract offered afresh.
         /// </summary>
         public bool Outdated { get; private set; }
-        const int Plan = 8;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
+        const int Plan = 9;      // alpha: saves are not kept compatible. A contract from an older plan is withdrawn and the right one offered afresh.
         protected override void OnSave(ConfigNode node)
         {
             node.AddValue("step", stage); node.AddValue("plan", Plan);
@@ -275,6 +306,13 @@ namespace Megastructures
                 case "ringbuilt": return "Weld six ring segments into a complete orbital ring";
                 case "ringlift": return "Lift a ship from the ground to the ring";
                 case "ringsling": return "Sling a ship from the ring at 500 m/s or more";
+                case "hookplan": return "Plan a skyhook over your space tower in the Megastructures window";
+                case "hookhub": return "Unload " + (Cfg.HookCoreTonnes + Cfg.HookPowerTonnes + Cfg.HookReelTonnes) + " t of station parts in the hub's slot";
+                case "hookcable": return "Unload " + Cfg.HookCableTonnes + " t of Munar cable at the hub";
+                case "hookspun": return "Lower the tip and spin the skyhook up";
+                case "hookcatch": return "Wait on the tower pad and let the skyhook's tip catch the ship";
+                case "hookrelease": return "Let go of the skyhook";
+                case "hookboost": return "Raise the skyhook's hub back to its height with propellant";
             }
             return g;
         }
@@ -314,6 +352,13 @@ namespace Megastructures
                 case "ringbuilt": key = "ringsBuilt"; return true;
                 case "ringlift": key = "ringLifts"; return true;
                 case "ringsling": key = "ringSlings500"; return true;
+                case "hookplan": key = "hooksPlanned"; return true;
+                case "hookhub": key = "hookHubs"; return true;
+                case "hookcable": key = "hookCables"; return true;
+                case "hookspun": key = "hooksSpun"; return true;
+                case "hookcatch": key = "hookCatches"; return true;
+                case "hookrelease": key = "hookReleases"; return true;
+                case "hookboost": key = "hookBoosts"; return true;
             }
             key = null; return false;
         }

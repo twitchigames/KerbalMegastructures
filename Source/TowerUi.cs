@@ -246,6 +246,7 @@ namespace Megastructures
                     break;
                 case TowerLift.Phase.Clamped:
                     Line("On the pad. The clamps hold the ship until its engines can lift it: stage when ready.");
+                    HookPadInfo(v, t);
                     if (GUILayout.Button("Release the clamps now")) Do("Release", () => lift.Release("Clamps released."));
                     if (GUILayout.Button("Ride back down")) Do("Lift", () => lift.RideDown());
                     break;

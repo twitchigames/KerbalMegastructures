@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>The skyhook's boxes: the hub being built, the spinning hook, the wait on the pad, and the ride.</summary>
+    public partial class Ui
+    {
+        object removingHook;
+
+        static string Clock(double seconds)
+        {
+            seconds = Math.Max(0, seconds);
+            if (seconds < 60) return seconds.ToString("F0") + " s";
+            if (seconds < 3600) return Math.Floor(seconds / 60) + " min " + Math.Floor(seconds % 60).ToString("00") + " s";
+            return Math.Floor(seconds / 3600) + " h " + Math.Floor(seconds % 3600 / 60).ToString("00") + " min";
+        }
+
+        /// <summary>The towers here that could have a skyhook planned over them now.</summary>
+        static List<TowerSite> HookTowers(CelestialBody b) { return Towers.On(b).FindAll(t => t.Open && Skyhooks.Over(t) == null); }
+
+        /// <summary>Whether Start something here offers a skyhook on this world, and at what price.</summary>
+        bool HookOffered(CelestialBody b, out double price)
+        {
+            price = 0;
+            if (!MegaScenario.Career) return Towers.On(b).Exists(t => t.Open && Skyhooks.Over(t) == null);
+            if (!b.isHomeWorld) return false;
+            if (M.Done(Stage.HookRide)) { price = Cfg.HookPrice; return M.hooks.Count > 0 || Towers.On(b).Exists(t => t.Open); }
+            return M.Working(Stage.HookHub) && M.hooks.Count == 0;
+        }
+
+        /// <summary>Start something here: one button for each open tower without a hook.</summary>
+        void HookStart(CelestialBody b, List<string> labels, List<Action> acts, List<bool> can)
+        {
+            double price;
+            if (!HookOffered(b, out price)) return;
+            List<TowerSite> open = HookTowers(b);
+            if (open.Count == 0)
+            {
+                if (MegaScenario.Career && !M.Done(Stage.HookRide)) { labels.Add("Plan a skyhook (needs an open space tower)"); acts.Add(() => { }); can.Add(false); }
+                return;
+            }
+            foreach (TowerSite t in open)
+            {
+                TowerSite tt = t;
+                labels.Add("Plan a skyhook over " + t.name + (price > 0 ? Price(price) : ""));
+                acts.Add(() => PlanHook(tt, price)); can.Add(price <= 0 || Afford(price));
+            }
+        }
+
+        void PlanHook(TowerSite t, double price)
+        {
+            Skyhook h = Skyhook.Over(t, Planetarium.GetUniversalTime());
+            if (h == null) { Say("No skyhook can reach " + t.name + " from a safe orbit."); return; }
+            if (price > 0)
+            {
+                if (!Workers.Pay(price)) { Say("Not enough funds"); return; }
+            }
+            M.hooks.Add(h); MegaScenario.Count("hooksPlanned");
+            Say(h.name + " planned. Its slot: a circular orbit over the equator, " + Phys.Km(h.HubHeight) + " up.");
+        }
+
+        /// <summary>A skyhook's box in its world.</summary>
+        void HookPanel(Vessel v, CelestialBody b, Skyhook h)
+        {
+            Head(h.name, Sky);
+            double ut = Planetarium.GetUniversalTime();
+            bool here = v != null && v.mainBody == b;
+            string slot = here ? h.SlotProblem(v) : "away";
+            if (!h.PartsDone || !h.CableDone)
+            {
+                Row("Slot", Phys.Km(h.radius - b.Radius) + ", circular, over the equator");
+                if (here) Row("This ship", slot == null ? "in the slot" : "not in the slot", slot == null ? Leaf : Text);
+            }
+            if (!h.PartsDone)
+            {
+                Bar("Hub core", h.core, Cfg.HookCoreTonnes, "t");
+                Bar("Power plant", h.power, Cfg.HookPowerTonnes, "t");
+                Bar("Reel", h.reel, Cfg.HookReelTonnes, "t");
+                double t = here ? Phys.PartsAboard(v) : 0;
+                if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload station parts (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
+                else NextLine(here && slot != null && t > 0.01 ? slot : "fly station parts into the slot and unload them there. Anywhere round the orbit will do. " + h.StillNeeds());
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the hub now")) Do("Building", () => { h.Deliver(1000); Say("Hub built. Next: " + Cfg.HookCableTonnes + " t of Munar cable."); });
+            }
+            else if (!h.CableDone)
+            {
+                Bar("Cable", h.cable, Cfg.HookCableTonnes, "t");
+                double t = here ? Phys.CableAboard(v) : 0;
+                if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload cable casks (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
+                else NextLine(here && slot != null && t > 0.01 ? slot : "bring Munar cable from the Mun station in cable casks, carried or fired and caught, and unload it in the slot.");
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: wind the cable on now")) Do("Winding", () => { h.DeliverCable(1000); Say("Cable wound on."); });
+            }
+            else if (!h.spun)
+            {
+                if (h.spinStart < 0)
+                {
+                    NextLine("let the cable down and spin it up. It takes " + Clock(Cfg.HookSpinSeconds) + "; you can fly elsewhere meanwhile.");
+                    if (GUILayout.Button("Lower the tip and spin up")) Do("Spinning up", () => { h.StartSpin(Planetarium.GetUniversalTime()); Say("The cable is going down. " + h.name + " spins up in " + Clock(Cfg.HookSpinSeconds) + "."); });
+                }
+                else Row("Spinning up", Clock(h.spinStart + Cfg.HookSpinSeconds - ut) + " left");
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: spin up now")) Do("Spinning up", () => { h.StartSpin(Planetarium.GetUniversalTime()); h.spinStart -= Cfg.HookSpinSeconds; h.Tick(Planetarium.GetUniversalTime()); Say(h.name + " is spinning."); });
+            }
+            else
+            {
+                Row("Hub height", Phys.Km(h.HubHeight) + (h.sunk > 1 ? ", " + Phys.Km(h.sunk) + " low" : ""), h.TooLow ? Rust : h.Low ? Amber : Text);
+                Row("Reaches down to", h.tower + " pad, " + Phys.Km(h.TipHeight));
+                Row("Next pass over " + h.tower, h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
+                if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Unload propellant in the slot to raise it.");
+                else if (!Waiting(v)) NextLine("ride " + h.tower + "'s lift to the pad and wait there. The tip's grapple takes the ship as it comes down.");
+                if (h.sunk > 1)
+                {
+                    double p = here ? Skyhook.Propellant(v) : 0;
+                    if (here && slot == null && p > 0.01) { if (GUILayout.Button("Unload propellant to raise the hub (" + p.ToString("F1") + " t aboard)")) Do("Boosting", () => { double used = h.UnloadPropellant(v); Say(used.ToString("F1") + " t of propellant used. Hub at " + Phys.Km(h.HubHeight) + "."); }); }
+                    else if (h.Low) NextLine(here && slot != null && p > 0.01 ? slot : "bring liquid fuel, oxidiser or monopropellant into the slot, " + Phys.Km(h.radius - h.sunk - b.Radius) + " up, and unload it.");
+                    if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: boost now")) Do("Boosting", () => { h.Boost(1e9); Say("Hub back at " + Phys.Km(h.HubHeight) + "."); });
+                }
+            }
+            if (MegaScenario.Shortcuts && GUILayout.Button(removingHook == h ? "Really remove it?" : "Shortcut: remove skyhook"))
+            {
+                if (removingHook != h) removingHook = h;
+                else Do("Removing", () => { M.hooks.Remove(h); removingHook = null; });
+            }
+        }
+
+        static bool Waiting(Vessel v) { return v != null && Skyhooks.Waiting(v) != null; }
+
+        /// <summary>On the pad, under a skyhook: when the tip comes, and a way to wait for it.</summary>
+        void HookPadInfo(Vessel v, TowerSite t)
+        {
+            Skyhook h = Skyhooks.Over(t);
+            if (h == null || !h.Spinning) return;
+            double ut = Planetarium.GetUniversalTime();
+            if (h.TooLow) { Row(h.name, "too low to catch", Rust); Note("The hub has sunk too far. Boost it before the next ride."); return; }
+            double wait = h.NextPass(ut) - ut;
+            Row("Skyhook tip arrives in", Clock(wait), wait < 60 ? Leaf : Text);
+            Note("Stay on the pad. As the tip comes down it all but stops overhead, and its grapple pulls the ship in.");
+            if (wait > 30 && GUILayout.Button("Warp to the pass")) Do("Warping", () => Skyhooks.WarpTo(h));
+        }
+
+        /// <summary>The ride on the hook's tip.</summary>
+        void HookFlight(Vessel v, HookRide ride)
+        {
+            Skyhook h = ride.hook; CelestialBody b = h.Body;
+            double ut = Planetarium.GetUniversalTime(), pe, ap; bool esc;
+            Head(h.name, Sky);
+            Vector3d at = h.TipAt(ut);
+            Row("Height", Phys.Km(Phys.Sub(at, Phys.Centre(b)).magnitude - b.Radius));
+            Row("Speed", h.TipVelocity(ut).magnitude.ToString("N0") + " m/s");
+            h.Forecast(ut, out pe, out ap, out esc);
+            double air = b.Radius + (b.atmosphere ? b.atmosphereDepth : 0);
+            Row("Let go now", esc ? "escapes " + b.bodyName : "apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + (pe < b.Radius ? "underground" : Phys.Km(pe - b.Radius)), esc || pe >= air ? Leaf : Text);
+            double top = h.NextTop(ut);
+            h.Forecast(top, out pe, out ap, out esc);
+            Row("Let go at the top, in " + Clock(top - ut), esc ? "escapes " + b.bodyName : "apoapsis " + Phys.Km(ap - b.Radius));
+            Note("The tip speeds up as it climbs. Let go early for a high, looping orbit (its low point will need a burn to clear the air), near the top to leave " + b.bodyName + " altogether. Time warp is fine.");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("LET GO")) Do("Letting go", () => ride.LetGo());
+            if (GUILayout.Button(ride.atTop ? "Letting go at the top" : "Let go at the top")) Do("Top", () => ride.atTop = !ride.atTop);
+            GUILayout.EndHorizontal();
+        }
+    }
+}

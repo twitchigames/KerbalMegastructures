@@ -72,6 +72,8 @@ namespace Megastructures
             foreach (LineRenderer l in near.Values) Kill(l);
             foreach (LineRenderer l in track) Kill(l);
             foreach (LineRenderer l in cables.Values) Kill(l);
+            foreach (LineRenderer l in hookFar.Values) Kill(l);
+            foreach (LineRenderer l in hookNear.Values) Kill(l);
         }
 
         /// <summary>Scaled-space units per metre near this world.</summary>
@@ -107,7 +109,47 @@ namespace Megastructures
             foreach (Structure s in m.structures) if (s.Body != null) Draw(s, map, flight);
             foreach (ElevatorBase e in new List<ElevatorBase>(cables.Keys)) if (!m.bases.Contains(e) || !(e.deployed || e.Deploying)) { Kill(cables[e]); cables.Remove(e); }
             foreach (ElevatorBase e in m.bases) if (e.Body != null && (e.deployed || e.Deploying) && e.radius > 0) Cable(e, map);
+            foreach (Skyhook h in new List<Skyhook>(hookFar.Keys)) if (!m.hooks.Contains(h)) { Kill(hookFar[h]); hookFar.Remove(h); if (hookNear.ContainsKey(h)) { Kill(hookNear[h]); hookNear.Remove(h); } }
+            foreach (Skyhook h in m.hooks) if (h.Body != null && h.PartsDone) Hook(h, map, flight);
             Track(flight && !map && Ui.ShowTrack && Ui.Driver != null);
+        }
+
+        readonly Dictionary<Skyhook, LineRenderer> hookFar = new Dictionary<Skyhook, LineRenderer>(), hookNear = new Dictionary<Skyhook, LineRenderer>();
+        static readonly Color HubColour = new Color(1f, 0.85f, 0.5f, 0.95f);
+
+        /// <summary>
+        /// A skyhook: the cable from the hub to the tip in scaled space, and up close a real-width line for the bottom
+        /// of it, so the tip can be seen coming down to the tower. While it spins up the cable creeps down from the hub.
+        /// </summary>
+        void Hook(Skyhook h, bool map, bool flight)
+        {
+            CelestialBody b = h.Body;
+            double ut = Planetarium.GetUniversalTime();
+            Vector3d hub = h.HubAt(ut), tip;
+            if (h.Spinning) tip = h.TipAt(ut);
+            else
+            {
+                double down = h.SpinningUp ? Math.Max(0.01, Math.Min(1, (ut - h.spinStart) / Cfg.HookSpinSeconds)) : 0.01;
+                tip = hub + Phys.Norm(Phys.Sub(Phys.Centre(b), hub)) * (h.length * down);
+            }
+            LineRenderer l;
+            if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
+            Vector3d centreWorld = Phys.Centre(b);
+            Vector3 centre = Scaled(centreWorld);
+            float unit = Unit(b), width = 40f * unit;
+            if (map) width = Math.Max(width, Vector3.Distance(MapView.MapCamera.transform.position, centre) * 0.0025f);
+            l.widthMultiplier = width;
+            l.startColor = HubColour; l.endColor = CableColour;
+            l.SetPosition(0, Scaled(hub)); l.SetPosition(1, Scaled(tip));
+
+            bool near = flight && !map && h.Spinning;
+            LineRenderer c;
+            if (!hookNear.TryGetValue(h, out c) || c == null) hookNear[h] = c = Make("MegaSkyhookTip", 0, 2, CableColour);
+            c.gameObject.SetActive(near);
+            if (!near) return;
+            Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
+            c.widthMultiplier = 3f;
+            c.SetPosition(0, tip); c.SetPosition(1, tip + up * Math.Min(h.length, 80000));
         }
 
         void Draw(Structure s, bool map, bool flight)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 - 2026-12-30 (test build)
+- **The skyhook.** A hub in low orbit over the equator, turning a cable of Munar cable so its tip comes down to the top of a space tower on every pass, moving with the ground. Wait on the pad and its grapple takes the ship; let go on the way up for a long orbit, about halfway for the Mun, or at the top to leave Kerbin. See the README for the steps.
+  - Plan it over an open tower (Start something here; in career, from its contract or, after the first, for 200,000 funds). The hub's height is worked out so the tip meets the tower each pass: about 227 km at Kerbin.
+  - Build the hub by unloading station parts in its slot (20 t), then 10 t of Munar cable, then lower the tip and spin it up (two hours).
+  - On the pad: when the tip arrives, and Warp to the pass. On the hook: where letting go now, or at the top, would take you, and LET GO or Let go at the top.
+  - Each catch lowers the hub; propellant unloaded in the slot raises it.
+- **Career: three skyhook contracts in the Mun line,** after the first throw and before the elevator: build the hub, reel down the cable, catch a ride. Cable casks now unlock with the hub. A boost contract is offered whenever a hub sinks 5 km.
+- Alpha: contracts from 0.4 are withdrawn and offered afresh.
+
+
 ## 0.4.31 - 2026-12-29 (test build)
 - **The crook is now the launch rail,** everywhere you can read it: contracts, the window, messages. The contract is "Fast track: the tower's launch rail". Saves are unaffected.
 - **A real target.** Target the site now uses the game's own position target where it can, so the navball's target mode works as it does for a ship: the target marker, and speed relative to the target. If the game will not take it, it falls back to the waypoint, as before.

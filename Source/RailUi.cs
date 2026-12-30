@@ -269,7 +269,7 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime(), have = s.Cable(ut);
             Row("Munar cable in store", have.ToString("F1") + " of " + Cfg.CableCap + " t", have >= Cfg.CableCap - 0.05 ? Leaf : Text);
             double rate = s.CableRate;
-            if (have < Cfg.CableCap - 0.05) Note("Spun at " + rate.ToString("0.#") + " t every six hours, for elevator bases. Carry it in cable casks." + (rate < Cfg.CableRate - 0.05 ? " Cable grows best near the point under " + s.Body.referenceBody.bodyName + ": " + Cfg.CableRate + " t there." : ""));
+            if (have < Cfg.CableCap - 0.05) Note("Spun at " + rate.ToString("0.#") + " t every six hours, for skyhooks and elevators. Carry it in cable casks." + (rate < Cfg.CableRate - 0.05 ? " Cable grows best near the point under " + s.Body.referenceBody.bodyName + ": " + Cfg.CableRate + " t there." : ""));
             if (!here) return;
             LoadCableButton(v, s);
         }

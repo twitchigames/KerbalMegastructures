@@ -353,8 +353,8 @@ static class T {
   { var keep=m.maps["Mun"]; m.maps.Clear(); var none=new List<RailSite>(); foreach(var so in Survey.Search(Mun,none)){} Is("nothing mapped, nothing found",none.Count==0); m.maps["Mun"]=keep; }
   { var ghost=Survey.Refine(st0); ghost.name=st0.name; ghost.lat+=1; Is("a second site in a crater with a station counts as taken",Survey.Neighbour(ghost)==st0); }
   { var ov=new ConfigNode(); ov.AddValue("version",4); ov.AddValue("stage",3); var mo=new MegaScenario(); mo.OnLoad(ov); Is("a save from before the tower moves on past the three tower steps",mo.stage==3+Stage.Survey); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
-  foreach(var oc in new[]{0,3,4}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
-  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",8); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
+  foreach(var oc in new[]{0,3,4,8}){ var cn5=new ConfigNode(); cn5.AddValue("step",2); if(oc>0)cn5.AddValue("plan",oc); var c5=new MegaContract(); c5.LoadIt(cn5); Is("  a contract from older plan "+oc+" is withdrawn",c5.Outdated); }
+  { var cn6=new ConfigNode(); cn6.AddValue("step",2); cn6.AddValue("plan",9); var c6=new MegaContract(); c6.LoadIt(cn6); Is("  one from this plan is kept",!c6.Outdated&&c6.StageIndex==2); }
   MegaScenario mm=m; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
   wait(); accept(); Is("elevator study offered",cs.Contracts[3].Title.Contains("feasibility"));
   // ---- a second station on the Mun, and a third on another airless world ----
@@ -580,6 +580,50 @@ static class T {
     Is("  a far tower's box has Target the foot, and it targets there",pressed&&Navigate.Current=="Far tower (foot)"); Navigate.Clear(); m.towers.Remove(tt); HighLogic.LoadedScene=lsc; HighLogic.LoadedSceneIsFlight=lfl; }
   { double R=600000; Is("far lines by day: full brightness",Visuals.Lit(0.8,R,0)>0.99); Is("  at night: a faint glow",Visuals.Lit(-0.5,R,20000)<0.08);
     double dusk=Math.Sin(-3*Math.PI/180); Is("  just after sunset the top of a 20 km tower is still lit, the foot is not",Visuals.Lit(dusk,R,20000)>0.9&&Visuals.Lit(dusk,R,0)<0.1); }
+  { // the skyhook: its sums, building it, the catch, the hride and the boost
+    double mu=3.5316e12, om=2*Math.PI/21549.425, rt=620000, hr,sp,hn2; int kk;
+    Is("skyhook: a hub height is found for a tip at the top of a 20 km tower",SkyMath.Solve(mu,om,rt,0,200000,695000,out hr,out kk,out sp,out hn2));
+    Console.WriteLine("     hub "+((hr-600000)/1000).ToString("F0")+" km, cable "+((hr-rt)/1000).ToString("F0")+" km, "+kk+" turns a pass, a turn every "+(2*Math.PI/(sp+hn2)).ToString("F0")+" s, pass every "+SkyMath.PassSeconds(hn2,om).ToString("F0")+" s");
+    Near("  cable near the length asked for (km)",(hr-rt)/1000,200,60); Near("  tip all but still against the ground at the bottom (m/s)",SkyMath.CatchSpeed(hr,hr-rt,sp,hn2,om),0,0.01);
+    double rho,east; SkyMath.Tip(hr,hr-rt,sp,hn2,om,0,out rho,out east); Near("  tip at the pad at the pass (m)",rho-rt,0,1e-6);
+    SkyMath.Tip(hr,hr-rt,sp,hn2,om,SkyMath.PassSeconds(hn2,om),out rho,out east); Is("  and again over the tower on the next pass",Math.Abs(rho-rt)<1e-3&&Math.Abs(east-2*Math.PI)<1e-6);
+    SkyMath.Tip(hr,hr-rt,sp,hn2,om,1,out rho,out east); Is("  a second later it is rising, barely moved along",rho>rt&&Math.Abs(east*rt)<20);
+    double vtop=hr*hn2+(hr-rt)*(sp+hn2); Is("  at the top it moves faster than escape speed there ("+vtop.ToString("F0")+" m/s)",vtop>Math.Sqrt(2*mu/(hr+(hr-rt))));
+
+    var keepT=new List<TowerSite>(m.towers); var keepH=new List<Skyhook>(m.hooks); m.towers.Clear(); m.hooks.Clear();
+    var ht=new TowerSite{name="Hook tower",body="Kerbin",lat=0.1,lon=-74.5}; ht.Deliver(1e6); m.towers.Add(ht);
+    var mode=HighLogic.CurrentGame.Mode; HighLogic.CurrentGame.Mode=Game.Modes.SANDBOX; var sc=HighLogic.LoadedScene; var fl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedScene=GameScenes.SPACECENTER; HighLogic.LoadedSceneIsFlight=false;
+    m.foldedWorlds.Clear(); Ui.Collapsed.Clear(); GUILayout.Press="Plan a skyhook over Hook tower"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); bool pl=GUILayout.Press==null; GUILayout.Press=null; Call(ui,"Update");
+    var h=m.hooks.Count==1?m.hooks[0]:null; Is("  sandbox: Start something here plans a skyhook over an open tower",pl&&h!=null&&h.tower=="Hook tower"&&h.name=="Hook tower skyhook");
+    Planetarium.UT=1000; Vector3d top=K.GetWorldSurfacePosition(ht.lat,ht.lon,TowerLift.TopDeck(ht)-K.Radius);
+    Near("  its tip meets the tower top at a pass (m)",Phys.Sub(h.TipAt(h.epoch),top).magnitude,0,1);
+    Near("  moving with the ground there (m/s)",Phys.Sub(h.TipVelocity(h.epoch),K.getRFrmVel(top)).magnitude,0,2);
+    Near("  next pass found",h.NextPass(h.epoch+1)-h.epoch,h.PassSeconds,1e-6);
+    var hv=Ship(K,0,0,8,null); hv.Landed=false; hv.O=new Orbit(0.2,0.001,h.radius,0,0,0,0,K); hv.parts[0].Resources.parts=new PartResource{amount=1500,maxAmount=2000};
+    Is("  a ship in the hub's orbit is in the slot",h.SlotProblem(hv)==null); hv.O=new Orbit(0.2,0.001,h.radius+40000,0,0,0,0,K); Is("  one 40 km high is not",h.SlotProblem(hv)!=null);
+    hv.O=new Orbit(0.2,0.001,h.radius,0,0,0,0,K); MegaCanister.Unload(hv.parts,h); Is("  15 t unloaded: core and power done, reel waiting",h.CoreDone&&h.PowerDone&&!h.ReelDone&&!h.WantsCable);
+    hv.parts[0].Resources.parts.amount=1000; MegaCanister.Unload(hv.parts,h); Is("  then the reel: hub built, wants cable",h.PartsDone&&h.WantsCable&&Math.Abs(hv.parts[0].Resources.parts.amount-500)<1e-6);
+    hv.parts[0].Resources.cable=new PartResource{amount=1200,maxAmount=1200}; MegaCanister.Unload(hv.parts,h); Is("  cable wound on, the rest stays in the casks",h.CableDone&&Math.Abs(hv.parts[0].Resources.cable.amount-200)<1e-6);
+    h.StartSpin(2000); Is("  spinning up",h.SpinningUp&&!h.Spinning); h.Tick(2000+Cfg.HookSpinSeconds-1); Is("  not yet",!h.Spinning); h.Tick(2000+Cfg.HookSpinSeconds); Is("  then spinning",h.Spinning);
+    var hn=new ConfigNode(); m.OnSave(hn); var hm=new MegaScenario(); hm.OnLoad(hn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+    Is("  skyhook save round trip",hm.hooks.Count==1&&hm.hooks[0].Spinning&&Math.Abs(hm.hooks[0].radius-h.radius)<1e-6&&hm.hooks[0].k==h.k&&Math.Abs(hm.hooks[0].epoch-h.epoch)<1e-6);
+
+    double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
+    var hride=HookRide.Grab(rv,h); Is("  the grapple takes the ship: on the hook, counted, the hub sinks",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&Math.Abs(h.sunk-5000)<1e-6&&!rv.Landed);
+    Planetarium.UT=pass+5; Call(hride,"FixedUpdate"); Is("  held on rails and moved with the tip",OrbitPhysicsManager.held>0&&Orbit.Last!=null);
+    double hpe,hap; bool esc; h.Forecast(h.NextTop(pass+5),out hpe,out hap,out esc); Is("  let go at the top: escapes Kerbin",esc);
+    h.Forecast(pass+60,out hpe,out hap,out esc); Is("  let go a minute in: falls back to Kerbin",!esc&&hpe<K.Radius);
+    bool mun=false; for(double tq=pass+100;tq<h.NextTop(pass+5)&&!mun;tq+=0.5){ h.Forecast(tq,out hpe,out hap,out esc); mun=!esc&&hap>K.Radius+11000000&&hap<K.Radius+13000000; } Is("  somewhere on the way up, a release that reaches out to the Mun's orbit",mun);
+    hride.atTop=true; Planetarium.UT=h.NextTop(pass+5)-0.5; Call(hride,"FixedUpdate"); double rl=m.Stat("hookReleases"); Planetarium.UT+=1; Call(hride,"FixedUpdate"); Is("  Let go at the top lets go there",rv.GetComponent<HookRide>()==null&&m.Stat("hookReleases")==rl+1);
+    Is("  sunk 5 km: low, still catching",h.Low&&!h.TooLow); h.Caught(10); Is("  sunk 10 km: too low to catch",h.TooLow);
+    hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; hv.O=new Orbit(0.2,0.001,h.radius-h.sunk,0,0,0,0,K); Is("  the slot follows the sunk hub",h.SlotProblem(hv)==null);
+    double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
+
+    HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl;
+    Is("career: after the first throw the Mun line offers the skyhook, then the elevator",Stage.Before(Stage.HookHub)==Stage.FirstThrow&&Stage.Before(Stage.ElevStudy)==Stage.HookRide&&Stage.LineOf(Stage.HookBoost)==Stage.BoostLine);
+    bool open0=m.LineOpen(Stage.BoostLine); h.Caught(20); bool open1=m.LineOpen(Stage.BoostLine);
+    Is("  the boost line opens only when a hub has sunk, after the hride contract",!open0&&open1==m.Done(Stage.HookRide));
+    FlightGlobals.V.Remove(hv); FlightGlobals.V.Remove(rv); m.towers.Clear(); m.towers.AddRange(keepT); m.hooks.Clear(); m.hooks.AddRange(keepH); Planetarium.UT=0; }
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }

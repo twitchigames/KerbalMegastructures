@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.4.31
+For Kerbal Space Program 1.12. Current version: 0.5.0
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -15,7 +15,7 @@ The mod comes with a Kerbal Megastructures flag, which you can pick in the flag 
 Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
-Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 10: the station, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (11 and 12) starts once the elevator is done.
+Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 13: the station, the skyhook, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (14 and 15) starts once the elevator is done.
 
 | # | Do this | Unlocks |
 |---|---|---|
@@ -25,12 +25,17 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 | 4 | Map half the Mun from orbit, scan three crater walls up close, and choose a site | Survey scanner (on accepting) |
 | 5 | Deliver 20 t of station parts: core, power plant and rail, as one contract with three goals | |
 | 6 | Fly two station workers to the station and fire a ship | Portable mass driver |
-| 7 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight, cable cask |
-| 8 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
-| 9 | Wind 10 t of Munar cable, fired from the Mun, onto a counterweight; fly it into the slot over the base and lower the cable | |
-| 10 | Fly two climber operators to the base, then ride up and back down | |
-| 11 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
-| 12 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| 7 | Plan a skyhook over your tower; unload 20 t of station parts in its slot: core, power plant and reel | Cable cask |
+| 8 | Unload 10 t of Munar cable at the hub; lower the tip and spin it up | |
+| 9 | Wait on the tower pad, let the tip catch the ship, then let go | |
+| 10 | Put 10 t in stationary orbit; fire 10 t off another world; choose an elevator base | Counterweight |
+| 11 | Deliver 20 t of station parts to the base: anchor, climber garage and power plant | |
+| 12 | Wind 10 t of Munar cable, fired from the Mun, onto a counterweight; fly it into the slot over the base and lower the cable | |
+| 13 | Fly two climber operators to the base, then ride up and back down | |
+| 14 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
+| 15 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+
+**Boosting the skyhook:** each catch lowers its hub. Once it has sunk 5 km, Mission Control offers a contract to raise it with propellant, as often as it sinks.
 
 **Side contract:** after contract 3, the launch rail is offered as an upgrade alongside the main line. Nothing waits for it. Deliver 20 t of station parts to the tower for the launch rail, then throw a ship off it and reach orbit.
 
@@ -106,6 +111,15 @@ If you leave the flight during a ride, it carries on from where it would have go
 
 It works only where stationary orbit is inside the world's gravity well, above its air, and clear of its moons. Kerbin, Minmus and Eve work. The Mun turns too slowly, and Ike's orbit is in the way at Duna.
 
+## Skyhook
+A hub in a low circular orbit over the equator with a cable that turns like the spoke of a wheel rolling along the orbit. At the bottom of each turn the tip comes down to the top of a space tower, moving with the ground, so it is all but still over the pad. Half a turn later it is at the top, moving at about 4 km/s.
+
+1. **Plan it** over an open tower: Start something here in sandbox, or with its contract in career. The window works out the hub's height (about 227 km at Kerbin, with a 207 km cable) so that the tip meets the tower on every pass of the hub, about every 47 minutes.
+2. **Build the hub.** Fly station parts into its slot, a circular orbit over the equator at the hub's height (periapsis and apoapsis within 10 km), and unload them from the hub's box: 10 t core, 5 t power plant, 5 t reel. Where round the orbit does not matter.
+3. **Cable.** Unload 10 t of Munar cable at the hub, from casks carried up from the Mun station or fired off its rail and caught. Then press **Lower the tip and spin up**. It takes two hours of game time.
+4. **Ride.** Take the tower lift to the pad and stay there. The pad box shows when the tip arrives, with **Warp to the pass**; time warp drops back before it comes. The grapple pulls the ship in over the first ten seconds, like docking. On the hook, the window shows where letting go now would take you, and where letting go at the top would. Press **LET GO**, or **Let go at the top**. Let go early and you fall back; partway up, a long loop whose low point needs a burn to clear the air; around halfway, an orbit out to the Mun; near the top, out of Kerbin's pull altogether.
+5. **Boost.** Each catch lowers the hub, half a kilometre a tonne. At 10 km low the tip would hit the tower, so it stops catching. Fly propellant (liquid fuel, oxidiser or monopropellant) into the slot and unload it from the hub's box: each tonne raises it a kilometre.
+
 ## Orbital ring
 1. Put a ring segment in a circular, equatorial, eastward orbit above the air. The first one sets the altitude.
 2. Bring five more to within 5 km of that altitude and weld each one.
@@ -113,10 +127,11 @@ It works only where stationary orbit is inside the world's gravity well, above i
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-Skyhooks, mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
+Mass catchers, the Minmus magnet works and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.
+- The skyhook is drawn, not solid, and its hub is not a ship you can target: fly to its height and the window says when you are in the slot. Saving while on the hook lets go of the ship.
 - The space tower is solid: fly into its frame and you crash, but you can fly through the gaps. Launch stations, elevator bases and the ring are drawn, not solid, so ships pass through them.
 - Launching from the tower goes by way of the KSC pad: the ship rolls out there and is carried to the tower lift. The tower is not yet one of the game's own launch sites in Making History's list ([issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1)).
 - Alpha: saves are not kept compatible between versions. Start a new save after updating.

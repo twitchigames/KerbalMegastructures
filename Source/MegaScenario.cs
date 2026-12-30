@@ -24,6 +24,7 @@ namespace Megastructures
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
         public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
+        public readonly List<Skyhook> hooks = new List<Skyhook>();          // skyhooks, one over each tower that has one
         /// <summary>Worlds a ship has been in the sphere of influence of; folded world sections; broken things hidden from the window.</summary>
         public readonly HashSet<string> visited = new HashSet<string>(), foldedWorlds = new HashSet<string>(), hidden = new HashSet<string>();
         float visitCheck;
@@ -63,6 +64,7 @@ namespace Megastructures
                 case Stage.MunLine: return Cfg.Test || BackFromMoon();
                 case Stage.RingLine: return Done(Stage.ElevRide);
                 case Stage.CrookLine: return Done(Stage.TowerRide);
+                case Stage.BoostLine: return Done(Stage.HookRide) && hooks.Exists(h => h.Spinning && h.Low);
             }
             return false;
         }
@@ -139,7 +141,8 @@ namespace Megastructures
             "linesMapped", "sitesChosen", "coresBuilt", "powerBuilt", "railsBuilt", "stationsOpened", "heavyThrowsAway",
             "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500",
             "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
-            "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits" };
+            "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits",
+            "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
@@ -152,6 +155,7 @@ namespace Megastructures
             Safe("progress", () => { node.AddValue("version", 6); foreach (int i in done) node.AddValue("done", i); });
             Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); if (launchTower != "") node.AddValue("launchTower", launchTower); });
+            Safe("skyhooks", () => { foreach (Skyhook h in hooks) h.Save(node.AddNode("SKYHOOK")); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
@@ -203,6 +207,8 @@ namespace Megastructures
             Ui.Forget(); ElevatorMarkers.Target = null;
             foreach (ConfigNode n in node.GetNodes("TOWER")) { TowerSite t = TowerSite.Load(n); if (t != null) towers.Add(t); }
             foreach (ConfigNode n in node.GetNodes("TOWER_CANDIDATE")) { TowerSite t = TowerSite.Load(n); if (t != null) towerCandidates.Add(t); }
+            hooks.Clear();
+            foreach (ConfigNode n in node.GetNodes("SKYHOOK")) { Skyhook h = Skyhook.Load(n); if (h != null) hooks.Add(h); }
             towerLaunched = node.GetValue("towerLaunched") ?? ""; crookLaunched = node.GetValue("crookLaunched") ?? "";
             launchToTower = Structure.Num(node, "launchToTower") > 0;
             launchTower = node.GetValue("launchTower") ?? "";
@@ -254,6 +260,7 @@ namespace Megastructures
             List<int> side = done.FindAll(i => Stage.All[i].Side && Stage.All[i].after < step);
             done.Clear(); for (int i = 0; i < step; i++) done.Add(i); done.AddRange(side);
             if (step > Stage.TowerSite) done.Add(Stage.Prospect);      // prospecting comes before the tower site
+            if (step > Stage.FirstThrow) done.AddRange(new[] { Stage.HookHub, Stage.HookCable, Stage.HookRide });   // the skyhook comes between the first throw and the elevator
             staffed = step > 2; elevStaffed = step > Stage.ElevRide; lent = false;
             if (step == 0) candidates.Clear();      // a fresh survey, which will not offer craters that already have a station
             nextCheck = 0; started = Time.realtimeSinceStartup - 10;
@@ -326,6 +333,7 @@ namespace Megastructures
             if (HighLogic.LoadedSceneIsFlight && Time.realtimeSinceStartup > visitCheck) { visitCheck = Time.realtimeSinceStartup + 1; Visit(FlightGlobals.ActiveVessel); }
             Yard();
             Cables();
+            try { Skyhooks.Tick(); } catch (Exception e) { Debug.LogException(e); }
             if (savedRide != null && HighLogic.LoadedSceneIsFlight && ElevatorRide.Current == null) ResumeRide();
             if (savedLift != null && HighLogic.LoadedSceneIsFlight && TowerLift.Current == null) ResumeLift();
             TowerWork();
@@ -528,6 +536,8 @@ namespace Megastructures
                 if (s != "Offered" && s != "Active") continue;
                 linesOut.Add(Stage.LineOf(old.StageIndex));
             }
+            // The boost is offered again each time a hub sinks too far.
+            if (Done(Stage.HookBoost) && !linesOut.Contains(Stage.BoostLine) && hooks.Exists(h => h.Spinning && h.Low)) done.Remove(Stage.HookBoost);
             for (int l = 0; l < Stage.Lines.Length; l++)
             {
                 int next = Next(l);

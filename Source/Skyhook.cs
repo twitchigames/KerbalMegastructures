@@ -1,0 +1,435 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+
+namespace Megastructures
+{
+    /// <summary>
+    /// The skyhook's sums, with no game objects, so the tests can check them.
+    ///
+    /// A hub in a low circular orbit over the equator turns a cable round like a wheel rolling along the orbit. At
+    /// the bottom of each turn the cable's tip comes down to the top of a space tower, moving east at the speed the
+    /// ground turns, so to the pad it is all but standing still. Half a turn later it is at the top, moving at the
+    /// hub's speed plus the tip's.
+    ///
+    /// The hub is placed so the tip meets the tower on every pass of the hub over it: the cable turns a whole number
+    /// of times (k) between passes. That fixes the hub's height for a given k; the k whose cable is nearest the
+    /// length asked for is used.
+    /// </summary>
+    public static class SkyMath
+    {
+        /// <summary>
+        /// Solves the hook for a tip that comes down to radius rt at latitude lat, turning with a world of this mu and
+        /// spin rate (radians a second). Returns false if no hub height works.
+        /// r: hub radius. k: turns per pass. spin: the cable's turn rate relative to the line from the world's centre
+        /// to the hub, radians a second. n: the hub's orbital rate.
+        /// </summary>
+        public static bool Solve(double mu, double omega, double rt, double lat, double length, double lowest, out double r, out int k, out double spin, out double n)
+        {
+            r = 0; k = 0; spin = 0; n = 0;
+            double vg = omega * rt * Math.Cos(lat * Math.PI / 180), best = double.MaxValue;
+            for (int kk = 1; kk <= 30; kk++)
+            {
+                double lo = Math.Max(rt + 1000, lowest), hi = rt + length * 6;
+                Func<double, double> f = x => { double nn = Math.Sqrt(mu / (x * x * x)); return x * nn - (x - rt) * (nn + kk * (nn - omega)) - vg; };
+                if (f(lo) < 0 || f(hi) > 0) continue;
+                for (int i = 0; i < 80; i++) { double m = (lo + hi) / 2; if (f(m) > 0) lo = m; else hi = m; }
+                double rr = (lo + hi) / 2, nn2 = Math.Sqrt(mu / (rr * rr * rr));
+                if (nn2 <= omega) continue;
+                double miss = Math.Abs((rr - rt) - length);
+                if (miss < best) { best = miss; r = rr; k = kk; n = nn2; spin = kk * (nn2 - omega); }
+            }
+            return k > 0;
+        }
+
+        /// <summary>
+        /// Where the tip is, t seconds after a pass, as seen from the turning world: its distance from the centre, and
+        /// how far east of the tower it is, in radians round the world.
+        /// </summary>
+        public static void Tip(double r, double length, double spin, double n, double omega, double t, out double rho, out double east)
+        {
+            double a = Math.PI + spin * t;
+            double x = r + length * Math.Cos(a), y = length * Math.Sin(a);
+            rho = Math.Sqrt(x * x + y * y);
+            east = (n - omega) * t + Math.Atan2(y, x);
+        }
+
+        /// <summary>Seconds between passes of the hub over the tower.</summary>
+        public static double PassSeconds(double n, double omega) { return 2 * Math.PI / (n - omega); }
+
+        /// <summary>The tip's speed relative to the turning ground at the bottom of a pass, which the design makes zero.</summary>
+        public static double CatchSpeed(double r, double length, double spin, double n, double omega)
+        {
+            // Inertial speed at the bottom: the hub's speed, less the cable's turn (spin plus the hub's own turn) times its length.
+            double tip = r * n - length * (spin + n), ground = omega * (r - length);
+            return tip - ground;
+        }
+    }
+
+    /// <summary>
+    /// A skyhook. Its hub is built in orbit from station parts unloaded by ships that fly into its slot; then Munar
+    /// cable is wound onto its reel, the cable let down and spun up. It serves one space tower: ships wait on the
+    /// tower's pad and its tip's grapple takes them as it comes down. Every catch lowers the hub a little, and
+    /// propellant unloaded in the slot raises it again.
+    /// </summary>
+    public class Skyhook : IBuildSite
+    {
+        public string name = "", body = "", tower = "";
+        public double lat, lon;                         // the tower's foot: the hook passes over it
+        public double radius, length, spin, n, epoch;   // the design: hub radius, cable length, turn rate, orbital rate, a pass time
+        public int k;
+        public double core, power, reel, cable;          // tonnes delivered
+        public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
+        public bool spun;
+
+        public string Name { get { return name; } }
+        public double Lat { get { return lat; } }
+        public double Lon { get { return lon; } }
+
+        public bool CoreDone { get { return core >= Cfg.HookCoreTonnes - 0.001; } }
+        public bool PowerDone { get { return power >= Cfg.HookPowerTonnes - 0.001; } }
+        public bool ReelDone { get { return reel >= Cfg.HookReelTonnes - 0.001; } }
+        public bool PartsDone { get { return CoreDone && PowerDone && ReelDone; } }
+        public bool CableDone { get { return cable >= Cfg.HookCableTonnes - 0.001; } }
+        public bool WantsCable { get { return PartsDone && !CableDone; } }
+        public bool SpinningUp { get { return spinStart >= 0 && !spun; } }
+        public bool Spinning { get { return spun; } }
+        /// <summary>Sunk so far that the tip would hit the tower: the grapple stays up until the hub is boosted.</summary>
+        public bool TooLow { get { return sunk >= Cfg.HookStopKm * 1000 - 1; } }
+        /// <summary>Sunk enough to want a boost.</summary>
+        public bool Low { get { return sunk >= Cfg.HookLowKm * 1000 - 1; } }
+        public double HubHeight { get { return radius - sunk - (Body == null ? 0 : Body.Radius); } }
+        public double TipHeight { get { return radius - length - (Body == null ? 0 : Body.Radius); } }
+
+        CelestialBody cached;
+        public CelestialBody Body
+        {
+            get
+            {
+                if (cached == null) foreach (CelestialBody b in FlightGlobals.Bodies) if (b.bodyName == body) cached = b;
+                return cached;
+            }
+        }
+
+        public TowerSite Tower { get { return MegaScenario.Instance == null ? null : MegaScenario.Instance.towers.Find(x => x.name == tower); } }
+
+        /// <summary>A skyhook over this tower, designed to reach down to its pad. Null if no hub height works here.</summary>
+        public static Skyhook Over(TowerSite t, double now)
+        {
+            CelestialBody b = t.Body;
+            if (b == null) return null;
+            double rt = TowerLift.TopDeck(t), r, spin, n; int k;
+            if (!SkyMath.Solve(Phys.Mu(b), Phys.Omega(b), rt, t.lat, Cfg.HookLength, Phys.LowestSafe(b) + 20000, out r, out k, out spin, out n)) return null;
+            return new Skyhook { name = t.name + " skyhook", body = t.body, tower = t.name, lat = t.lat, lon = t.lon, radius = r, length = r - rt, spin = spin, n = n, k = k, epoch = now };
+        }
+
+        public double Omega { get { return Phys.Omega(Body); } }
+        public double PassSeconds { get { return SkyMath.PassSeconds(n, Omega); } }
+        /// <summary>The next time the tip comes down to the tower, at or after ut.</summary>
+        public double NextPass(double ut) { double p = PassSeconds; return epoch + Math.Ceiling((ut - epoch) / p - 1e-9) * p; }
+        /// <summary>The pass nearest to ut, before or after.</summary>
+        public double NearestPass(double ut) { double p = PassSeconds; return epoch + Math.Round((ut - epoch) / p) * p; }
+        /// <summary>Seconds after the nearest pass, in the cable's own turn: 0 at the bottom, half a turn at the top.</summary>
+        public double TurnAngle(double ut) { double a = spin * (ut - NearestPass(ut)); return a - 2 * Math.PI * Math.Floor(a / (2 * Math.PI)); }
+        /// <summary>The next time the tip is at the top of its turn.</summary>
+        public double NextTop(double ut) { double a = TurnAngle(ut), left = Math.PI - a; if (left <= 0.001) left += 2 * Math.PI; return ut + left / spin; }
+
+        double Shift(double east) { return east * 180 / Math.PI / Math.Max(0.2, Math.Cos(lat * Math.PI / 180)); }
+
+        /// <summary>The tip's position in the world, at ut.</summary>
+        public Vector3d TipAt(double ut)
+        {
+            CelestialBody b = Body; double rho, east;
+            SkyMath.Tip(radius, length, spin, n, Omega, ut - NearestPass(ut), out rho, out east);
+            return b.GetWorldSurfacePosition(lat, lon + Shift(east), rho - b.Radius);
+        }
+
+        /// <summary>The hub's position in the world, at ut.</summary>
+        public Vector3d HubAt(double ut)
+        {
+            CelestialBody b = Body;
+            double east = (n - Omega) * (ut - NearestPass(ut));
+            return b.GetWorldSurfacePosition(lat, lon + Shift(east), radius - b.Radius);
+        }
+
+        /// <summary>The tip's velocity, as the game reckons it (relative to the world's centre, not turning with it).</summary>
+        public Vector3d TipVelocity(double ut)
+        {
+            Vector3d a = TipAt(ut - 0.05), c = TipAt(ut + 0.05), p = TipAt(ut);
+            return Phys.Sub(c, a) * 10.0 + Body.getRFrmVel(p);
+        }
+
+        /// <summary>What letting go at ut would do: periapsis and apoapsis radii, or escapes.</summary>
+        public void Forecast(double ut, out double pe, out double ap, out bool escapes)
+        {
+            CelestialBody b = Body; Vector3d p = Phys.Sub(TipAt(ut), Phys.Centre(b)), v = TipVelocity(ut);
+            double mu = Phys.Mu(b);
+            ShotMath.Apsides(mu, new[] { p.x, p.y, p.z }, new[] { v.x, v.y, v.z }, out pe, out ap);
+            escapes = v.magnitude * v.magnitude / 2 - mu / p.magnitude >= 0 || ap > b.sphereOfInfluence || ap < 0;
+        }
+
+        // ---- building ----
+        public double Deliver(double tonnes)
+        {
+            double start = tonnes; bool was = PartsDone;
+            Fill(ref core, Cfg.HookCoreTonnes, ref tonnes);
+            Fill(ref power, Cfg.HookPowerTonnes, ref tonnes);
+            Fill(ref reel, Cfg.HookReelTonnes, ref tonnes);
+            if (!was && PartsDone) MegaScenario.Count("hookHubs");
+            return start - tonnes;
+        }
+
+        public double DeliverCable(double tonnes)
+        {
+            if (!PartsDone) return 0;
+            bool was = CableDone; double start = tonnes;
+            Fill(ref cable, Cfg.HookCableTonnes, ref tonnes);
+            if (!was && CableDone) MegaScenario.Count("hookCables");
+            return start - tonnes;
+        }
+
+        static void Fill(ref double have, double need, ref double tonnes)
+        {
+            double t = Math.Max(0, Math.Min(tonnes, need - have));
+            have += t; tonnes -= t;
+        }
+
+        public string StillNeeds()
+        {
+            if (!CoreDone) return "The hub core needs " + (Cfg.HookCoreTonnes - core).ToString("F1") + " t more.";
+            if (!PowerDone) return "The power plant needs " + (Cfg.HookPowerTonnes - power).ToString("F1") + " t more.";
+            if (!ReelDone) return "The reel needs " + (Cfg.HookReelTonnes - reel).ToString("F1") + " t more.";
+            if (!CableDone) return "The reel needs " + (Cfg.HookCableTonnes - cable).ToString("F1") + " t more Munar cable.";
+            if (!spun) return SpinningUp ? "The tip is on its way down." : "Ready to lower the tip and spin up.";
+            return TooLow ? "The hub has sunk too far: boost it." : "Spinning.";
+        }
+
+        /// <summary>Starts letting the cable down and spinning up.</summary>
+        public void StartSpin(double ut) { if (CableDone && spinStart < 0) spinStart = ut; }
+
+        /// <summary>Finishes spinning up once the time is up. True when it just finished.</summary>
+        public bool Tick(double ut)
+        {
+            if (!SpinningUp || ut < spinStart + Cfg.HookSpinSeconds) return false;
+            spun = true; MegaScenario.Count("hooksSpun");
+            return true;
+        }
+
+        /// <summary>A ship of this mass was caught: the hub gives up some of its height.</summary>
+        public void Caught(double tonnes) { sunk += Math.Max(100, tonnes * Cfg.HookSinkKmPerTonne * 1000); }
+
+        /// <summary>Raises the hub with this much propellant. Returns the tonnes used.</summary>
+        public double Boost(double tonnes)
+        {
+            if (sunk <= 0) return 0;
+            double used = Math.Min(tonnes, sunk / (Cfg.HookBoostKmPerTonne * 1000));
+            sunk = Math.Max(0, sunk - used * Cfg.HookBoostKmPerTonne * 1000);
+            if (sunk < 1) { sunk = 0; MegaScenario.Count("hookBoosts"); }
+            return used;
+        }
+
+        // ---- the slot ----
+        /// <summary>Null when this ship is in the hub's orbit, close enough to unload; otherwise what is wrong.</summary>
+        public string SlotProblem(Vessel v)
+        {
+            CelestialBody b = Body;
+            if (v == null || b == null) return "No ship.";
+            if (v.mainBody != b) return "Not at " + b.bodyName + ".";
+            if (v.LandedOrSplashed) return "On the ground.";
+            Orbit o = v.orbit; double want = radius - sunk, tol = Cfg.HookSlotKm * 1000;
+            double pe = o.semiMajorAxis * (1 - o.eccentricity), ap = o.semiMajorAxis * (1 + o.eccentricity);
+            if (pe < want - tol) return "Periapsis " + Phys.Km(pe - b.Radius) + ": raise it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
+            if (ap > want + tol) return "Apoapsis " + Phys.Km(ap - b.Radius) + ": lower it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
+            double inc = Math.Abs(o.inclination); if (inc > 90) inc = 180 - inc;
+            double allow = Math.Abs(lat) + 1.5;
+            if (inc > allow) return "Inclination " + inc.ToString("F1") + "°: bring it under " + allow.ToString("F1") + "°, over the equator.";
+            if (o.inclination > 90) return "Going the wrong way round: the hub orbits east.";
+            return null;
+        }
+
+        /// <summary>Propellant aboard, in tonnes: liquid fuel, oxidiser and monopropellant.</summary>
+        public static double Propellant(Vessel v)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) foreach (string r in Props) { PartResource x = p.Resources[r]; if (x != null) t += x.amount * Density(r); }
+            return t;
+        }
+
+        static readonly string[] Props = { "LiquidFuel", "Oxidizer", "MonoPropellant" };
+        static double Density(string r) { return r == "MonoPropellant" ? 0.004 : 0.005; }      // tonnes a unit, as in the stock game
+
+        /// <summary>Takes propellant from the ship to raise the hub. Returns the tonnes used.</summary>
+        public double UnloadPropellant(Vessel v)
+        {
+            double need = sunk / (Cfg.HookBoostKmPerTonne * 1000), took = 0;
+            foreach (Part p in v.parts)
+                foreach (string r in Props)
+                {
+                    PartResource x = p.Resources[r];
+                    if (x == null || x.amount <= 0 || took >= need) continue;
+                    double units = Math.Min(x.amount, (need - took) / Density(r));
+                    x.amount -= units; took += units * Density(r);
+                }
+            Boost(took);
+            return took;
+        }
+
+        // ---- saving ----
+        public void Save(ConfigNode node)
+        {
+            CultureInfo c = CultureInfo.InvariantCulture;
+            node.AddValue("name", name); node.AddValue("body", body); node.AddValue("tower", tower);
+            Action<string, double> put = (key, v) => node.AddValue(key, v.ToString("R", c));
+            put("lat", lat); put("lon", lon); put("radius", radius); put("length", length); put("spin", spin); put("n", n); put("epoch", epoch); put("k", k);
+            put("core", core); put("power", power); put("reel", reel); put("cable", cable); put("spinStart", spinStart); put("sunk", sunk); put("spun", spun ? 1 : 0);
+        }
+
+        public static Skyhook Load(ConfigNode node)
+        {
+            Skyhook h = new Skyhook { name = node.GetValue("name") ?? "Skyhook", body = node.GetValue("body") ?? "", tower = node.GetValue("tower") ?? "" };
+            Func<string, double> get = key => Structure.Num(node, key);
+            h.lat = get("lat"); h.lon = get("lon"); h.radius = get("radius"); h.length = get("length"); h.spin = get("spin"); h.n = get("n"); h.epoch = get("epoch"); h.k = (int)get("k");
+            h.core = get("core"); h.power = get("power"); h.reel = get("reel"); h.cable = get("cable");
+            h.spinStart = node.HasValue("spinStart") ? get("spinStart") : -1; h.sunk = get("sunk"); h.spun = get("spun") > 0;
+            return h.body == "" || h.radius <= 0 || h.spin <= 0 ? null : h;
+        }
+    }
+
+    /// <summary>
+    /// A ship on the skyhook's tip. Like the tower lift, it is held on rails and its orbit rewritten every step so it
+    /// rides the tip round. It is pulled in gently over the first seconds, like a docking port's magnets. Letting go
+    /// leaves it on the orbit the tip was on at that moment.
+    /// </summary>
+    public class HookRide : MonoBehaviour
+    {
+        public static HookRide Current;
+        public Skyhook hook;
+        public bool atTop;                 // let go at the top of the turn
+        double grabbed, lastAngle = -1, along;
+        Vector3d side;
+        Quaternion attitude = Quaternion.identity;
+        public const double PullSeconds = 10;
+
+        Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
+
+        /// <summary>The grapple takes this ship.</summary>
+        public static HookRide Grab(Vessel v, Skyhook h)
+        {
+            TowerLift lift = v.GetComponent<TowerLift>();
+            if (lift != null) lift.Leave();
+            HookRide r = v.gameObject.AddComponent<HookRide>();
+            r.hook = h; Current = r;
+            double ut = Planetarium.GetUniversalTime();
+            r.grabbed = ut;
+            // The ship keeps its height over the tip, as it stood on the pad; anything sideways is pulled in.
+            Vector3d com = Com(v), off = Phys.Sub(com, h.TipAt(ut)), fw, up;
+            r.Frame(ut, out fw, out up);
+            r.along = Vector3d.Dot(off, up); r.side = Phys.Sub(off, up * r.along);
+            Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
+            r.attitude = Quaternion.Inverse(Quaternion.LookRotation((Vector3)fw, (Vector3)up)) * v.transform.rotation;
+            h.Caught(v.GetTotalMass());
+            MegaScenario.Count("hookCatches");
+            v.Landed = false; v.landedAt = string.Empty;
+            Ui.Say("The grapple has the ship. Hold on.");
+            return r;
+        }
+
+        /// <summary>Up the cable from the tip, and along its motion.</summary>
+        void Frame(double ut, out Vector3d fw, out Vector3d up)
+        {
+            Vector3d tip = hook.TipAt(ut);
+            up = Phys.Norm(Phys.Sub(hook.HubAt(ut), tip));
+            Vector3d vel = hook.TipVelocity(ut);
+            fw = Phys.Norm(Phys.Sub(vel, up * Vector3d.Dot(vel, up)));
+        }
+
+        public void LetGo()
+        {
+            Vessel v = V;
+            double ut = Planetarium.GetUniversalTime(), pe, ap; bool esc;
+            hook.Forecast(ut, out pe, out ap, out esc);
+            MegaScenario.Count("hookReleases");
+            Finish();
+            CelestialBody b = hook.Body;
+            Ui.Say("Let go. " + (esc ? "On the way out of " + b.bodyName + "'s pull." : "Apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + Phys.Km(pe - b.Radius) + "."));
+        }
+
+        void Finish() { if (Current == this) Current = null; Destroy(this); }
+        void OnDestroy() { if (Current == this) Current = null; }
+
+        void FixedUpdate()
+        {
+            try { Step(); }
+            catch (Exception e) { Debug.LogException(e); Ui.Say("The grapple let go: " + e.Message); Finish(); }
+        }
+
+        void Step()
+        {
+            Vessel v = V;
+            if (v == null || hook == null || hook.Body != v.mainBody) { Finish(); return; }
+            Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
+            double ut = Planetarium.GetUniversalTime();
+            double angle = hook.TurnAngle(ut);
+            if (atTop && lastAngle >= 0 && lastAngle < Math.PI && angle >= Math.PI) { LetGo(); return; }
+            lastAngle = angle;
+            double pull = Math.Max(0, 1 - (ut - grabbed) / PullSeconds);
+            Vector3d fw, up; Frame(ut, out fw, out up);
+            // Where the centre of mass goes: KSP places a ship by its centre of mass.
+            Vector3d at = hook.TipAt(ut) + up * along + side * (pull * pull);
+            Phys.Move(v, at, hook.TipVelocity(ut));
+            Late.Call(v, "SetRotation", Quaternion.LookRotation((Vector3)fw, (Vector3)up) * attitude);
+        }
+
+        static Vector3d Com(Vessel v)
+        {
+            try { object c = Late.Get(v, "CoMD"); if (c is Vector3d) return (Vector3d)c; } catch (Exception) { }
+            return v.transform.position;
+        }
+    }
+
+    /// <summary>Catches: watches a ship waiting on a tower pad for its skyhook's tip.</summary>
+    public static class Skyhooks
+    {
+        static double last = double.NaN;
+
+        public static Skyhook Over(TowerSite t) { return t == null || MegaScenario.Instance == null ? null : MegaScenario.Instance.hooks.Find(h => h.tower == t.name); }
+
+        /// <summary>The hook waiting to catch this ship, if it is on a pad with a spinning hook overhead.</summary>
+        public static Skyhook Waiting(Vessel v)
+        {
+            if (v == null) return null;
+            TowerLift l = v.GetComponent<TowerLift>();
+            if (l == null || l.phase != TowerLift.Phase.Clamped) return null;
+            Skyhook h = Over(l.site);
+            return h != null && h.Spinning && !h.TooLow ? h : null;
+        }
+
+        /// <summary>Every frame in flight: slows time warp before a pass, and grabs the ship as the tip comes down.</summary>
+        public static void Tick()
+        {
+            MegaScenario m = MegaScenario.Instance;
+            if (m == null) return;
+            double ut = Planetarium.GetUniversalTime();
+            foreach (Skyhook h in m.hooks) if (h.Body != null && h.Tick(ut)) Ui.Say(h.name + " is spinning. Its tip now comes down to " + h.tower + " on every pass.");
+            if (!HighLogic.LoadedSceneIsFlight) { last = double.NaN; return; }
+            Vessel v = FlightGlobals.ActiveVessel;
+            Skyhook w = Waiting(v);
+            if (w == null) { last = ut; return; }
+            double pass = w.NearestPass(ut), was = double.IsNaN(last) ? ut : last;
+            last = ut;
+            if (was < pass - 0.5 && ut >= pass - 0.5 || Math.Abs(ut - pass) < 0.5) { HookRide.Grab(v, w); return; }
+            double next = w.NextPass(ut), rate = Convert.ToDouble(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
+            if (rate > 1.01 && next - ut < 20 * rate) Late.CallStatic(typeof(TimeWarp), "SetRate", 0, true, false);
+        }
+
+        /// <summary>Time warp to a few seconds before the next pass.</summary>
+        public static void WarpTo(Skyhook h)
+        {
+            double ut = Planetarium.GetUniversalTime(), when = h.NextPass(ut) - 15;
+            if (when <= ut) return;
+            try { Late.Call(Late.GetStatic(typeof(TimeWarp), "fetch"), "WarpTo", when); }
+            catch (Exception e) { Debug.LogException(e); Ui.Say("Could not warp; use the time warp keys."); }
+        }
+    }
+}

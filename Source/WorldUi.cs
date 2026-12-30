@@ -105,7 +105,7 @@ namespace Megastructures
         bool Has(CelestialBody b)
         {
             string n = b.bodyName;
-            return M.towers.Exists(x => x.body == n) || M.sites.Exists(x => x.body == n) || M.bases.Exists(x => x.body == n)
+            return M.towers.Exists(x => x.body == n) || M.hooks.Exists(x => x.body == n) || M.sites.Exists(x => x.body == n) || M.bases.Exists(x => x.body == n)
                 || M.structures.Exists(x => x.body == n) || M.candidates.Exists(x => x.body == n) || M.baseCandidates.Exists(x => x.body == n);
         }
 
@@ -113,7 +113,7 @@ namespace Megastructures
         int Count(CelestialBody b)
         {
             string n = b.bodyName;
-            return M.towers.FindAll(x => x.body == n).Count + M.sites.FindAll(x => x.body == n).Count + M.bases.FindAll(x => x.body == n).Count + M.structures.FindAll(x => x.body == n).Count;
+            return M.towers.FindAll(x => x.body == n).Count + M.hooks.FindAll(x => x.body == n).Count + M.sites.FindAll(x => x.body == n).Count + M.bases.FindAll(x => x.body == n).Count + M.structures.FindAll(x => x.body == n).Count;
         }
 
         /// <summary>The world a contract step's structure stands on.</summary>
@@ -210,6 +210,7 @@ namespace Megastructures
             foreach (TowerSite t in Towers.On(b))
                 TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
             if (TowerSurveyOn(b)) TowerSurveyPanel(b);
+            foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b)) HookPanel(v, b, h);
 
             if (here) RailPanel(v, b);
             else foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) StationSummary(s);
@@ -287,6 +288,7 @@ namespace Megastructures
                 labels.Add(ringWorld == b ? "Hide the orbital ring plan" : "Plan an orbital ring");
                 acts.Add(() => { ringWorld = ringWorld == w ? null : w; }); can.Add(true);
             }
+            HookStart(b, labels, acts, can);
             if (labels.Count == 0) return;
             Head("Start something here", Leaf);
             for (int i = 0; i < labels.Count; i++)
@@ -335,6 +337,7 @@ namespace Megastructures
             List<string> l = new List<string>();
             foreach (TowerSite t in Towers.On(b))
                 l.Add(t.name + ": " + (t.Open ? "open, " + Phys.Km(t.Height) + (t.CrookDone ? ", with its launch rail" : "") : "building, " + Phys.Km(t.Built) + " of " + Phys.Km(t.Height)));
+            foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b)) l.Add(h.name + ": " + (h.Spinning ? (h.TooLow ? "spinning, too low" : "spinning") : h.SpinningUp ? "spinning up" : h.PartsDone ? "hub built, needs cable" : "building"));
             foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) l.Add(s.name + " station: " + (s.Open ? "open" : s.PartsDone && s.CoreDone && s.PowerDone ? "built, no crew" : "building"));
             foreach (ElevatorBase e in M.bases.FindAll(x => x.Body == b)) l.Add(e.name + " elevator: " + (e.Open ? "open" : e.deployed ? "cable down" : e.PartsDone ? "waiting for its cable" : "building"));
             Structure r = M.Find(Structure.Ring, b);
@@ -350,6 +353,7 @@ namespace Megastructures
         {
             List<KeyValuePair<string, object>> l = new List<KeyValuePair<string, object>>();
             foreach (TowerSite t in M.towers) if (t.Body == null) l.Add(new KeyValuePair<string, object>("tower:" + t.name, t));
+            foreach (Skyhook h in M.hooks) if (h.Body == null) l.Add(new KeyValuePair<string, object>("skyhook:" + h.name, h));
             foreach (RailSite s in M.sites) if (s.Body == null) l.Add(new KeyValuePair<string, object>("station:" + s.name, s));
             foreach (ElevatorBase e in M.bases) if (e.Body == null) l.Add(new KeyValuePair<string, object>("elevator:" + e.name, e));
             foreach (Structure r in M.structures) if (r.Body == null) l.Add(new KeyValuePair<string, object>("ring:" + r.body, r));
@@ -359,6 +363,7 @@ namespace Megastructures
         static string WorldOf(object o)
         {
             TowerSite t = o as TowerSite; if (t != null) return t.body;
+            Skyhook h = o as Skyhook; if (h != null) return h.body;
             RailSite s = o as RailSite; if (s != null) return s.body;
             ElevatorBase e = o as ElevatorBase; if (e != null) return e.body;
             Structure r = o as Structure; return r == null ? "" : r.body;
@@ -382,7 +387,7 @@ namespace Megastructures
                 if (MegaScenario.Shortcuts && GUILayout.Button(removingBroken == o ? "Really remove it?" : "Shortcut: remove"))
                 {
                     if (removingBroken != o) removingBroken = o;
-                    else Do("Removing", () => { M.towers.Remove(o as TowerSite); M.sites.Remove(o as RailSite); M.bases.Remove(o as ElevatorBase); M.structures.Remove(o as Structure); M.hidden.Remove(key); removingBroken = null; });
+                    else Do("Removing", () => { M.towers.Remove(o as TowerSite); M.hooks.Remove(o as Skyhook); M.sites.Remove(o as RailSite); M.bases.Remove(o as ElevatorBase); M.structures.Remove(o as Structure); M.hidden.Remove(key); removingBroken = null; });
                 }
                 GUILayout.EndHorizontal();
             }
@@ -420,7 +425,7 @@ namespace Megastructures
         static bool Riding(Vessel v)
         {
             return v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null || v.GetComponent<ElevatorRide>() != null
-                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null;
+                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null || v.GetComponent<HookRide>() != null;
         }
 
         /// <summary>On a ride the window shows the worlds down to the one ridden in, and the ride's box.</summary>
@@ -433,6 +438,8 @@ namespace Megastructures
             Styles(); GUILayout.Label(string.Join(" > ", path.ToArray()), worldTitle);
             if (v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null) { Line("In transit..."); return; }
             if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
+            HookRide hr = v.GetComponent<HookRide>();
+            if (hr != null) { HookFlight(v, hr); return; }
             if (TowerFlight(v, b)) return;
             RailPanel(v, b);
         }

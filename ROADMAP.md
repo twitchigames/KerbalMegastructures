@@ -11,7 +11,7 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 |---------|-----------|---------------|--------|
 | 0.4.x | The start of a career (prospecting) | **Space tower**, then the launch rail | Done (0.4.31): any number, on any world, checked in game |
 | 0.2.x | Coming home from the Mun | **Mun mass driver** (near side, makes cable) | Done |
-| 0.5.x | The Mun station's first throw | **Skyhook**: a spinning tether of Munar cable in low orbit, the tech demonstration for the elevator | Next |
+| 0.5.x | The Mun station's first throw | **Skyhook**: a spinning tether of Munar cable in low orbit, the tech demonstration for the elevator | First build (0.5.0): hub, cable, catch from the tower top, ride, boost contract |
 | 0.3.x | The skyhook | **Space elevator** | Works, needs a career playthrough and polish |
 | 0.6.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | To come |
 | — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the launch rail | To come |
