@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 - 2026-12-30 (test build)
+- **A ship standing on the tower lift counts as landed:** waiting at the foot, at the bottom after a ride down, and clamped on the pad. KSP had been treating it as a ship in flight 20 km up, so it said it was about to crash, would not let you switch ships, and would not time warp past 4x. Now full time warp works there (Warp to the pass included), and you can switch away. It goes back to flying the moment the lift moves, the clamps let go or the skyhook takes it.
+
+
 ## 0.5.3 - 2026-12-30 (test build)
 - **Aimed releases.** On the hook, one row picks what to let go for, ◀ now, for orbit, for the Mun, for Minmus, at the top ▶, starting on your target if it is a moon. The window shows when that release comes, the orbit it gives and what it costs the hub; LET GO lets go at that moment (press again to cancel).
   - For orbit: the highest low point that stays bound, a long loop just clear of the air (about 75 km at Kerbin).

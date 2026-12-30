@@ -96,7 +96,7 @@ namespace Megastructures
         /// <summary>Starts moving: up from the foot, or down from the pad.</summary>
         public void Go()
         {
-            if (phase == Phase.Parked) { phase = Phase.Moving; lastUT = double.NaN; }
+            if (phase == Phase.Parked) { phase = Phase.Moving; lastUT = double.NaN; Unrest(); }
         }
 
         /// <summary>From the pad: back onto rails and down to the foot.</summary>
@@ -108,7 +108,7 @@ namespace Megastructures
             Measure(v, Phys.Up(v));
             Phys.Teleport(v, Where(), Velocity());
             Turn(v);
-            phase = Phase.Moving; lastUT = double.NaN;
+            phase = Phase.Moving; lastUT = double.NaN; Unrest();
         }
 
         /// <summary>Opens the clamps now, whatever the engines are doing.</summary>
@@ -138,7 +138,47 @@ namespace Megastructures
             Ui.Say("On the pad, " + Phys.Km(r - B.Radius) + " up. The clamps let go when your engines can lift the ship: stage when ready.");
         }
 
-        void Finish() { if (Current == this) Current = null; Destroy(this); }
+        void Finish() { Unrest(); if (Current == this) Current = null; Destroy(this); }
+
+        bool resting, restBroken;
+
+        /// <summary>
+        /// While the ship stands still on the lift (waiting at the foot, or clamped on the pad) it counts as landed. KSP
+        /// otherwise sees a ship 20 km up in the air, says it is about to crash, will not switch ships, and will not
+        /// time warp past 4x. A landed ship needs a part touching the ground, so the lowest part is told it is.
+        /// </summary>
+        void Rest(Vessel v)
+        {
+            if (restBroken) return;
+            try
+            {
+                v.Landed = true; v.Splashed = false; v.landedAt = site.name;
+                foreach (Part p in v.parts) { Late.Set(p, "GroundContact", true); break; }
+                Phys.Situation(v, "LANDED");
+                resting = true;
+            }
+            catch (Exception e) { restBroken = true; Debug.LogError("[Megastructures] Could not count the ship as landed on the tower: " + e.Message); }
+        }
+
+        /// <summary>Moving or leaving: flying again.</summary>
+        void Unrest()
+        {
+            if (!resting) return;
+            resting = false;
+            Vessel v = V;
+            if (v == null) return;
+            try
+            {
+                foreach (Part p in v.parts) Late.Set(p, "GroundContact", false);
+                v.Landed = false; v.landedAt = string.Empty;
+                Phys.Situation(v, "FLYING");
+                // A landed ship on rails is held to the ground, not moved along its orbit: hand it back to its orbit.
+                object driver = Late.Get(v, "orbitDriver");
+                Type mode = driver == null ? null : driver.GetType().GetNestedType("UpdateMode");
+                if (mode != null) Late.Call(driver, "SetOrbitMode", Enum.Parse(mode, "UPDATE"));
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
         /// <summary>Lets the ship go without setting it down, for the move across to the crook at the foot.</summary>
         public void Leave() { Finish(); }
         void OnDestroy() { if (Current == this) Current = null; }
@@ -153,6 +193,7 @@ namespace Megastructures
         {
             Vessel v = V;
             if (v == null || site == null || v.mainBody != site.Body) { Finish(); return; }
+            if (phase == Phase.Moving) Unrest(); else Rest(v);
             if (phase == Phase.Clamped && !(bool)Late.Get(v, "packed")) { Hold(v); return; }
             if (phase != Phase.Clamped) Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);      // on rails while the lift carries it
             double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);
@@ -183,6 +224,7 @@ namespace Megastructures
             double weight = v.GetTotalMass() * Phys.Gravity(v), thrust = ThrustOf(v);
             if (thrust > weight * 1.02)
             {
+                Unrest();
                 Release("Clamps released at " + Phys.Km(holdAlt) + ". " + (thrust / weight).ToString("F1") + " times its weight in thrust. Good luck.");
                 return;
             }

@@ -183,6 +183,15 @@ namespace Megastructures
         /// Puts a vessel on the orbit through this world position with this inertial velocity.
         /// Same sequence HyperEdit uses: clear landed state, hold everything on rails, rewrite the orbit.
         /// </summary>
+        /// <summary>Sets a vessel's situation by name (LANDED, FLYING and so on), found by reflection.</summary>
+        public static void Situation(Vessel v, string name)
+        {
+            System.Reflection.FieldInfo f = v.GetType().GetField("situation");
+            if (f != null) { f.SetValue(v, f.FieldType == typeof(string) ? (object)name : Enum.Parse(f.FieldType, name)); return; }
+            System.Reflection.PropertyInfo p = v.GetType().GetProperty("situation");
+            if (p != null && p.CanWrite) p.SetValue(v, Enum.Parse(p.PropertyType, name), null);
+        }
+
         public static void Teleport(Vessel v, Vector3d worldPos, Vector3d worldVel)
         {
             CelestialBody b = v.mainBody;

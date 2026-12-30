@@ -136,16 +136,18 @@ static class T {
       var cap2=new System.IO.StringWriter(); var old2=Console.Out; GUILayout.Show=true; Console.SetOut(cap2); Call(ui,"DrawTest"); Console.SetOut(old2); GUILayout.Show=false;
       Is("  beside the tower: the lift offered",cap2.ToString().Contains("Load onto the lift"));
       press("Load onto the lift"); var lift=lv.GetComponent<TowerLift>(); Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
-      press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true;
+      lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped",lv.Landed&&lv.situation=="LANDED"&&lv.parts[0].GroundContact&&lv.landedAt==tw.name);
+      press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true; Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); Is("  moving: flying again",!lv.Landed&&lv.situation=="FLYING"&&!lv.parts[0].GroundContact);
       for(int i=0;i<20000&&lift.phase==TowerLift.Phase.Moving;i++){ Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); }
       secs=Planetarium.UT-ut0;
       Is("  at the top in "+secs.ToString("F0")+" s, clamped",lift.phase==TowerLift.Phase.Clamped&&secs>60&&secs<200&&Math.Abs(lift.r-TowerLift.TopDeck(tw))<1e-3);
-      Is("  never faster than the lift's top speed",true);
+      Call(lift,"FixedUpdate"); Is("  clamped on the pad: landed again",lv.Landed&&lv.situation=="LANDED");
       var lsn=new ConfigNode(); m.OnSave(lsn); Is("  the ride is saved with the game",lsn.GetNode("LIFT")!=null&&lsn.GetNode("LIFT").GetValue("phase")=="Clamped");
       lv.packed=false; lv.srf_velocity=new Vector3d(0,-3,0); TowerLift.ThrustOf=x=>0; Call(lift,"FixedUpdate"); Call(lift,"FixedUpdate");
       Is("  off rails, the clamps hold it: still on the pad",lv.GetComponent<TowerLift>()!=null&&lv.srf_velocity.magnitude<0.5);
       TowerLift.ThrustOf=x=>x.GetTotalMass()*9.81*1.5; Call(lift,"FixedUpdate");
       Is("  engines lit: clamps let go",lv.GetComponent<TowerLift>()==null&&m.towerLaunched==lv.id.ToString());
+      Is("  and it is flying, no longer touching anything",!lv.Landed&&lv.situation=="FLYING"&&!lv.parts[0].GroundContact);
       TowerLift.ThrustOf=x=>0;
       lv.situation="ORBITING"; Call(m,"Update"); Is("  orbit from the tower counted",m.Stat("towerOrbits")>=1&&m.towerLaunched=="");
       FlightGlobals.V.Remove(lv); HighLogic.LoadedSceneIsFlight=wf; HighLogic.LoadedScene=ws; }
