@@ -231,11 +231,10 @@ namespace Megastructures
                 if (ribbons[i] == null)
                 {
                     if (!show) continue;
-                    if (mat == null) mat = new Material(Visuals.LineShader());
                     ribbons[i] = new GameObject("MegaRibbon"); ribbons[i].layer = 15;
                     ribbonMesh[i] = new Mesh();
                     ribbons[i].AddComponent<MeshFilter>().sharedMesh = ribbonMesh[i];
-                    ribbons[i].AddComponent<MeshRenderer>().material = mat;
+                    ribbons[i].AddComponent<MeshRenderer>().material = Visuals.LatticeMaterial();      // the same Hoytether net as the skyhook
                 }
                 ribbons[i].SetActive(show);
                 if (!show) continue;
@@ -253,12 +252,16 @@ namespace Megastructures
                 Vector3d mid = foot + u * c;
                 ribbons[i].transform.position = mid; ribbons[i].transform.rotation = Quaternion.identity;
                 int m = at.Count;
-                Vector3[] verts = new Vector3[m * 4]; Color[] cols = new Color[m * 4];
+                Vector3[] verts = new Vector3[m * 4]; Color[] cols = new Color[m * 4]; Vector2[] uvs = new Vector2[m * 4];
+                // The net's pattern counts from a whole number of diamonds below the camera, so the numbers stay small
+                // and the pattern stays put on the cable as the camera moves.
+                double tile = Visuals.LatticeTile, start = Math.Floor(c / tile) * tile;
+                float lit = Visuals.Lit(Visuals.SunDot(s.Body, o), s.Body.Radius, c + s.Floor);
                 double fade = NearCable * 0.35;
                 for (int k = 0; k < m; k++)
                 {
                     Vector3d p = foot + u * at[k];
-                    double w = Math.Max(0.6, (Phys.Sub(p, me).magnitude + 30) * 0.0012) * 0.5;      // about the same size on screen near and far
+                    double w = Math.Max(Visuals.CableWidth, (Phys.Sub(p, me).magnitude + 30) * 0.0012) * 0.5;      // its real width close by, about the same size on screen far off
                     double a = 1;
                     if (cutLow) a = Math.Min(a, (at[k] - from) / fade);
                     if (cutHigh) a = Math.Min(a, (to - at[k]) / fade);
@@ -266,9 +269,11 @@ namespace Megastructures
                     Vector3d l = u * (at[k] - c);
                     verts[k * 4] = (Vector3)(l + east * -w); verts[k * 4 + 1] = (Vector3)(l + east * w);
                     verts[k * 4 + 2] = (Vector3)(l + n * -w); verts[k * 4 + 3] = (Vector3)(l + n * w);
-                    float shade = (float)Math.Min(1, at[k] / 200000);
-                    Color col = new Color(0.75f - 0.2f * shade, 0.85f, 0.95f + 0.05f * shade, (float)(a * (1 - 0.6 * shade)));
+                    Color col = Visuals.Dim(Visuals.LatticeColour, lit); col.a = (float)a;
                     for (int j = 0; j < 4; j++) cols[k * 4 + j] = col;
+                    float along = (float)(at[k] - start);       // metres: the material repeats the net every LatticeTile metres
+                    uvs[k * 4] = new Vector2 { x = along, y = 0 }; uvs[k * 4 + 1] = new Vector2 { x = along, y = 1 };
+                    uvs[k * 4 + 2] = new Vector2 { x = along, y = 0 }; uvs[k * 4 + 3] = new Vector2 { x = along, y = 1 };
                 }
                 List<int> tris = new List<int>();
                 for (int k = 0; k + 1 < m; k++)
@@ -279,7 +284,7 @@ namespace Megastructures
                     }
                 Mesh mesh = ribbonMesh[i];
                 mesh.Clear();
-                mesh.vertices = verts; mesh.colors = cols; mesh.triangles = tris.ToArray();
+                mesh.vertices = verts; mesh.colors = cols; mesh.uv = uvs; mesh.triangles = tris.ToArray();
                 mesh.RecalculateBounds();
             }
         }

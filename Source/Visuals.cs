@@ -234,8 +234,10 @@ namespace Megastructures
             Even(c, Along(tip, tip + up * nearLength, eye), eye, CableWidth, Px);
         }
 
-        static readonly Color FarCable = new Color(0.78f, 0.78f, 0.8f, 0.55f), LatticeColour = new Color(0.85f, 0.85f, 0.88f, 1f);
+        public static readonly Color FarCable = new Color(0.78f, 0.78f, 0.8f, 0.55f), LatticeColour = new Color(0.85f, 0.85f, 0.88f, 1f);
         static Material lattice;
+        /// <summary>Metres of cable per diamond of the net.</summary>
+        public const float LatticeTile = CableWidth * 2.5f;
 
         /// <summary>
         /// The skyhook's cable is a Hoytether: a flat net of strands, two rails along the edges and diagonal links
@@ -254,7 +256,7 @@ namespace Megastructures
             return 0;
         }
 
-        static Material LatticeMaterial()
+        public static Material LatticeMaterial()
         {
             if (lattice != null) return lattice;
             const int W = 32, H = 64;
@@ -268,12 +270,12 @@ namespace Megastructures
             t.Apply();
             lattice = new Material(LineShader());
             lattice.mainTexture = t;
-            lattice.mainTextureScale = new Vector2 { x = 1f / (CableWidth * 2.5f), y = 1 };       // one diamond every 7.5 m
+            lattice.mainTextureScale = new Vector2 { x = 1f / LatticeTile, y = 1 };       // one diamond every 7.5 m
             return lattice;
         }
 
         /// <summary>The skyhook cable's real width, metres, and how much of it, from the tip up, is drawn up close.</summary>
-        const float CableWidth = 3f;        // a Hoytether's net is a ribbon a few metres wide
+        public const float CableWidth = 3f;        // a Hoytether's net is a ribbon a few metres wide
         const double NearCable = 80000;
 
         void Draw(Structure s, bool map, bool flight)
@@ -312,12 +314,17 @@ namespace Megastructures
             CelestialBody b = e.Body;
             LineRenderer l;
             if (!cables.TryGetValue(e, out l) || l == null) cables[e] = l = Make("MegaCable", ScaledLayer, 2, CableColour);
+            {
+                Vector3d foot = b.GetWorldSurfacePosition(e.lat, e.lon, 0);
+                float lit = Lit(SunDot(b, foot), b.Radius, 36000000);       // a cable that tall is in sunlight nearly all night
+                l.startColor = Dim(FarCable, lit); l.endColor = Dim(FarCable, lit);
+            }
             Vector3d centreWorld = Phys.Centre(b);
             Vector3 centre = Scaled(centreWorld);
             float unit = Vector3.Distance(Scaled(centreWorld + new Vector3d(1000000, 0, 0)), centre) / 1000000f;
             double low = b.Radius + e.Floor, tip = e.radius - e.Lowered(Planetarium.GetUniversalTime()) * (e.radius - low);
             Vector3d ceye = ScaledEye(map);
-            Even(l, Along((Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, tip - b.Radius)), (Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, e.tail - b.Radius)), ceye), ceye, 40f * unit, map ? MapPx : Px);
+            Even(l, Along((Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, tip - b.Radius)), (Vector3d)Scaled(b.GetWorldSurfacePosition(e.lat, e.lon, e.tail - b.Radius)), ceye), ceye, CableWidth * unit, map ? MapPx : Px);
         }
 
         void Track(bool show)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.7 - 2026-12-30 (test build)
+- **The space elevator's cables are the same Hoytether lattice as the skyhook:** 3 m ribbons of net up close, a faint grey line far off and on the map, dimming at night. The bright blue is gone from both.
+
+
 ## 0.5.6 - 2026-12-30 (test build)
 - **The skyhook cable is a Hoytether lattice now,** not a bright blue line. Up close it is a 3 m ribbon of net: two rails along the edges, diagonal links between them and a thin strand down the middle, a diamond every 7.5 m. Further off the net blurs into a pale grey band, and from far away, or on the map, it is a faint grey line with a warmer hub end.
 - **The cable dims at night,** like the tower: the tip by the light where it is, the far line by the light at the hub.
