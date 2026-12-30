@@ -9,7 +9,7 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 
 | Version | Opened by | Megastructure | Status |
 |---------|-----------|---------------|--------|
-| 0.4.x | The start of a career (prospecting) | **Space tower**, then the launch rail | Done (0.4.30): any number, on any world; final checks in game |
+| 0.4.x | The start of a career (prospecting) | **Space tower**, then the launch rail | Done (0.4.31): any number, on any world, checked in game |
 | 0.2.x | Coming home from the Mun | **Mun mass driver** (near side, makes cable) | Done |
 | 0.5.x | The Mun station's first throw | **Skyhook**: a spinning tether of Munar cable in low orbit, the tech demonstration for the elevator | Next |
 | 0.3.x | The skyhook | **Space elevator** | Works, needs a career playthrough and polish |
