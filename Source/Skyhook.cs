@@ -145,12 +145,22 @@ namespace Megastructures
             return b.GetWorldSurfacePosition(lat, lon + Shift(east), rho - b.Radius);
         }
 
-        /// <summary>The hub's position in the world, at ut.</summary>
+        /// <summary>
+        /// The hub's position in the world, at ut: on the equator, in a true circular orbit, so the marker vessel there
+        /// keeps pace with it. (A tower a little off the equator gets a cable that leans a fraction of a degree.)
+        /// </summary>
         public Vector3d HubAt(double ut)
         {
             CelestialBody b = Body;
             double east = (n - Omega) * (ut - NearestPass(ut));
-            return b.GetWorldSurfacePosition(lat, lon + Shift(east), radius - b.Radius);
+            return b.GetWorldSurfacePosition(0, lon + east * 180 / Math.PI, radius - b.Radius);
+        }
+
+        /// <summary>The hub's velocity, as the game reckons it.</summary>
+        public Vector3d HubVelocity(double ut)
+        {
+            Vector3d a = HubAt(ut - 0.05), c = HubAt(ut + 0.05);
+            return Phys.Sub(c, a) * 10.0 + Body.getRFrmVel(HubAt(ut));
         }
 
         /// <summary>The tip's velocity, as the game reckons it (relative to the world's centre, not turning with it).</summary>
@@ -230,14 +240,33 @@ namespace Megastructures
         }
 
         // ---- the slot ----
-        /// <summary>Null when this ship is in the hub's orbit, close enough to unload; otherwise what is wrong.</summary>
+        /// <summary>How far this ship is from the hub, and how fast it is moving relative to it.</summary>
+        public void FromHub(Vessel v, out double distance, out double speed)
+        {
+            double ut = Planetarium.GetUniversalTime();
+            distance = Phys.Sub(v.orbit.getPositionAtUT(ut), HubAt(ut)).magnitude;
+            speed = Phys.Sub(Phys.OrbitVel(v.orbit, ut), HubVelocity(ut)).magnitude;
+        }
+
+        /// <summary>Null when this ship is alongside the hub, close enough to unload; otherwise what is wrong.</summary>
         public string SlotProblem(Vessel v)
         {
             CelestialBody b = Body;
             if (v == null || b == null) return "No ship.";
             if (v.mainBody != b) return "Not at " + b.bodyName + ".";
             if (v.LandedOrSplashed) return "On the ground.";
-            Orbit o = v.orbit; double want = radius - sunk, tol = Cfg.HookSlotKm * 1000;
+            double d, rel; FromHub(v, out d, out rel);
+            if (d <= Cfg.HookReachKm * 1000 && rel <= Cfg.HookReachSpeed) return null;
+            if (d <= Cfg.HookReachKm * 1000) return "Alongside the hub but moving " + rel.ToString("F0") + " m/s against it: match speed (under " + Cfg.HookReachSpeed.ToString("F0") + " m/s).";
+            string orbit = OrbitProblem(v);
+            return (orbit != null ? orbit + " " : "") + "Hub " + Phys.Km(d) + " away: target " + HubMarker.Name(this) + " and meet it, within " + Cfg.HookReachKm.ToString("F0") + " km.";
+        }
+
+        /// <summary>Null when this ship's orbit is near the hub's; otherwise what is wrong with it.</summary>
+        public string OrbitProblem(Vessel v)
+        {
+            CelestialBody b = Body;
+            Orbit o = v.orbit; double want = radius, tol = Cfg.HookSlotKm * 1000;
             double pe = o.semiMajorAxis * (1 - o.eccentricity), ap = o.semiMajorAxis * (1 + o.eccentricity);
             if (pe < want - tol) return "Periapsis " + Phys.Km(pe - b.Radius) + ": raise it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
             if (ap > want + tol) return "Apoapsis " + Phys.Km(ap - b.Radius) + ": lower it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
@@ -412,13 +441,14 @@ namespace Megastructures
             if (m == null) return;
             double ut = Planetarium.GetUniversalTime();
             foreach (Skyhook h in m.hooks) if (h.Body != null && h.Tick(ut)) Ui.Say(h.name + " is spinning. Its tip now comes down to " + h.tower + " on every pass.");
-            if (!HighLogic.LoadedSceneIsFlight) { last = double.NaN; return; }
+            if (!HighLogic.LoadedSceneIsFlight) { last = double.NaN; PadWarp.Restore(); return; }
             Vessel v = FlightGlobals.ActiveVessel;
             Skyhook w = Waiting(v);
+            PadWarp.Allow(v == null ? null : v.mainBody, w != null);
             if (w == null) { last = ut; return; }
             double pass = w.NearestPass(ut), was = double.IsNaN(last) ? ut : last;
             last = ut;
-            if (was < pass - 0.5 && ut >= pass - 0.5 || Math.Abs(ut - pass) < 0.5) { HookRide.Grab(v, w); return; }
+            if (was < pass - 0.5 && ut >= pass - 0.5 || Math.Abs(ut - pass) < 0.5) { PadWarp.Restore(); HookRide.Grab(v, w); return; }
             double next = w.NextPass(ut), rate = Convert.ToDouble(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
             if (rate > 1.01 && next - ut < 20 * rate) Late.CallStatic(typeof(TimeWarp), "SetRate", 0, true, false);
         }
@@ -430,6 +460,97 @@ namespace Megastructures
             if (when <= ut) return;
             try { Late.Call(Late.GetStatic(typeof(TimeWarp), "fetch"), "WarpTo", when); }
             catch (Exception e) { Debug.LogException(e); Ui.Say("Could not warp; use the time warp keys."); }
+        }
+    }
+}
+
+namespace Megastructures
+{
+    /// <summary>
+    /// A marker vessel at each skyhook's hub, so it can be targeted: KSP then shows the hub's orbit on the map, the
+    /// closest approach, distance and relative speed. Like the counterweight slot beacon, it is put back if it drifts
+    /// off the hub while nobody is near it, and goes when the skyhook goes.
+    /// </summary>
+    public static class HubMarker
+    {
+        static bool broken;
+        public const double Drift = 1000;
+
+        public static string Name(Skyhook h) { return "Skyhook hub: " + h.name; }
+
+        public static Vessel Find(Skyhook h)
+        {
+            string n = Name(h);
+            foreach (Vessel v in FlightGlobals.Vessels) if (v != null && v.vesselName == n) return v;
+            return null;
+        }
+
+        /// <summary>Called every couple of seconds in flight and at the tracking station.</summary>
+        public static void Tick(MegaScenario m)
+        {
+            if (broken || HighLogic.CurrentGame == null) return;
+            try
+            {
+                double ut = Planetarium.GetUniversalTime();
+                foreach (Vessel v in FlightGlobals.Vessels)
+                    if (v != null && v.vesselName != null && v.vesselName.StartsWith("Skyhook hub: ") && !m.hooks.Exists(h => Name(h) == v.vesselName)) v.Die();
+                foreach (Skyhook h in m.hooks)
+                {
+                    if (h.Body == null) continue;
+                    Vessel mk = Find(h);
+                    if (mk != null && !mk.loaded && Phys.Sub(mk.orbit.getPositionAtUT(ut), h.HubAt(ut)).magnitude > Drift) { mk.Die(); mk = null; }
+                    if (mk == null) Spawn(h, ut);
+                }
+            }
+            catch (Exception ex) { broken = true; Debug.LogError("[Megastructures] Skyhook hub markers switched off."); Debug.LogException(ex); }
+        }
+
+        static void Spawn(Skyhook h, double ut)
+        {
+            CelestialBody b = h.Body;
+            Vector3d p = h.HubAt(ut);
+            Orbit o = new Orbit(0, 0, b.Radius * 2, 0, 0, 0, ut, b);
+            o.UpdateFromStateVectors(Phys.Swap(Phys.Sub(p, Phys.Centre(b))), Phys.Swap(h.HubVelocity(ut)), b, ut);
+            uint id = ShipConstruction.GetUniqueFlightID(HighLogic.CurrentGame.flightState);
+            ConfigNode[] parts = { ProtoVessel.CreatePartNode(SlotMarker.Part, id) };
+            ConfigNode found = ProtoVessel.CreateDiscoveryNode(Late.E<DiscoveryLevels>("Owned"), Late.E<UntrackedObjectClass>("A"), double.PositiveInfinity, double.PositiveInfinity);
+            ConfigNode node = ProtoVessel.CreateVesselNode(Name(h), Late.E<VesselType>("Station"), o, 0, parts, found);
+            HighLogic.CurrentGame.AddVessel(node);
+            Debug.Log("[Megastructures] Placed the skyhook hub marker for " + h.name);
+        }
+    }
+
+    /// <summary>
+    /// KSP will not time warp past 4x low in the air, and a ship on the tower pad sits 20 km up. While a ship waits on
+    /// the pad for a skyhook, the world's warp height limits are lowered so the full warp rates are there; they are put
+    /// back as soon as it stops waiting.
+    /// </summary>
+    public static class PadWarp
+    {
+        static CelestialBody body; static float[] saved;
+
+        public static void Allow(CelestialBody b, bool on)
+        {
+            try
+            {
+                if (on && saved == null && b != null)
+                {
+                    float[] lim = Late.Get(b, "timeWarpAltitudeLimits") as float[];
+                    if (lim == null) return;
+                    saved = (float[])lim.Clone(); body = b;
+                    for (int i = 1; i < lim.Length; i++) lim[i] = Math.Min(lim[i], 1000f);
+                }
+                else if (!on && saved != null) Restore();
+            }
+            catch (Exception e) { Debug.LogException(e); saved = null; }
+        }
+
+        public static void Restore()
+        {
+            if (saved == null) return;
+            try { float[] lim = Late.Get(body, "timeWarpAltitudeLimits") as float[]; if (lim != null) Array.Copy(saved, lim, Math.Min(saved.Length, lim.Length)); }
+            catch (Exception e) { Debug.LogException(e); }
+            saved = null; body = null;
         }
     }
 }

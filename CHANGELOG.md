@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 - 2026-12-30 (test build)
+- **A hub you can meet.** Each skyhook now has a marker vessel at its hub, "Skyhook hub: ...", from the moment it is planned. It shows on the map with its orbit, and the hub's box has **Target the hub**, so you get the closest-approach markers and relative speed. Deliveries now need you alongside it (within 2.5 km, under 10 m/s) instead of just in the right orbit. The box shows how far off the hub is.
+- **Full time warp on the pad.** KSP stops at 4x when a ship is 20 km up in the air, which made the wait for the tip long. While a ship waits on the pad under a spinning skyhook, the full warp rates are there; Warp to the pass works too. Warp still drops back before the tip arrives, and the limits go back to normal once you stop waiting.
+- **A tower's skyhook sits right under it** in the window.
+- The beacon part is now called Megastructures Beacon, since it marks hubs as well as counterweight slots.
+
+
 ## 0.5.0 - 2026-12-30 (test build)
 - **The skyhook.** A hub in low orbit over the equator, turning a cable of Munar cable so its tip comes down to the top of a space tower on every pass, moving with the ground. Wait on the pad and its grapple takes the ship; let go on the way up for a long orbit, about halfway for the Mun, or at the top to leave Kerbin. See the README for the steps.
   - Plan it over an open tower (Start something here; in career, from its contract or, after the first, for 200,000 funds). The hub's height is worked out so the tip meets the tower each pass: about 227 km at Kerbin.

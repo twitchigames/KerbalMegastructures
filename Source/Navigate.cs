@@ -31,6 +31,25 @@ namespace Megastructures
         /// Targets a place: the game's own position target where it has one, so the navball shows the target marker
         /// and target speed, as for a ship; otherwise a waypoint, which steers there. Alt is metres above the ground.
         /// </summary>
+        /// <summary>Makes a vessel the target, as clicking it on the map would.</summary>
+        public static bool Ship(Vessel v)
+        {
+            try
+            {
+                Clear();
+                foreach (System.Reflection.MethodInfo m in typeof(FlightGlobals).GetMethods())
+                    if (m.Name == "SetVesselTarget" && m.GetParameters().Length >= 1 && m.GetParameters()[0].ParameterType.IsAssignableFrom(v.GetType()))
+                    {
+                        object[] args = new object[m.GetParameters().Length]; args[0] = v;
+                        for (int i = 1; i < args.Length; i++) args[i] = m.GetParameters()[i].ParameterType == typeof(bool) ? (object)false : null;
+                        m.Invoke(m.IsStatic ? null : Fetch(), args);
+                        return true;
+                    }
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            return false;
+        }
+
         public static bool To(CelestialBody b, double lat, double lon, double alt, string name)
         {
             Clear();

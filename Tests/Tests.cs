@@ -600,8 +600,12 @@ static class T {
     Near("  moving with the ground there (m/s)",Phys.Sub(h.TipVelocity(h.epoch),K.getRFrmVel(top)).magnitude,0,2);
     Near("  next pass found",h.NextPass(h.epoch+1)-h.epoch,h.PassSeconds,1e-6);
     var hv=Ship(K,0,0,8,null); hv.Landed=false; hv.O=new Orbit(0.2,0.001,h.radius,0,0,0,0,K); hv.parts[0].Resources.parts=new PartResource{amount=1500,maxAmount=2000};
-    Is("  a ship in the hub's orbit is in the slot",h.SlotProblem(hv)==null); hv.O=new Orbit(0.2,0.001,h.radius+40000,0,0,0,0,K); Is("  one 40 km high is not",h.SlotProblem(hv)!=null);
-    hv.O=new Orbit(0.2,0.001,h.radius,0,0,0,0,K); MegaCanister.Unload(hv.parts,h); Is("  15 t unloaded: core and power done, reel waiting",h.CoreDone&&h.PowerDone&&!h.ReelDone&&!h.WantsCable);
+    Action<double,double> meet=(off,dv)=>{ double u=Planetarium.UT; var ho=new Orbit(0,0,h.radius,0,0,0,0,K); ho.UpdateFromStateVectors(Phys.Swap(Phys.Sub(h.HubAt(u),Phys.Centre(K))+new Vector3d(off,0,0)),Phys.Swap(h.HubVelocity(u)+new Vector3d(0,dv,0)),K,u); hv.O=ho; };
+    meet(0,0); Is("  a ship alongside the hub is in the slot",h.SlotProblem(hv)==null);
+    Near("  the hub moves at orbital speed for its height (m/s)",h.HubVelocity(1000).magnitude,Math.Sqrt(K.Mu/h.radius),0.5);
+    meet(1500,4); Is("  1.5 km off, drifting 4 m/s: still in",h.SlotProblem(hv)==null); meet(5000,0); Is("  5 km off: not, and it says to target the hub",h.SlotProblem(hv)!=null&&h.SlotProblem(hv).Contains("Skyhook hub: Hook tower skyhook"));
+    meet(500,30); Is("  alongside but 30 m/s fast: match speed",h.SlotProblem(hv)!=null&&h.SlotProblem(hv).Contains("match speed"));
+    meet(0,0); MegaCanister.Unload(hv.parts,h); Is("  15 t unloaded: core and power done, reel waiting",h.CoreDone&&h.PowerDone&&!h.ReelDone&&!h.WantsCable);
     hv.parts[0].Resources.parts.amount=1000; MegaCanister.Unload(hv.parts,h); Is("  then the reel: hub built, wants cable",h.PartsDone&&h.WantsCable&&Math.Abs(hv.parts[0].Resources.parts.amount-500)<1e-6);
     hv.parts[0].Resources.cable=new PartResource{amount=1200,maxAmount=1200}; MegaCanister.Unload(hv.parts,h); Is("  cable wound on, the rest stays in the casks",h.CableDone&&Math.Abs(hv.parts[0].Resources.cable.amount-200)<1e-6);
     h.StartSpin(2000); Is("  spinning up",h.SpinningUp&&!h.Spinning); h.Tick(2000+Cfg.HookSpinSeconds-1); Is("  not yet",!h.Spinning); h.Tick(2000+Cfg.HookSpinSeconds); Is("  then spinning",h.Spinning);
@@ -616,9 +620,11 @@ static class T {
     bool mun=false; for(double tq=pass+100;tq<h.NextTop(pass+5)&&!mun;tq+=0.5){ h.Forecast(tq,out hpe,out hap,out esc); mun=!esc&&hap>K.Radius+11000000&&hap<K.Radius+13000000; } Is("  somewhere on the way up, a release that reaches out to the Mun's orbit",mun);
     hride.atTop=true; Planetarium.UT=h.NextTop(pass+5)-0.5; Call(hride,"FixedUpdate"); double rl=m.Stat("hookReleases"); Planetarium.UT+=1; Call(hride,"FixedUpdate"); Is("  Let go at the top lets go there",rv.GetComponent<HookRide>()==null&&m.Stat("hookReleases")==rl+1);
     Is("  sunk 5 km: low, still catching",h.Low&&!h.TooLow); h.Caught(10); Is("  sunk 10 km: too low to catch",h.TooLow);
-    hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; hv.O=new Orbit(0.2,0.001,h.radius-h.sunk,0,0,0,0,K); Is("  the slot follows the sunk hub",h.SlotProblem(hv)==null);
+    hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; meet(0,0); Is("  a sunk hub can still be met",h.SlotProblem(hv)==null);
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
+    PadWarp.Allow(K,true); Is("  waiting on the pad: the warp height limits drop so full warp works",K.timeWarpAltitudeLimits[1]<=1000&&K.timeWarpAltitudeLimits[7]<=1000);
+    PadWarp.Allow(K,false); Is("  and are put back afterwards",K.timeWarpAltitudeLimits[1]==30000&&K.timeWarpAltitudeLimits[7]==600000);
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl;
     Is("career: after the first throw the Mun line offers the skyhook, then the elevator",Stage.Before(Stage.HookHub)==Stage.FirstThrow&&Stage.Before(Stage.ElevStudy)==Stage.HookRide&&Stage.LineOf(Stage.HookBoost)==Stage.BoostLine);
     bool open0=m.LineOpen(Stage.BoostLine); h.Caught(20); bool open1=m.LineOpen(Stage.BoostLine);

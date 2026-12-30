@@ -58,7 +58,7 @@ namespace Megastructures
                 if (!Workers.Pay(price)) { Say("Not enough funds"); return; }
             }
             M.hooks.Add(h); MegaScenario.Count("hooksPlanned");
-            Say(h.name + " planned. Its slot: a circular orbit over the equator, " + Phys.Km(h.HubHeight) + " up.");
+            Say(h.name + " planned. Its hub is in a circular orbit over the equator, " + Phys.Km(h.HubHeight) + " up: target " + HubMarker.Name(h) + " to meet it.");
         }
 
         /// <summary>A skyhook's box in its world.</summary>
@@ -68,10 +68,16 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime();
             bool here = v != null && v.mainBody == b;
             string slot = here ? h.SlotProblem(v) : "away";
-            if (!h.PartsDone || !h.CableDone)
+            if (here && !v.LandedOrSplashed && (!h.PartsDone || !h.CableDone || h.sunk > 1))
             {
-                Row("Slot", Phys.Km(h.radius - b.Radius) + ", circular, over the equator");
-                if (here) Row("This ship", slot == null ? "in the slot" : "not in the slot", slot == null ? Leaf : Text);
+                double d, rel; h.FromHub(v, out d, out rel);
+                Row("Hub", d < 10000 ? (d / 1000).ToString("F2") + " km, " + rel.ToString("F0") + " m/s" : Phys.Km(d) + " away", slot == null ? Leaf : Text);
+            }
+            else if (!h.PartsDone || !h.CableDone) Row("Hub's orbit", Phys.Km(h.radius - b.Radius) + ", circular, over the equator");
+            if (HighLogic.LoadedSceneIsFlight && here && (!h.PartsDone || !h.CableDone || h.sunk > 1) && slot != null)
+            {
+                Vessel mk = HubMarker.Find(h);
+                if (mk != null && GUILayout.Button("Target the hub")) Do("Targeting", () => { if (Navigate.Ship(mk)) Say("Target: " + mk.vesselName + "."); });
             }
             if (!h.PartsDone)
             {
@@ -80,7 +86,7 @@ namespace Megastructures
                 Bar("Reel", h.reel, Cfg.HookReelTonnes, "t");
                 double t = here ? Phys.PartsAboard(v) : 0;
                 if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload station parts (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
-                else NextLine(here && slot != null && t > 0.01 ? slot : "fly station parts into the slot and unload them there. Anywhere round the orbit will do. " + h.StillNeeds());
+                else NextLine(here && slot != null && t > 0.01 ? slot : "fly station parts up to the hub (target it: " + HubMarker.Name(h) + ") and unload them alongside it. " + h.StillNeeds());
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the hub now")) Do("Building", () => { h.Deliver(1000); Say("Hub built. Next: " + Cfg.HookCableTonnes + " t of Munar cable."); });
             }
             else if (!h.CableDone)
@@ -88,7 +94,7 @@ namespace Megastructures
                 Bar("Cable", h.cable, Cfg.HookCableTonnes, "t");
                 double t = here ? Phys.CableAboard(v) : 0;
                 if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload cable casks (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
-                else NextLine(here && slot != null && t > 0.01 ? slot : "bring Munar cable from the Mun station in cable casks, carried or fired and caught, and unload it in the slot.");
+                else NextLine(here && slot != null && t > 0.01 ? slot : "bring Munar cable from the Mun station in cable casks, carried or fired and caught, and unload it alongside the hub.");
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: wind the cable on now")) Do("Winding", () => { h.DeliverCable(1000); Say("Cable wound on."); });
             }
             else if (!h.spun)
@@ -106,13 +112,13 @@ namespace Megastructures
                 Row("Hub height", Phys.Km(h.HubHeight) + (h.sunk > 1 ? ", " + Phys.Km(h.sunk) + " low" : ""), h.TooLow ? Rust : h.Low ? Amber : Text);
                 Row("Reaches down to", h.tower + " pad, " + Phys.Km(h.TipHeight));
                 Row("Next pass over " + h.tower, h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
-                if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Unload propellant in the slot to raise it.");
+                if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Bring propellant to the hub and unload it there to raise it.");
                 else if (!Waiting(v)) NextLine("ride " + h.tower + "'s lift to the pad and wait there. The tip's grapple takes the ship as it comes down.");
                 if (h.sunk > 1)
                 {
                     double p = here ? Skyhook.Propellant(v) : 0;
                     if (here && slot == null && p > 0.01) { if (GUILayout.Button("Unload propellant to raise the hub (" + p.ToString("F1") + " t aboard)")) Do("Boosting", () => { double used = h.UnloadPropellant(v); Say(used.ToString("F1") + " t of propellant used. Hub at " + Phys.Km(h.HubHeight) + "."); }); }
-                    else if (h.Low) NextLine(here && slot != null && p > 0.01 ? slot : "bring liquid fuel, oxidiser or monopropellant into the slot, " + Phys.Km(h.radius - h.sunk - b.Radius) + " up, and unload it.");
+                    else if (h.Low) NextLine(here && slot != null && p > 0.01 ? slot : "bring liquid fuel, oxidiser or monopropellant to the hub and unload it alongside.");
                     if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: boost now")) Do("Boosting", () => { h.Boost(1e9); Say("Hub back at " + Phys.Km(h.HubHeight) + "."); });
                 }
             }

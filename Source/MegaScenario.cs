@@ -129,6 +129,7 @@ namespace Megastructures
             if (markers != null) Destroy(markers);
             if (desk != null) Destroy(desk);
             if (beacons != null) Destroy(beacons);
+            PadWarp.Restore();
         }
 
         // ---- save data ----
@@ -341,6 +342,7 @@ namespace Megastructures
             {
                 beaconCheck = Time.realtimeSinceStartup + 2;
                 SlotMarker.Tick(this);
+                HubMarker.Tick(this);
             }
             if (!granted && Time.realtimeSinceStartup > started + 2)
             {

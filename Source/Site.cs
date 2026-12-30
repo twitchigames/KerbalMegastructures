@@ -14,7 +14,7 @@ namespace Megastructures
         public static double TowerTop = 20000, TowerTonnesPerKm = 2.5, TowerFootTonnes = 8, TowerPowerTonnes = 4, TowerMinKm = 12, TowerMaxKm = 150, LiftSpeed = 250, CrookTonnes = 20, CrookMaxSpeed = 1200;
         public static double TowerPrice = 150000, StationPrice = 100000;
         public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
-        public static double HookLength = 200000, HookCoreTonnes = 10, HookPowerTonnes = 5, HookReelTonnes = 5, HookCableTonnes = 10, HookSpinSeconds = 7200, HookSlotKm = 10;
+        public static double HookLength = 200000, HookCoreTonnes = 10, HookPowerTonnes = 5, HookReelTonnes = 5, HookCableTonnes = 10, HookSpinSeconds = 7200, HookSlotKm = 10, HookReachKm = 2.5, HookReachSpeed = 10;
         public static double HookSinkKmPerTonne = 0.5, HookLowKm = 5, HookStopKm = 10, HookBoostKmPerTonne = 1, HookPrice = 200000;
         public static int Crew = 2;
         public static bool Test;
@@ -39,7 +39,7 @@ namespace Megastructures
                 Take(n, "towerPowerTonnes", ref TowerPowerTonnes); Take(n, "towerSiteMinKm", ref TowerMinKm); Take(n, "towerSiteMaxKm", ref TowerMaxKm); Take(n, "towerLiftSpeed", ref LiftSpeed);
                 Take(n, "towerPrice", ref TowerPrice); Take(n, "stationPrice", ref StationPrice);
                 Take(n, "skyhookCableLength", ref HookLength); Take(n, "skyhookCoreTonnes", ref HookCoreTonnes); Take(n, "skyhookPowerTonnes", ref HookPowerTonnes); Take(n, "skyhookReelTonnes", ref HookReelTonnes);
-                Take(n, "skyhookCableTonnes", ref HookCableTonnes); Take(n, "skyhookSpinUpSeconds", ref HookSpinSeconds); Take(n, "skyhookSlotKm", ref HookSlotKm);
+                Take(n, "skyhookCableTonnes", ref HookCableTonnes); Take(n, "skyhookSpinUpSeconds", ref HookSpinSeconds); Take(n, "skyhookSlotKm", ref HookSlotKm); Take(n, "skyhookReachKm", ref HookReachKm); Take(n, "skyhookReachSpeed", ref HookReachSpeed);
                 Take(n, "skyhookSinkKmPerTonne", ref HookSinkKmPerTonne); Take(n, "skyhookBoostAtKm", ref HookLowKm); Take(n, "skyhookStopAtKm", ref HookStopKm); Take(n, "skyhookBoostKmPerTonne", ref HookBoostKmPerTonne); Take(n, "skyhookPrice", ref HookPrice);
                 Take(n, "crookTonnes", ref CrookTonnes); Take(n, "crookMaxSpeed", ref CrookMaxSpeed);
                 double c = Crew; Take(n, "crew", ref c); Crew = (int)c;

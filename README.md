@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.5.0
+For Kerbal Space Program 1.12. Current version: 0.5.1
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -115,10 +115,10 @@ It works only where stationary orbit is inside the world's gravity well, above i
 A hub in a low circular orbit over the equator with a cable that turns like the spoke of a wheel rolling along the orbit. At the bottom of each turn the tip comes down to the top of a space tower, moving with the ground, so it is all but still over the pad. Half a turn later it is at the top, moving at about 4 km/s.
 
 1. **Plan it** over an open tower: Start something here in sandbox, or with its contract in career. The window works out the hub's height (about 227 km at Kerbin, with a 207 km cable) so that the tip meets the tower on every pass of the hub, about every 47 minutes.
-2. **Build the hub.** Fly station parts into its slot, a circular orbit over the equator at the hub's height (periapsis and apoapsis within 10 km), and unload them from the hub's box: 10 t core, 5 t power plant, 5 t reel. Where round the orbit does not matter.
-3. **Cable.** Unload 10 t of Munar cable at the hub, from casks carried up from the Mun station or fired off its rail and caught. Then press **Lower the tip and spin up**. It takes two hours of game time.
-4. **Ride.** Take the tower lift to the pad and stay there. The pad box shows when the tip arrives, with **Warp to the pass**; time warp drops back before it comes. The grapple pulls the ship in over the first ten seconds, like docking. On the hook, the window shows where letting go now would take you, and where letting go at the top would. Press **LET GO**, or **Let go at the top**. Let go early and you fall back; partway up, a long loop whose low point needs a burn to clear the air; around halfway, an orbit out to the Mun; near the top, out of Kerbin's pull altogether.
-5. **Boost.** Each catch lowers the hub, half a kilometre a tonne. At 10 km low the tip would hit the tower, so it stops catching. Fly propellant (liquid fuel, oxidiser or monopropellant) into the slot and unload it from the hub's box: each tonne raises it a kilometre.
+2. **Build the hub.** A marker vessel, "Skyhook hub: ...", sits at the hub from the moment it is planned, so it shows on the map with its orbit and can be targeted (the box has **Target the hub**). Meet it like any rendezvous, within 2.5 km and 10 m/s, and unload station parts from the hub's box: 10 t core, 5 t power plant, 5 t reel.
+3. **Cable.** Meet the hub again and unload 10 t of Munar cable, from casks carried up from the Mun station or fired off its rail and caught. Then press **Lower the tip and spin up**. It takes two hours of game time.
+4. **Ride.** Take the tower lift to the pad and stay there. The pad box shows when the tip arrives, with **Warp to the pass**. While you wait, full time warp works on the pad (normally KSP stops at 4x that low in the air), and it drops back before the tip comes. The grapple pulls the ship in over the first ten seconds, like docking. On the hook, the window shows where letting go now would take you, and where letting go at the top would. Press **LET GO**, or **Let go at the top**. Let go early and you fall back; partway up, a long loop whose low point needs a burn to clear the air; around halfway, an orbit out to the Mun; near the top, out of Kerbin's pull altogether.
+5. **Boost.** Each catch lowers the hub, half a kilometre a tonne. At 10 km low the tip would hit the tower, so it stops catching. Bring propellant (liquid fuel, oxidiser or monopropellant) to the hub and unload it from the hub's box: each tonne raises it a kilometre.
 
 ## Orbital ring
 1. Put a ring segment in a circular, equatorial, eastward orbit above the air. The first one sets the altitude.
@@ -131,7 +131,7 @@ Mass catchers, the Minmus magnet works and launch loops. See [ROADMAP.md](ROADMA
 
 ## Known limits
 - Ring trips are instant; you do not watch them.
-- The skyhook is drawn, not solid, and its hub is not a ship you can target: fly to its height and the window says when you are in the slot. Saving while on the hook lets go of the ship.
+- The skyhook is drawn, not solid; its hub marker is a tiny probe that only marks the spot. Saving while on the hook lets go of the ship.
 - The space tower is solid: fly into its frame and you crash, but you can fly through the gaps. Launch stations, elevator bases and the ring are drawn, not solid, so ships pass through them.
 - Launching from the tower goes by way of the KSC pad: the ship rolls out there and is carried to the tower lift. The tower is not yet one of the game's own launch sites in Making History's list ([issue #1](https://github.com/twitchigames/KerbalMegastructures/issues/1)).
 - Alpha: saves are not kept compatible between versions. Start a new save after updating.

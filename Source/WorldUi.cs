@@ -208,9 +208,13 @@ namespace Megastructures
                 NextLine(cov >= Cfg.MapNeed ? "done: the contract completes in a moment." : "put the survey scanner (Utility tab) on a rocket, reach orbit, switch it on and pass over the Space Center a few times. Time warp is fine.");
             }
             foreach (TowerSite t in Towers.On(b))
+            {
                 TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
+                Skyhook th = Skyhooks.Over(t);          // a tower's skyhook sits right under it
+                if (th != null) HookPanel(v, b, th);
+            }
             if (TowerSurveyOn(b)) TowerSurveyPanel(b);
-            foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b)) HookPanel(v, b, h);
+            foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b && x.Tower == null)) HookPanel(v, b, h);
 
             if (here) RailPanel(v, b);
             else foreach (RailSite s in M.sites.FindAll(x => x.Body == b)) StationSummary(s);
