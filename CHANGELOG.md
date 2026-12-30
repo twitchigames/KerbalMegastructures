@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 - 2026-12-30 (test build)
+- **Aimed releases.** On the hook, one row picks what to let go for, ◀ now, for orbit, for the Mun, for Minmus, at the top ▶, starting on your target if it is a moon. The window shows when that release comes, the orbit it gives and what it costs the hub; LET GO lets go at that moment (press again to cancel).
+  - For orbit: the highest low point that stays bound, a long loop just clear of the air (about 75 km at Kerbin).
+  - For a moon: the high point reaches its orbit. Whether the moon is there depends on the pass, so check the encounter on the map.
+- **Throws cost the hub by momentum,** the ship's mass times the speed the hook gave it, not a fixed amount per tonne caught. A 10 t ship flung off the top sinks the hub about 2 km, a throw for orbit about 1.3 km: five flings or so before it stops catching, and the boost contract comes at half that. Budget in Settings.cfg (skyhookMomentum).
+- The hub's box no longer calls an escape path "the right orbit".
+
+
 ## 0.5.2 - 2026-12-30 (test build)
 - **No more long blue triangles.** The skyhook's cable, and the elevator cable, were each drawn as one straight line of a single width. Seen from near one end, perspective turned that into a long thin wedge: huge beside you, a point far off. They are now drawn in many short pieces, close together near the camera, each as wide as its real width up close or about two pixels further off, so they read as an even thin line from anywhere.
 

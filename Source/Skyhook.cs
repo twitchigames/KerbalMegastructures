@@ -226,13 +226,77 @@ namespace Megastructures
             return true;
         }
 
-        /// <summary>A ship of this mass was caught: the hub gives up some of its height.</summary>
-        public void Caught(double tonnes) { sunk += Math.Max(100, tonnes * Cfg.HookSinkKmPerTonne * 1000); }
+        /// <summary>
+        /// A ship of this mass was let go, this much faster than when it was caught: the hub pays for it in height.
+        /// The hub has a momentum budget (Settings.cfg); spending all of it sinks the hub to where catching stops.
+        /// </summary>
+        public void Throw(double tonnes, double gained)
+        {
+            double spent = tonnes * Math.Max(0, gained) / 1000;       // tonne-kilometres a second
+            sunk += spent / Math.Max(1, Cfg.HookBudget) * Cfg.HookStopKm * 1000;
+        }
+
+        /// <summary>What letting this ship go at ut would sink the hub by, metres.</summary>
+        public double SinkFor(double tonnes, Vector3d caughtAt, double ut)
+        {
+            double gained = Phys.Sub(TipVelocity(ut), caughtAt).magnitude;
+            return tonnes * gained / 1000 / Math.Max(1, Cfg.HookBudget) * Cfg.HookStopKm * 1000;
+        }
+
+        /// <summary>The moons of this hook's world, which the ride can aim out to.</summary>
+        public List<CelestialBody> Moons()
+        {
+            List<CelestialBody> l = new List<CelestialBody>();
+            foreach (CelestialBody c in FlightGlobals.Bodies) if (c != null && c != Body && c.referenceBody == Body && c.orbit != null) l.Add(c);
+            l.Sort((a, c) => a.orbit.semiMajorAxis.CompareTo(c.orbit.semiMajorAxis));
+            return l;
+        }
+
+        public const string AimNow = "Now", AimOrbit = "Orbit", AimTop = "Top";
+
+        /// <summary>
+        /// When to let go, from ut, for an aim: now; the release whose low point is highest while still bound (the
+        /// best start for an orbit); the first release whose high point reaches a moon's orbit; or the top of the turn.
+        /// NaN if this turn has no such moment.
+        /// </summary>
+        public double AimTime(string aim, double ut)
+        {
+            if (aim == AimNow) return ut;
+            if (aim == AimTop) return NextTop(ut);
+            double end = NextTop(ut), step = 2, pe, ap; bool esc;
+            if (aim == AimOrbit)
+            {
+                double best = double.NaN, bestPe = double.MinValue;
+                for (double t = ut; t <= end; t += step) { Forecast(t, out pe, out ap, out esc); if (!esc && pe > bestPe) { bestPe = pe; best = t; } }
+                if (double.IsNaN(best)) return best;
+                double lo = Math.Max(ut, best - step), hi = Math.Min(end, best + step);
+                for (int i = 0; i < 30; i++)       // the peak of the low point, by narrowing in on it
+                {
+                    double a = lo + (hi - lo) / 3, c = hi - (hi - lo) / 3, pa, pc;
+                    Forecast(a, out pa, out ap, out esc); bool ea = esc; Forecast(c, out pc, out ap, out esc);
+                    if ((ea ? double.MinValue : pa) < (esc ? double.MinValue : pc)) lo = a; else hi = c;
+                }
+                return (lo + hi) / 2;
+            }
+            CelestialBody moon = Moons().Find(c => c.bodyName == aim);
+            if (moon == null) return double.NaN;
+            double want = moon.orbit.semiMajorAxis;
+            Func<double, bool> reaches = t => { double p, a; bool e; Forecast(t, out p, out a, out e); return e || a >= want; };
+            if (reaches(ut)) return double.NaN;
+            for (double t = ut + step; t <= end + step; t += step)
+                if (reaches(Math.Min(t, end)))
+                {
+                    double lo = t - step, hi = Math.Min(t, end);
+                    for (int i = 0; i < 40; i++) { double m = (lo + hi) / 2; if (reaches(m)) hi = m; else lo = m; }
+                    return hi;
+                }
+            return double.NaN;
+        }
 
         /// <summary>Raises the hub with this much propellant. Returns the tonnes used.</summary>
         public double Boost(double tonnes)
         {
-            if (sunk <= 0) return 0;
+            if (sunk <= 0) return 0;     // each tonne of propellant raises the hub skyhookBoostKmPerTonne
             double used = Math.Min(tonnes, sunk / (Cfg.HookBoostKmPerTonne * 1000));
             sunk = Math.Max(0, sunk - used * Cfg.HookBoostKmPerTonne * 1000);
             if (sunk < 1) { sunk = 0; MegaScenario.Count("hookBoosts"); }
@@ -267,6 +331,7 @@ namespace Megastructures
         {
             CelestialBody b = Body;
             Orbit o = v.orbit; double want = radius, tol = Cfg.HookSlotKm * 1000;
+            if (o.eccentricity >= 1 || o.semiMajorAxis <= 0) return "Escaping " + b.bodyName + ".";
             double pe = o.semiMajorAxis * (1 - o.eccentricity), ap = o.semiMajorAxis * (1 + o.eccentricity);
             if (pe < want - tol) return "Periapsis " + Phys.Km(pe - b.Radius) + ": raise it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
             if (ap > want + tol) return "Apoapsis " + Phys.Km(ap - b.Radius) + ": lower it to within " + Phys.Km(tol) + " of " + Phys.Km(want - b.Radius) + ".";
@@ -334,8 +399,11 @@ namespace Megastructures
     {
         public static HookRide Current;
         public Skyhook hook;
-        public bool atTop;                 // let go at the top of the turn
-        double grabbed, lastAngle = -1, along;
+        public string aim = Skyhook.AimNow;     // what LET GO aims for
+        public double armedAt = double.NaN;     // when it will let go, once armed
+        public double tonnes;                    // the ship's mass when caught
+        public Vector3d caughtAt;                // the tip's velocity when it caught the ship
+        double grabbed, along;
         Vector3d side;
         Quaternion attitude = Quaternion.identity;
         public const double PullSeconds = 10;
@@ -357,7 +425,8 @@ namespace Megastructures
             r.along = Vector3d.Dot(off, up); r.side = Phys.Sub(off, up * r.along);
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
             r.attitude = Quaternion.Inverse(Quaternion.LookRotation((Vector3)fw, (Vector3)up)) * v.transform.rotation;
-            h.Caught(v.GetTotalMass());
+            r.tonnes = v.GetTotalMass(); r.caughtAt = h.TipVelocity(ut);
+            r.aim = DefaultAim(v, h);
             MegaScenario.Count("hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
             Ui.Say("The grapple has the ship. Hold on.");
@@ -373,11 +442,51 @@ namespace Megastructures
             fw = Phys.Norm(Phys.Sub(vel, up * Vector3d.Dot(vel, up)));
         }
 
+        /// <summary>The aim to start on: the ship's target, if it is one of this world's moons.</summary>
+        static string DefaultAim(Vessel v, Skyhook h)
+        {
+            try
+            {
+                CelestialBody t = Late.Get(v, "targetObject") as CelestialBody;
+                if (t != null && h.Moons().Contains(t)) return t.bodyName;
+            }
+            catch (Exception) { }
+            return Skyhook.AimNow;
+        }
+
+        /// <summary>The aims to step through: now, orbit, each moon outwards, the top.</summary>
+        public List<string> Aims()
+        {
+            List<string> l = new List<string> { Skyhook.AimNow, Skyhook.AimOrbit };
+            foreach (CelestialBody c in hook.Moons()) l.Add(c.bodyName);
+            l.Add(Skyhook.AimTop);
+            return l;
+        }
+
+        public void StepAim(int by)
+        {
+            List<string> l = Aims();
+            int i = Math.Max(0, l.IndexOf(aim));
+            aim = l[(i + by + l.Count) % l.Count];
+            armedAt = double.NaN;
+        }
+
+        /// <summary>LET GO: now, or at the moment the aim needs.</summary>
+        public void Press()
+        {
+            double ut = Planetarium.GetUniversalTime();
+            if (!double.IsNaN(armedAt)) { armedAt = double.NaN; return; }      // pressed again: cancel
+            double t = hook.AimTime(aim, ut);
+            if (double.IsNaN(t)) { Ui.Say("Not on this turn: ride round and try again."); return; }
+            if (t - ut < 0.5) LetGo(); else armedAt = t;
+        }
+
         public void LetGo()
         {
             Vessel v = V;
             double ut = Planetarium.GetUniversalTime(), pe, ap; bool esc;
             hook.Forecast(ut, out pe, out ap, out esc);
+            hook.Throw(tonnes, Phys.Sub(hook.TipVelocity(ut), caughtAt).magnitude);
             MegaScenario.Count("hookReleases");
             Finish();
             CelestialBody b = hook.Body;
@@ -399,9 +508,7 @@ namespace Megastructures
             if (v == null || hook == null || hook.Body != v.mainBody) { Finish(); return; }
             Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
             double ut = Planetarium.GetUniversalTime();
-            double angle = hook.TurnAngle(ut);
-            if (atTop && lastAngle >= 0 && lastAngle < Math.PI && angle >= Math.PI) { LetGo(); return; }
-            lastAngle = angle;
+            if (!double.IsNaN(armedAt) && ut >= armedAt) { LetGo(); return; }
             double pull = Math.Max(0, 1 - (ut - grabbed) / PullSeconds);
             Vector3d fw, up; Frame(ut, out fw, out up);
             // Where the centre of mass goes: KSP places a ship by its centre of mass.

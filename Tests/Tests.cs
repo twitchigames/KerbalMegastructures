@@ -613,13 +613,25 @@ static class T {
     Is("  skyhook save round trip",hm.hooks.Count==1&&hm.hooks[0].Spinning&&Math.Abs(hm.hooks[0].radius-h.radius)<1e-6&&hm.hooks[0].k==h.k&&Math.Abs(hm.hooks[0].epoch-h.epoch)<1e-6);
 
     double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
-    var hride=HookRide.Grab(rv,h); Is("  the grapple takes the ship: on the hook, counted, the hub sinks",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&Math.Abs(h.sunk-5000)<1e-6&&!rv.Landed);
+    var hride=HookRide.Grab(rv,h); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
     Planetarium.UT=pass+5; Call(hride,"FixedUpdate"); Is("  held on rails and moved with the tip",OrbitPhysicsManager.held>0&&Orbit.Last!=null);
     double hpe,hap; bool esc; h.Forecast(h.NextTop(pass+5),out hpe,out hap,out esc); Is("  let go at the top: escapes Kerbin",esc);
     h.Forecast(pass+60,out hpe,out hap,out esc); Is("  let go a minute in: falls back to Kerbin",!esc&&hpe<K.Radius);
     bool mun=false; for(double tq=pass+100;tq<h.NextTop(pass+5)&&!mun;tq+=0.5){ h.Forecast(tq,out hpe,out hap,out esc); mun=!esc&&hap>K.Radius+11000000&&hap<K.Radius+13000000; } Is("  somewhere on the way up, a release that reaches out to the Mun's orbit",mun);
-    hride.atTop=true; Planetarium.UT=h.NextTop(pass+5)-0.5; Call(hride,"FixedUpdate"); double rl=m.Stat("hookReleases"); Planetarium.UT+=1; Call(hride,"FixedUpdate"); Is("  Let go at the top lets go there",rv.GetComponent<HookRide>()==null&&m.Stat("hookReleases")==rl+1);
-    Is("  sunk 5 km: low, still catching",h.Low&&!h.TooLow); h.Caught(10); Is("  sunk 10 km: too low to catch",h.TooLow);
+    Mun.Ob=new Orbit(0,0,12000000,0,0,0,0,K);
+    Is("  aims step through now, orbit, the Mun, the top",string.Join(",",hride.Aims().ToArray())=="Now,Orbit,Mun,Top");
+    double tm=h.AimTime("Mun",pass+5); h.Forecast(tm,out hpe,out hap,out esc); Near("  aiming for the Mun: lets go where apoapsis reaches its orbit (km)",(hap-12000000)/1000,0,1);
+    double to=h.AimTime("Orbit",pass+5),hpe2,hap2; h.Forecast(to,out hpe,out hap,out esc); h.Forecast(to+3,out hpe2,out hap2,out esc); bool esc2; double hpe3,hap3; h.Forecast(to-3,out hpe3,out hap3,out esc2);
+    Is("  aiming for orbit: the highest low point that stays bound ("+((hpe-K.Radius)/1000).ToString("F0")+" km)",!esc2&&hpe>=hpe3&&(esc||hpe>=hpe2)&&hpe>K.Radius);
+    Is("  too late for the Mun once past it on this turn",double.IsNaN(h.AimTime("Mun",h.NextTop(pass+5)-1)));
+    double sinkTop=h.SinkFor(hride.tonnes,hride.caughtAt,h.NextTop(pass+5)), sinkOrbit=h.SinkFor(hride.tonnes,hride.caughtAt,to);
+    Is("  a fling off the top costs the hub more than a throw for orbit ("+(sinkTop/1000).ToString("F1")+" km against "+(sinkOrbit/1000).ToString("F1")+")",sinkTop>sinkOrbit*1.3&&sinkOrbit>0);
+    Is("  a few flings with a 10 t ship before it stops catching",sinkTop*4<Cfg.HookStopKm*1000&&sinkTop*6>Cfg.HookStopKm*1000);
+    hride.aim="Top"; Planetarium.UT=pass+5; hride.Press(); Is("  LET GO at the top arms it for then",Math.Abs(hride.armedAt-h.NextTop(pass+5))<1e-6&&rv.GetComponent<HookRide>()==hride);
+    Planetarium.UT=hride.armedAt-0.5; Call(hride,"FixedUpdate"); double rl=m.Stat("hookReleases"); Planetarium.UT+=1; double atRel=Planetarium.UT; Call(hride,"FixedUpdate");
+    Is("  and lets go there, charging the hub for the speed given",rv.GetComponent<HookRide>()==null&&m.Stat("hookReleases")==rl+1&&Math.Abs(h.sunk-h.SinkFor(hride.tonnes,hride.caughtAt,atRel))<1);
+    Mun.Ob=null;
+    h.sunk=0; h.Throw(10,10000); Is("  half the budget spent: low, still catching",h.Low&&!h.TooLow); h.Throw(10,10000); Is("  all of it: too low to catch",h.TooLow);
     hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; meet(0,0); Is("  a sunk hub can still be met",h.SlotProblem(hv)==null);
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
@@ -627,7 +639,7 @@ static class T {
     PadWarp.Allow(K,false); Is("  and are put back afterwards",K.timeWarpAltitudeLimits[1]==30000&&K.timeWarpAltitudeLimits[7]==600000);
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl;
     Is("career: after the first throw the Mun line offers the skyhook, then the elevator",Stage.Before(Stage.HookHub)==Stage.FirstThrow&&Stage.Before(Stage.ElevStudy)==Stage.HookRide&&Stage.LineOf(Stage.HookBoost)==Stage.BoostLine);
-    bool open0=m.LineOpen(Stage.BoostLine); h.Caught(20); bool open1=m.LineOpen(Stage.BoostLine);
+    bool open0=m.LineOpen(Stage.BoostLine); h.Throw(10,10000); bool open1=m.LineOpen(Stage.BoostLine);
     Is("  the boost line opens only when a hub has sunk, after the hride contract",!open0&&open1==m.Done(Stage.HookRide));
     FlightGlobals.V.Remove(hv); FlightGlobals.V.Remove(rv); m.towers.Clear(); m.towers.AddRange(keepT); m.hooks.Clear(); m.hooks.AddRange(keepH); Planetarium.UT=0; }
   { // far lines keep an even width on screen instead of a long thin triangle

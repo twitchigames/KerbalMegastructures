@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.5.2
+For Kerbal Space Program 1.12. Current version: 0.5.3
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -117,8 +117,8 @@ A hub in a low circular orbit over the equator with a cable that turns like the 
 1. **Plan it** over an open tower: Start something here in sandbox, or with its contract in career. The window works out the hub's height (about 227 km at Kerbin, with a 207 km cable) so that the tip meets the tower on every pass of the hub, about every 47 minutes.
 2. **Build the hub.** A marker vessel, "Skyhook hub: ...", sits at the hub from the moment it is planned, so it shows on the map with its orbit and can be targeted (the box has **Target the hub**). Meet it like any rendezvous, within 2.5 km and 10 m/s, and unload station parts from the hub's box: 10 t core, 5 t power plant, 5 t reel.
 3. **Cable.** Meet the hub again and unload 10 t of Munar cable, from casks carried up from the Mun station or fired off its rail and caught. Then press **Lower the tip and spin up**. It takes two hours of game time.
-4. **Ride.** Take the tower lift to the pad and stay there. The pad box shows when the tip arrives, with **Warp to the pass**. While you wait, full time warp works on the pad (normally KSP stops at 4x that low in the air), and it drops back before the tip comes. The grapple pulls the ship in over the first ten seconds, like docking. On the hook, the window shows where letting go now would take you, and where letting go at the top would. Press **LET GO**, or **Let go at the top**. Let go early and you fall back; partway up, a long loop whose low point needs a burn to clear the air; around halfway, an orbit out to the Mun; near the top, out of Kerbin's pull altogether.
-5. **Boost.** Each catch lowers the hub, half a kilometre a tonne. At 10 km low the tip would hit the tower, so it stops catching. Bring propellant (liquid fuel, oxidiser or monopropellant) to the hub and unload it from the hub's box: each tonne raises it a kilometre.
+4. **Ride.** Take the tower lift to the pad and stay there. The pad box shows when the tip arrives, with **Warp to the pass**. While you wait, full time warp works on the pad (normally KSP stops at 4x that low in the air), and it drops back before the tip comes. The grapple pulls the ship in over the first ten seconds, like docking. On the hook, one row picks what to let go for: ◀ **now**, **for orbit**, **for** each moon, **at the top** ▶. It starts on your target if that is a moon. Under it, the window shows when that release comes, the orbit it gives, and what it costs the hub. Press **LET GO** and the hook lets go at that moment; press it again to cancel. For orbit is the release with the highest low point that still stays bound, a long loop just clear of the air (about 75 km at Kerbin); for a moon, the release whose high point reaches its orbit (check the encounter yourself); at the top, out of Kerbin's pull altogether.
+5. **Boost.** Each throw lowers the hub by the momentum it gave: the ship's mass times the speed the hook added. A 10 t ship flung off the top costs about 2 km of height, a throw for orbit about 1.3 km. At 10 km low the tip would hit the tower, so it stops catching; career offers the boost contract at 5 km. Bring propellant (liquid fuel, oxidiser or monopropellant) to the hub and unload it from the hub's box: each tonne raises it a kilometre.
 
 ## Orbital ring
 1. Put a ring segment in a circular, equatorial, eastward orbit above the air. The first one sets the altitude.

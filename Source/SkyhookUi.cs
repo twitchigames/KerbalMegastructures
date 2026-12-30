@@ -153,17 +153,39 @@ namespace Megastructures
             Vector3d at = h.TipAt(ut);
             Row("Height", Phys.Km(Phys.Sub(at, Phys.Centre(b)).magnitude - b.Radius));
             Row("Speed", h.TipVelocity(ut).magnitude.ToString("N0") + " m/s");
-            h.Forecast(ut, out pe, out ap, out esc);
             double air = b.Radius + (b.atmosphere ? b.atmosphereDepth : 0);
-            Row("Let go now", esc ? "escapes " + b.bodyName : "apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + (pe < b.Radius ? "underground" : Phys.Km(pe - b.Radius)), esc || pe >= air ? Leaf : Text);
-            double top = h.NextTop(ut);
-            h.Forecast(top, out pe, out ap, out esc);
-            Row("Let go at the top, in " + Clock(top - ut), esc ? "escapes " + b.bodyName : "apoapsis " + Phys.Km(ap - b.Radius));
-            Note("The tip speeds up as it climbs. Let go early for a high, looping orbit (its low point will need a burn to clear the air), near the top to leave " + b.bodyName + " altogether. Time warp is fine.");
+            // One row picks the aim, one line says what it gives, one button lets go.
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("LET GO")) Do("Letting go", () => ride.LetGo());
-            if (GUILayout.Button(ride.atTop ? "Letting go at the top" : "Let go at the top")) Do("Top", () => ride.atTop = !ride.atTop);
+            GUILayout.Label("Let go", GUILayout.Width(60));
+            if (GUILayout.Button("◀", GUILayout.Width(30))) Do("Aim", () => ride.StepAim(-1));
+            GUILayout.Label(AimLabel(ride.aim), GUILayout.ExpandWidth(true));
+            if (GUILayout.Button("▶", GUILayout.Width(30))) Do("Aim", () => ride.StepAim(1));
             GUILayout.EndHorizontal();
+            double when = double.IsNaN(ride.armedAt) ? h.AimTime(ride.aim, ut) : ride.armedAt;
+            if (double.IsNaN(when)) Note(ride.aim == Skyhook.AimOrbit ? "No release on this turn stays bound: ride round." : "Too late for that on this turn: ride round, or pick another.");
+            else
+            {
+                h.Forecast(when, out pe, out ap, out esc);
+                string what = esc ? "escapes " + b.bodyName : "apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + (pe < b.Radius ? "underground" : Phys.Km(pe - b.Radius));
+                Row(when - ut < 0.5 ? "Now" : "In " + Clock(when - ut), what, esc || pe >= air ? Leaf : Text);
+                if (!esc && pe < air && pe > b.Radius) Note("Its low point is in the air: burn prograde at apoapsis to lift it.");
+                if (h.Moons().Exists(c => c.bodyName == ride.aim)) Note("Reaches " + ride.aim + "'s orbit; whether " + ride.aim + " is there to meet you depends on the pass. Check the encounter on the map.");
+                Row("Costs the hub", Phys.Km(h.SinkFor(ride.tonnes, ride.caughtAt, when)) + " of height", h.sunk + h.SinkFor(ride.tonnes, ride.caughtAt, when) >= Cfg.HookStopKm * 1000 ? Amber : Text);
+            }
+            bool armed = !double.IsNaN(ride.armedAt);
+            if (GUILayout.Button(armed ? "Letting go in " + Clock(ride.armedAt - ut) + " (cancel)" : ride.aim == Skyhook.AimNow ? "LET GO" : "LET GO " + AimLabel(ride.aim).ToUpperInvariant()))
+                Do("Letting go", () => ride.Press());
+        }
+
+        static string AimLabel(string aim)
+        {
+            switch (aim)
+            {
+                case Skyhook.AimNow: return "now";
+                case Skyhook.AimOrbit: return "for orbit";
+                case Skyhook.AimTop: return "at the top";
+            }
+            return "for " + aim;
         }
     }
 }
