@@ -146,6 +146,7 @@ namespace Megastructures
             foreach (LineRenderer l in cables.Values) Kill(l);
             foreach (LineRenderer l in hookFar.Values) Kill(l);
             foreach (LineRenderer l in hookNear.Values) Kill(l);
+            HookModels.Forget();
         }
 
         /// <summary>Scaled-space units per metre near this world.</summary>
@@ -181,8 +182,10 @@ namespace Megastructures
             foreach (Structure s in m.structures) if (s.Body != null) Draw(s, map, flight);
             foreach (ElevatorBase e in new List<ElevatorBase>(cables.Keys)) if (!m.bases.Contains(e) || !(e.deployed || e.Deploying)) { Kill(cables[e]); cables.Remove(e); }
             foreach (ElevatorBase e in m.bases) if (e.Body != null && (e.deployed || e.Deploying) && e.radius > 0) Cable(e, map);
-            foreach (Skyhook h in new List<Skyhook>(hookFar.Keys)) if (!m.hooks.Contains(h)) { Kill(hookFar[h]); hookFar.Remove(h); if (hookNear.ContainsKey(h)) { Kill(hookNear[h]); hookNear.Remove(h); } }
-            foreach (Skyhook h in m.hooks) if (h.Body != null && h.PartsDone) Hook(h, map, flight);
+            foreach (Skyhook h in new List<Skyhook>(hookFar.Keys)) if (!m.hooks.Contains(h)) { Kill(hookFar[h]); hookFar.Remove(h); if (hookNear.ContainsKey(h)) { Kill(hookNear[h]); hookNear.Remove(h); } HookModels.Forget(h); }
+            foreach (Skyhook h in m.hooks)
+                if (h.Body != null && h.PartsDone) Hook(h, map, flight);
+                else if (h.Body != null && flight) HookModels.Draw(h, !map, Eye());       // the hub going up, before it has a cable
             Track(flight && !map && Ui.ShowTrack && Ui.Driver != null);
         }
 
@@ -209,7 +212,10 @@ namespace Megastructures
             // wide band from the ship out to where the near one ended.
             bool near = flight && !map && h.Spinning;
             double nearLength = Math.Min(h.length, NearCable);
-            Vector3d up = Phys.Norm(Phys.Sub(hub, tip)), farEnd = near ? tip + up * nearLength : tip;
+            Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
+            if (h.Spinning && flight && !map) tip = tip + up * HookModels.Lift(h);      // the cable ends at the claw, just above the ship it holds or waits for
+            Vector3d farEnd = near ? tip + up * nearLength : tip;
+            HookModels.Draw(h, flight && !map, Eye());
             LineRenderer l;
             if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
             float unit = Unit(b);

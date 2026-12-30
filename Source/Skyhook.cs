@@ -82,6 +82,8 @@ namespace Megastructures
         public double core, power, reel, cable;          // tonnes delivered
         public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
         public bool spun;
+        // For drawing only, not saved: when the claw last caught and let go, the last boost, and the ship it is sized to.
+        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawTop = 6, clawRadius = 1.5;
 
         public string Name { get { return name; } }
         public double Lat { get { return lat; } }
@@ -366,6 +368,7 @@ namespace Megastructures
                     x.amount -= units; took += units * Density(r);
                 }
             Boost(took);
+            if (took > 0) boostUT = Planetarium.GetUniversalTime();
             return took;
         }
 
@@ -426,6 +429,8 @@ namespace Megastructures
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
             r.attitude = Quaternion.Inverse(Quaternion.LookRotation((Vector3)fw, (Vector3)up)) * v.transform.rotation;
             r.tonnes = v.GetTotalMass(); r.caughtAt = h.TipVelocity(ut);
+            double top, radius; HookModels.Measure(v, h.TipAt(ut), up, out top, out radius);
+            h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
             r.aim = DefaultAim(v, h);
             MegaScenario.Count("hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
@@ -487,6 +492,7 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime(), pe, ap; bool esc;
             hook.Forecast(ut, out pe, out ap, out esc);
             hook.Throw(tonnes, Phys.Sub(hook.TipVelocity(ut), caughtAt).magnitude);
+            hook.releaseUT = ut;
             MegaScenario.Count("hookReleases");
             Finish();
             CelestialBody b = hook.Body;
@@ -556,8 +562,23 @@ namespace Megastructures
             double pass = w.NearestPass(ut), was = double.IsNaN(last) ? ut : last;
             last = ut;
             if (was < pass - 0.5 && ut >= pass - 0.5 || Math.Abs(ut - pass) < 0.5) { PadWarp.Restore(); HookRide.Grab(v, w); return; }
-            double next = w.NextPass(ut), rate = Convert.ToDouble(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
-            if (rate > 1.01 && next - ut < 20 * rate) Late.CallStatic(typeof(TimeWarp), "SetRate", 0, true, false);
+            SlowFor(w.NextPass(ut) - ut);
+        }
+
+        /// <summary>
+        /// Steps time warp down as the tip comes, to the fastest rate that still leaves several seconds of warp before
+        /// it arrives, so warp to the catch runs at full speed until near the end. (Dropping straight to 1x well before
+        /// the pass fought KSP's own warp-to, which kept pushing back up: a stutter.)
+        /// </summary>
+        static void SlowFor(double left)
+        {
+            float rate = Convert.ToSingle(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
+            if (rate <= 1.01f || left > rate * 8 + 5) return;
+            int now = (int)Late.GetStatic(typeof(TimeWarp), "CurrentRateIndex");
+            float[] rates = Late.Get(Late.GetStatic(typeof(TimeWarp), "fetch"), "warpRates") as float[];
+            int best = 0;
+            if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] * 8 + 5 < left) best = i;
+            if (best < now) Late.CallStatic(typeof(TimeWarp), "SetRate", best, true, false);
         }
 
         /// <summary>Time warp to a few seconds before the next pass.</summary>

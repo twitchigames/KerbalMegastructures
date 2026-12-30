@@ -141,7 +141,7 @@ namespace Megastructures
             double wait = h.NextPass(ut) - ut;
             Row("Skyhook tip arrives in", Clock(wait), wait < 60 ? Leaf : Text);
             Note("Stay on the pad. As the tip comes down it all but stops overhead, and its grapple pulls the ship in.");
-            if (wait > 30 && GUILayout.Button("Warp to the pass")) Do("Warping", () => Skyhooks.WarpTo(h));
+            if (wait > 30 && GUILayout.Button("Warp to the catch")) Do("Warping", () => Skyhooks.WarpTo(h));
         }
 
         /// <summary>The ride on the hook's tip.</summary>

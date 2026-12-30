@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 - 2026-12-30 (test build)
+- **A claw on the skyhook's tip.** It hangs just above the ship waiting on the pad, fingers spread wide, and is made bigger for a wide ship. When the tip comes down the three fingers swing in, curl round until their pads meet the hull, give a last squeeze and hold; the ship hangs under it for the ride. When you let go they spring open. The cable now ends at the claw.
+- **A hub station** where the marker was: the cable reel, a core module, a truss with solar wings and radiators, a docking module forward, and two engines aft that fire for a while after a boost. It appears as soon as the first parts are unloaded.
+- **Warp to the catch** (renamed from Warp to the pass) no longer stutters. Warp was being dropped to 1x long before the tip arrived while KSP's warp-to kept pushing it back up; now it steps down only near the end, to the fastest rate that still leaves a few seconds.
+
+
 ## 0.5.7 - 2026-12-30 (test build)
 - **The space elevator's cables are the same Hoytether lattice as the skyhook:** 3 m ribbons of net up close, a faint grey line far off and on the map, dimming at night. The bright blue is gone from both.
 

@@ -651,6 +651,19 @@ static class T {
     Is("a 200 km line seen from its end: many points, closer together near the eye",pts.Count>10&&Phys.Sub(pts[1],pts[0]).magnitude<100);
     Near("  real width up close (m)",wNear,3,1e-3); Near("  a couple of pixels wide far off (m)",wFar,200010*0.0015,5);
     bool rising=true; for(int i=1;i<ks.Length;i++) if(ks[i].value<ks[i-1].value-1e-6) rising=false; Is("  widening smoothly with distance",rising); }
+  { // the claw: fingers that close round a ship
+    Vector3d hk,hj,ht,cj,ct; HookModels.Rest(0,out hk,out hj,out ht); Func<Vector3d,double> rad=q=>Math.Sqrt(q.x*q.x+q.z*q.z);
+    Near("claw: open, the finger tips stand 2.5 m out",rad(ht),2.5,1e-9);
+    HookModels.Curl(0,30,out cj,out ct); Is("  curling swings the joint and tip in and keeps the finger's length",rad(cj)<rad(hj)&&rad(ct)<rad(ht)-0.5&&Math.Abs(Phys.Sub(cj,hk).magnitude-Phys.Sub(hj,hk).magnitude)<1e-9&&Math.Abs(Phys.Sub(ct,cj).magnitude-Phys.Sub(ht,hj).magnitude)<1e-9);
+    bool same=true; for(int i=1;i<3;i++){ Vector3d a1,b1; HookModels.Curl(i,30,out a1,out b1); same&=Math.Abs(rad(b1)-rad(ct))<1e-9&&Math.Abs(b1.y-ct.y)<1e-9; } Is("  all three fingers alike",same);
+    double c15=HookModels.Contact(1.5); HookModels.Curl(0,c15,out cj,out ct); Is("  closes until the pads meet a 1.5 m hull ("+c15.ToString("F1")+" deg)",c15>5&&c15<HookModels.MaxCurl&&rad(ct)<=1.75+1e-9&&rad(ct)>1.2);
+    Is("  a wider ship: the claw is made bigger, a narrow one: as built",HookModels.Scale(5)>2&&HookModels.Scale(1.2)==1);
+    var hh=new Skyhook{clawTop=4,clawRadius=1.5}; double l,sc,cu; hh.grabUT=100;
+    Planetarium.UT=100.2; HookModels.Pose(hh,100.2,out l,out sc,out cu); double kc0=cu; HookModels.Pose(hh,101.5,out l,out sc,out cu); double kc1=cu; HookModels.Pose(hh,102.9,out l,out sc,out cu); double kc2=cu; HookModels.Pose(hh,104,out l,out sc,out cu); double kc3=cu;
+    Is("  on a catch: still wide open, closing, a last squeeze, then holding at contact",kc0==-HookModels.Splay&&kc1>-HookModels.Splay&&kc1<c15&&kc2>c15&&Math.Abs(kc3-c15)<1e-9);
+    Near("  it hangs just above the ship's top (m)",l,4+HookModels.HeadHeight+0.2,1e-9);
+    hh.releaseUT=110; HookModels.Pose(hh,110.3,out l,out sc,out cu); double kr1=cu; HookModels.Pose(hh,111,out l,out sc,out cu);
+    Is("  let go: springs wide open again",kr1>-HookModels.Splay&&kr1<c15&&cu==-HookModels.Splay); Planetarium.UT=0; }
   Is("skyhook lattice: solid rails along both edges",Visuals.LatticeAlpha(0,0.3,32)==1&&Visuals.LatticeAlpha(1,0.7,32)==1);
   Is("  diagonal links cross in the middle of each tile, open gaps between",Visuals.LatticeAlpha(0.5,0.5,32)>0.8&&Visuals.LatticeAlpha(0.25,0.75,32)>0.8&&Visuals.LatticeAlpha(0.3,0.1,32)==0&&Visuals.LatticeAlpha(0.7,0.1,32)==0);
   Is("no logged errors",Debug.Errors==0);
