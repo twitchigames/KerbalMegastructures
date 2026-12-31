@@ -20,7 +20,7 @@ namespace Megastructures
         static readonly Dictionary<Skyhook, Yoke> yokes = new Dictionary<Skyhook, Yoke>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
         static bool broken;
-        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.8, Grip = 0.35, Clunk = 0.25, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
+        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Clunk = 0.25, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
 
         /// <summary>How the ship stands against a point and an up direction: its top above it, and its widest reach from the line up through it.</summary>
         public static void Measure(Vessel v, Vector3d at, Vector3d up, out double top, out double radius)
@@ -30,7 +30,7 @@ namespace Megastructures
             {
                 Vector3d d = Phys.Sub((Vector3d)p.transform.position, at);
                 double h = Vector3d.Dot(d, up), r = Phys.Sub(d, up * h).magnitude;
-                top = Math.Max(top, h + 0.7); radius = Math.Max(radius, r + 0.9);
+                top = Math.Max(top, h + 0.6); radius = Math.Max(radius, r + 0.6);
             }
         }
 
@@ -144,7 +144,10 @@ namespace Megastructures
             m.root.transform.position = (Vector3)(tip + up * pins);
             m.root.transform.rotation = Quaternion.LookRotation((Vector3)fw, (Vector3)up);     // pins along x: the axis the hook turns about
             // Only the arms stretch, along their length, and the crown, across; the pins and the socket keep their shape.
-            float L = (float)arms, w = (float)spread, along = (float)(arms / ModelArm), across = (float)(spread / ModelHalf);
+            // The whole yoke is made smaller for a small ship and bigger for a big one, so it does not dwarf a little capsule.
+            float k = (float)Math.Max(0.45, Math.Min(2.5, h.clawRadius / ModelHalf));
+            m.root.transform.localScale = new Vector3(k, k, k);
+            float L = (float)arms / k, w = (float)spread / k, along = L / (float)ModelArm, across = w / (float)ModelHalf;
             if (m.armL != null) { m.armL.localPosition = new Vector3(-w, 0, 0); m.armL.localScale = new Vector3(1, along, 1); }
             if (m.armR != null) { m.armR.localPosition = new Vector3(w, 0, 0); m.armR.localScale = new Vector3(1, along, 1); }
             if (m.pinL != null) m.pinL.localPosition = new Vector3(-w, 0, 0);
