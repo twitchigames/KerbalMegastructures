@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.20 - 2026-12-31 (test build)
+- **The cable is anchored to the reel.** It was drawn from the middle of the hub, so it came out through the side of the reel wherever that line happened to cross it, and seemed to slide about as the camera moved. It now leaves from the fairlead on the reel's rim, which the reel keeps turned towards the tip.
+
+
 ## 0.5.19 - 2026-12-31 (test build)
 - **The hub has an axle:** a dark shaft through the reel joining the two halves, with plates where the reel meets it, instead of a gap.
 - **The skyhook cable cuts what it sweeps through.** Any part of a ship (other than the one on the hook, or waiting on the pad for it) that the cable swings past is destroyed, as a cable going round at kilometres a second would. A ship coming within 5 km of the plane the cable sweeps through is warned once to keep north or south of the hub's orbit; the hub's docking ports, at its north and south ends, are clear of it. KSP.log records each cut.

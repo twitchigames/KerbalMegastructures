@@ -162,6 +162,19 @@ namespace Megastructures
             if (m.socket != null) m.socket.localPosition = new Vector3(0, L, 0);
         }
 
+        /// <summary>Metres from the middle of the reel to where the cable leaves its fairlead.</summary>
+        public const double FairleadRadius = 5.6;
+
+        /// <summary>Where the cable leaves the reel: on its rim, in the orbit plane, facing the tip.</summary>
+        public static Vector3d Fairlead(Skyhook h, double ut)
+        {
+            Vector3d hub = h.HubAt(ut), centre = Phys.Centre(h.Body);
+            Vector3d axis = Phys.Norm(Phys.Cross(Phys.Sub(hub, centre), h.HubVelocity(ut)));
+            Vector3d d = h.Spinning ? Phys.Sub(h.TipAt(ut), hub) : Phys.Sub(centre, hub);
+            Vector3d flat = Phys.Sub(d, axis * Vector3d.Dot(d, axis));
+            return hub + Phys.Norm(flat) * FairleadRadius;
+        }
+
         /// <summary>
         /// The yoke's facing: up the cable, with its pins along the axis the hook turns about (square to the orbit), so
         /// it swings round them. Taken from the hub's orbit, not the tip's motion, which tilted the pins in game.

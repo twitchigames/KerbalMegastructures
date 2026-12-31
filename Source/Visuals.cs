@@ -211,6 +211,8 @@ namespace Megastructures
             // meet the models exactly. Drawn far off, in scaled space, its ends wandered from the hub station and the
             // claw by hundreds of metres at orbital speed. Scaled space only draws it from further away, and on the map.
             Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
+            // The cable leaves the reel at its fairlead, on the rim, which the reel keeps turned towards the tip.
+            hub = HookModels.Fairlead(h, Planetarium.GetUniversalTime());
             if (h.Spinning && flight && !map) tip = tip + up * HookModels.Lift(h);      // the cable ends at the claw, just above the ship it holds or waits for
             Vector3d eye0 = Eye();
             bool near = flight && !map && (h.Spinning || h.SpinningUp) && DistanceToSegment(eye0, tip, hub) < NearCable;
