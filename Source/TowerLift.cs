@@ -145,18 +145,18 @@ namespace Megastructures
         /// <summary>
         /// While the ship stands still on the lift (waiting at the foot, or clamped on the pad) it counts as landed. KSP
         /// otherwise sees a ship 20 km up in the air, says it is about to crash, will not switch ships, and will not
-        /// time warp past 4x. KSP works landing out again each physics step from what touches the ground, so the flag
-        /// is set again every step and every frame.
-        ///
-        /// (0.5.4 to 0.5.11 told a part it was touching the ground instead. KSP then took it for a part stuck in the
-        /// ground and pinned it, so when the skyhook let go at orbital speed the rest of the ship flew into it.)
+        /// time warp past 4x. Done once, when it comes to rest: its lowest part is marked as touching the ground, and
+        /// KSP works out the rest. Undone once, when it moves off, launches, or the skyhook takes it; that also clears
+        /// the "stuck in the ground" mark KSP gives a part that has touched it for long, which otherwise pins the part
+        /// in place when physics starts again (0.5.4 to 0.5.11 never cleared it, and ships let go by the skyhook flew
+        /// into their own pinned pod).
         /// </summary>
         void Rest(Vessel v)
         {
             if (restBroken) return;
             try
             {
-                if (!resting) Unstick(v);
+                foreach (Part p in v.parts) { Late.Set(p, "GroundContact", true); break; }
                 v.Landed = true; v.Splashed = false; v.landedAt = site.name;
                 Phys.Situation(v, "LANDED");
                 resting = true;
@@ -173,9 +173,6 @@ namespace Megastructures
                 try { Late.Set(p, "PermanentGroundContact", false); } catch (Exception) { }
             }
         }
-
-        void Update() { if (resting && phase != Phase.Moving && V != null) { V.Landed = true; V.landedAt = site.name; } }
-        void LateUpdate() { Update(); }
 
         /// <summary>Moving or leaving: flying again.</summary>
         void Unrest()
@@ -210,7 +207,8 @@ namespace Megastructures
         {
             Vessel v = V;
             if (v == null || site == null || v.mainBody != site.Body) { Finish(); return; }
-            if (phase == Phase.Moving) Unrest(); else Rest(v);
+            bool still = phase != Phase.Moving;            // only when it comes to rest or moves off
+            if (still && !resting) Rest(v); else if (!still && resting) Unrest();
             if (phase == Phase.Clamped && !(bool)Late.Get(v, "packed")) { Hold(v); return; }
             if (phase != Phase.Clamped) Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);      // on rails while the lift carries it
             double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);

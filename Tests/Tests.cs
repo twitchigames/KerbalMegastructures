@@ -136,7 +136,7 @@ static class T {
       var cap2=new System.IO.StringWriter(); var old2=Console.Out; GUILayout.Show=true; Console.SetOut(cap2); Call(ui,"DrawTest"); Console.SetOut(old2); GUILayout.Show=false;
       Is("  beside the tower: the lift offered",cap2.ToString().Contains("Load onto the lift"));
       press("Load onto the lift"); var lift=lv.GetComponent<TowerLift>(); Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
-      lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped, with no part told it touches the ground",lv.Landed&&lv.situation=="LANDED"&&!lv.parts[0].GroundContact&&lv.landedAt==tw.name);
+      lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped",lv.Landed&&lv.situation=="LANDED"&&lv.parts[0].GroundContact&&lv.landedAt==tw.name);
       press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true; Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); Is("  moving: flying again",!lv.Landed&&lv.situation=="FLYING"&&!lv.parts[0].GroundContact);
       for(int i=0;i<20000&&lift.phase==TowerLift.Phase.Moving;i++){ Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); }
       secs=Planetarium.UT-ut0;
@@ -615,7 +615,7 @@ static class T {
     Is("  skyhook save round trip",hm.hooks.Count==1&&hm.hooks[0].Spinning&&Math.Abs(hm.hooks[0].radius-h.radius)<1e-6&&hm.hooks[0].k==h.k&&Math.Abs(hm.hooks[0].epoch-h.epoch)<1e-6);
 
     double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
-    var hride=HookRide.Grab(rv,h); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
+    rv.parts[0].GroundContact=true; var hride=HookRide.Grab(rv,h); Is("  the catch clears any ground-contact mark left from the pad, once",!rv.parts[0].GroundContact); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
     Planetarium.UT=pass+5; Call(hride,"FixedUpdate"); Is("  held on rails and moved with the tip",OrbitPhysicsManager.held>0&&Orbit.Last!=null);
     double hpe,hap; bool esc; h.Forecast(h.NextTop(pass+5),out hpe,out hap,out esc); Is("  let go at the top: escapes Kerbin",esc);
     h.Forecast(pass+60,out hpe,out hap,out esc); Is("  let go a minute in: falls back to Kerbin",!esc&&hpe<K.Radius);

@@ -693,14 +693,14 @@ namespace Megastructures
 namespace Megastructures
 {
     /// <summary>
-    /// After the skyhook lets go, the ship comes off rails at orbital speed. For the first few physics steps every part
-    /// is given the same velocity and no spin, so a stray difference between parts as physics starts up cannot throw
-    /// them into each other. Logs the worst difference it found, which is what broke ships apart if this was the cause.
+    /// After the skyhook lets go, the ship comes off rails at orbital speed. On the first physics step, once, every part
+    /// is given the same velocity and no spin, and any part still pinned in place is let go, so nothing can be thrown
+    /// into anything else as physics starts. Logs what it found.
     /// </summary>
     public class ReleaseSettle : MonoBehaviour
     {
         int steps, waited;
-        public const int Steps = 6, MaxWait = 600;
+        public const int Steps = 1, MaxWait = 600;
 
         public static void Start(Vessel v)
         {
@@ -725,7 +725,7 @@ namespace Megastructures
                     Rigidbody r = p.GetComponent<Rigidbody>();
                     if (r == null) continue;
                     worst = Math.Max(worst, Phys.Sub((Vector3d)r.velocity, (Vector3d)vel).magnitude);
-                    try { if (steps == 0 && (bool)Late.Get(r, "isKinematic")) Debug.Log("[Megastructures] Warning: " + p.name + " is pinned in place as physics starts."); } catch (Exception) { }
+                    try { if ((bool)Late.Get(r, "isKinematic")) { Debug.Log("[Megastructures] Warning: " + p.name + " was pinned in place as physics started; let it go."); Late.Set(r, "isKinematic", false); } } catch (Exception) { }
                     spin = Math.Max(spin, ((Vector3d)r.angularVelocity).magnitude);
                     r.velocity = vel; r.angularVelocity = new Vector3(0, 0, 0);
                 }

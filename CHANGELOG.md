@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.5.12 - 2026-12-31 (test build)
-- **Fixed: ships breaking apart when the skyhook let go.** Since 0.5.4, a ship standing on the tower lift was made to count as landed by telling its first part it touched the ground. KSP took that part for one stuck in the ground and pinned it in place, so when the skyhook let go at orbital speed the rest of the ship flew into it (the log showed the battery and nose cone exploding 60 ms after physics started, and later "Killed all parts in permanent ground contact"). The landed flag is now set directly, every physics step and every frame, and no part is told it touches the ground; any part left marked by the earlier builds is cleared when the lift or the hook takes the ship.
+- **Fixed: ships breaking apart when the skyhook let go.** Since 0.5.4, a ship standing on the tower lift counts as landed because its lowest part is marked as touching the ground, but the mark was never fully cleared. KSP took that part for one stuck in the ground and pinned it in place, so when the skyhook let go at orbital speed the rest of the ship flew into it (the log showed the battery and nose cone exploding 60 ms after physics started, and later "Killed all parts in permanent ground contact"). Now the mark is set once when the ship comes to rest on the lift, and cleared once, with KSP's "stuck" mark, when it moves off, launches or the hook takes it. Nothing is set every frame. As a safety net, the first physics step after a release evens out the parts' speeds and lets go of anything still pinned, once.
 
 
 ## 0.5.11 - 2026-12-31 (test build)
