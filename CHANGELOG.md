@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.16 - 2026-12-31 (test build)
+- **The yoke no longer looks stretched.** Its pins were part of the arms, so stretching the arms to the ship's height squashed the round pins into tall ovals; the arms and crown were built a metre long and stretched several times, smearing their stripes. Now the pins are separate and keep their shape, and the arms (6 m) and crown (5 m) are built near the size they are used at, so they only stretch a little.
+
+
 ## 0.5.15 - 2026-12-31 (test build)
 - **A trunnion yoke instead of the claw.** A fork hangs from the cable: two arms down to a pin each side of the ship, at its centre of mass. It comes down open over the ship on the pad, its pins arriving at the ship's middle as the tip does; then the arms close until the pins meet the hull and lock with a little bump. On release they swing open. It is sized to the ship.
 - **The ship no longer turns on the hook.** It hangs on the yoke's pins and keeps the attitude it had on the pad, as a ship pivoted at its centre of mass would, while the yoke swings round it with the cable. Turning the ship while it was held on rails is what broke every joint in it when it was let go (0.5.14 turned every part correctly, and the joints still failed).

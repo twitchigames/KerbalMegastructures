@@ -38,25 +38,29 @@ def hook_hub():   # the station sits north and south of the reel, on its axle (x
     b.grp=0
     return b
 
+ARM=6.0; HALF=2.5   # the yoke is built with 6 m arms and a 5 m wide crown; the code stretches each a little to fit the ship
 def hook_yoke():   # the trunnion yoke at the tip. Origin at the pivot, where its pins grip the ship (at its centre of mass); the pins run along x (the hook's turning axis), up the cable is z.
-    # Built to unit size, so the code can size it to the ship: each arm runs from its pin (z=0) to the crown (z=1) and is
-    # stretched to length; the arms are placed out at the ship's sides; the crown bar spans x -1..1 and is stretched to the width.
+    # Parts the code places separately: each arm (pin end at z=0, crown end at z=ARM, stretched along its length only),
+    # each pin (never stretched), the crown bar (stretched across only) and the cable socket.
     b=B(); b.box((0,0,0),(.02,.02,.02),'dark')                     # the root holds nothing visible
-    Rx=np.array([[0,0,1],[0,1,0],[-1,0,0]],float)                   # local z to x
+    Rin=lambda s_: np.array([[0,0,1],[0,1,0],[-1,0,0]],float) if s_<0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float)   # local z to the middle
     moving={}
     for g,(name,s_) in enumerate((('arm_l',-1),('arm_r',1)),1):
         b.grp=g
-        b.box((0,0,.55),(.32,.9,.9),'orange'); b.box((0,0,.55),(.34,.5,.92),'white')    # the arm, stretched up to the crown
-        b.at((0,0,0),Rx if s_<0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float))        # the pin and its pad, facing in
-        b.drum(.55,.55,-.2,.2,'grey','metal',n=20); b.drum(.32,.32,.2,.5,'metal','dark',n=16); b.torus(.5,.05,-.2,'glow',20,6)
-        b.at()
+        b.box((0,0,ARM/2+.2),(.36,.9,ARM-.4),'orange'); b.box((0,0,ARM/2+.2),(.38,.45,ARM-.38),'white')
+        for z in(1.2,ARM-1):  b.box((0,0,z),(.42,1.0,.25),'grey')
         moving[g]=(name,(0,0,0))
-    b.grp=3                                                          # the crown bar, stretched across
-    b.tube((-1,0,0),(1,0,0),.28,'grey',10); b.box((0,0,0),(2,.3,.12),'orange')
-    moving[3]=('crown',(0,0,0))
-    b.grp=4                                                          # the cable socket on the crown, not stretched
+    for g,(name,s_) in enumerate((('pin_l',-1),('pin_r',1)),3):
+        b.grp=g
+        b.at((0,0,0),Rin(s_)); b.drum(.6,.6,-.25,.15,'grey','metal',n=24); b.drum(.34,.34,.15,.45,'metal','dark',n=16); b.torus(.56,.05,-.25,'glow',24,6); b.at()
+        moving[g]=(name,(0,0,0))
+    b.grp=5                                                          # the crown bar
+    b.tube((-HALF-.3,0,0),(HALF+.3,0,0),.3,'grey',12); b.box((0,0,0),(HALF*2,.34,.14),'orange')
+    for x in(-HALF,HALF): b.box((x,0,0),(.6,.7,.7),'grey')
+    moving[5]=('crown',(0,0,0))
+    b.grp=6                                                          # the cable socket on the crown
     b.drum(.6,.6,0,.5,'dark','grey',n=20); b.drum(.3,.3,.5,1.2,'metal','grey',n=14,caps=1); b.torus(.62,.06,.25,'glow',20,6)
-    moving[4]=('socket',(0,0,0))
+    moving[6]=('socket',(0,0,0))
     b.grp=0
     return b,moving
 

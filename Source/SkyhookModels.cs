@@ -15,12 +15,12 @@ namespace Megastructures
     /// </summary>
     public static class HookModels
     {
-        class Yoke { public GameObject root; public Transform armL, armR, crown, socket; }
+        class Yoke { public GameObject root; public Transform armL, armR, pinL, pinR, crown, socket; }
         class Hub { public GameObject root; public GameObject flame; public Transform reel; }
         static readonly Dictionary<Skyhook, Yoke> yokes = new Dictionary<Skyhook, Yoke>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
         static bool broken;
-        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.8, Grip = 0.35, Clunk = 0.25;
+        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.8, Grip = 0.35, Clunk = 0.25, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
 
         /// <summary>How the ship stands against a point and an up direction: its top above it, and its widest reach from the line up through it.</summary>
         public static void Measure(Vessel v, Vector3d at, Vector3d up, out double top, out double radius)
@@ -131,6 +131,7 @@ namespace Megastructures
                 foreach (Transform t in m.root.GetComponentsInChildren<Transform>(true))
                 {
                     if (t.name == "arm_l") m.armL = t; if (t.name == "arm_r") m.armR = t;
+                    if (t.name == "pin_l") m.pinL = t; if (t.name == "pin_r") m.pinR = t;
                     if (t.name == "crown") m.crown = t; if (t.name == "socket") m.socket = t;
                 }
                 yokes[h] = m;
@@ -142,10 +143,13 @@ namespace Megastructures
             Vector3d fw = Phys.Norm(Phys.Sub(vel, up * Vector3d.Dot(vel, up)));
             m.root.transform.position = (Vector3)(tip + up * pins);
             m.root.transform.rotation = Quaternion.LookRotation((Vector3)fw, (Vector3)up);     // pins along x: the axis the hook turns about
-            float L = (float)arms, w = (float)spread;
-            if (m.armL != null) { m.armL.localPosition = new Vector3(-w, 0, 0); m.armL.localScale = new Vector3(1, L, 1); }
-            if (m.armR != null) { m.armR.localPosition = new Vector3(w, 0, 0); m.armR.localScale = new Vector3(1, L, 1); }
-            if (m.crown != null) { m.crown.localPosition = new Vector3(0, L, 0); m.crown.localScale = new Vector3(w, 1, 1); }
+            // Only the arms stretch, along their length, and the crown, across; the pins and the socket keep their shape.
+            float L = (float)arms, w = (float)spread, along = (float)(arms / ModelArm), across = (float)(spread / ModelHalf);
+            if (m.armL != null) { m.armL.localPosition = new Vector3(-w, 0, 0); m.armL.localScale = new Vector3(1, along, 1); }
+            if (m.armR != null) { m.armR.localPosition = new Vector3(w, 0, 0); m.armR.localScale = new Vector3(1, along, 1); }
+            if (m.pinL != null) m.pinL.localPosition = new Vector3(-w, 0, 0);
+            if (m.pinR != null) m.pinR.localPosition = new Vector3(w, 0, 0);
+            if (m.crown != null) { m.crown.localPosition = new Vector3(0, L, 0); m.crown.localScale = new Vector3(across, 1, 1); }
             if (m.socket != null) m.socket.localPosition = new Vector3(0, L, 0);
         }
 
