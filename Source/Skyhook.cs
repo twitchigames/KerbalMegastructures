@@ -596,6 +596,7 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime();
             foreach (Skyhook h in m.hooks) if (h.Body != null && h.Tick(ut)) Ui.Say(h.name + " is spinning. Its tip now comes down to " + h.tower + " on every pass.");
             if (!HighLogic.LoadedSceneIsFlight) { last = double.NaN; PadWarp.Restore(); return; }
+            foreach (Skyhook h in m.hooks) if (h.Spinning && h.Body != null) try { Sweep(h, ut); } catch (Exception e) { Debug.LogException(e); }
             Vessel v = FlightGlobals.ActiveVessel;
             Skyhook w = Waiting(v);
             PadWarp.Allow(v == null ? null : v.mainBody, w != null);
@@ -627,6 +628,61 @@ namespace Megastructures
             lastStep = ut;
             Late.CallStatic(typeof(TimeWarp), "SetRate", now - 1, false, false);
         }
+
+        // ---- the cable cuts what it sweeps through ----
+
+        public const double CutMargin = 1.6, WarnKm = 5;
+        static readonly Dictionary<uint, double> before = new Dictionary<uint, double>();     // by part flight id
+        static readonly HashSet<Guid> warned = new HashSet<Guid>();
+
+        /// <summary>
+        /// The cable sweeps round the hub's orbit plane at up to kilometres a second, and cuts through any part it
+        /// passes, as a real one would. For every loaded ship but the one on the hook (or waiting for it), each part
+        /// near the plane and within the cable's reach is checked: if the cable swung past it since the last frame, the
+        /// part goes. Ships getting near the swept disc are warned once.
+        /// </summary>
+        public static void Sweep(Skyhook h, double ut)
+        {
+            CelestialBody b = h.Body;
+            Vector3d hub = h.HubAt(ut), tip = h.TipAt(ut), centre = Phys.Centre(b);
+            Vector3d axis = Phys.Norm(Phys.Cross(Phys.Sub(hub, centre), h.HubVelocity(ut)));
+            Vector3d e1 = Phys.Norm(Phys.Sub(hub, centre)), e2 = Phys.Cross(axis, e1);
+            Vector3d c = Phys.Sub(tip, hub);
+            double cable = Math.Atan2(Vector3d.Dot(c, e2), Vector3d.Dot(c, e1)), reach = h.length - HookModels.Lift(h);
+            // A tower a little off the equator tilts the cable out of the hub's orbit plane: allow for its lean.
+            double lean = Vector3d.Dot(c, axis) / Math.Max(1, Phys.Sub(c, axis * Vector3d.Dot(c, axis)).magnitude);
+            Vessel riding = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current.GetComponent<Vessel>() : null;
+            foreach (Vessel v in FlightGlobals.Vessels)
+            {
+                if (v == null || !v.loaded || v == riding || Waiting(v) == h || v.vesselName == HubMarker.Name(h)) continue;
+                Vector3d rel = Phys.Sub((Vector3d)v.transform.position, hub);
+                double off = Math.Abs(Vector3d.Dot(rel, axis)), r = Phys.Sub(rel, axis * Vector3d.Dot(rel, axis)).magnitude;
+                if (off < WarnKm * 1000 && r < h.length + WarnKm * 1000 && warned.Add(v.id))
+                    Ui.Say(v.vesselName + " is near the plane " + h.name + "'s cable sweeps through. It cuts anything it passes: keep " + WarnKm.ToString("F0") + " km north or south of the hub's orbit.");
+                foreach (Part p in v.parts.ToArray())
+                {
+                    if (p == null) continue;
+                    Vector3d q = Phys.Sub((Vector3d)p.transform.position, hub);
+                    double side = Vector3d.Dot(q, axis);
+                    Vector3d flat = Phys.Sub(q, axis * side);
+                    double pr = flat.magnitude;
+                    if (Math.Abs(side - lean * pr) > CutMargin || pr < 8 || pr > reach + CutMargin) { before.Remove(p.flightID); continue; }
+                    double at = Math.Atan2(Vector3d.Dot(flat, e2), Vector3d.Dot(flat, e1));
+                    double diff = Wrap(cable - at), was;
+                    bool crossed = before.TryGetValue(p.flightID, out was) && Math.Sign(was) != Math.Sign(diff) && Math.Abs(was) < 0.5 && Math.Abs(diff) < 0.5;   // swung past it, either way round
+                    bool on = Math.Abs(diff) * pr < CutMargin;
+                    before[p.flightID] = diff;
+                    if (crossed || on)
+                    {
+                        before.Remove(p.flightID);
+                        Debug.Log("[Megastructures] " + h.name + "'s cable cut through " + p.partInfo.title + " on " + v.vesselName + ".");
+                        Late.Call(p, "explode");
+                    }
+                }
+            }
+        }
+
+        static double Wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; }
 
         /// <summary>Time warp to a few seconds before the next pass.</summary>
         public static void WarpTo(Skyhook h)

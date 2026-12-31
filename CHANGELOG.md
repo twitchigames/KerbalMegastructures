@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.19 - 2026-12-31 (test build)
+- **The hub has an axle:** a dark shaft through the reel joining the two halves, with plates where the reel meets it, instead of a gap.
+- **The skyhook cable cuts what it sweeps through.** Any part of a ship (other than the one on the hook, or waiting on the pad for it) that the cable swings past is destroyed, as a cable going round at kilometres a second would. A ship coming within 5 km of the plane the cable sweeps through is warned once to keep north or south of the hub's orbit; the hub's docking ports, at its north and south ends, are clear of it. KSP.log records each cut.
+
+
 ## 0.5.18 - 2026-12-31 (test build)
 - **The yoke grips in time.** Its arms used to start closing after it had taken the ship, so it hung open for a second and a half with the ship already moving. Now they swing in over the last 1.2 s before the tip arrives, the pins meet the hull just as it catches, and lock with a small bump.
 

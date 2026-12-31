@@ -618,6 +618,17 @@ static class T {
         Vector3d nrm=Phys.Norm(Phys.Cross(Phys.Sub(h.HubAt(tq),Phys.Centre(K)),h.HubVelocity(tq))), cup=Phys.Norm(Phys.Sub(h.HubAt(tq),h.TipAt(tq)));
         square&=Math.Abs(Math.Abs(Vector3d.Dot(px,nrm))-1)<1e-3&&Vector3d.Dot(py,cup)>0.999; }
       Is("  the yoke points up the cable with its pins along the axis the hook turns about, all the way round",square); }
+    { // the cable cuts what it sweeps through
+      double t0=h.NextPass(5000)+100; Planetarium.UT=t0; Vector3d hub0=h.HubAt(t0), tip0=h.TipAt(t0), cdir=Phys.Norm(Phys.Sub(tip0,hub0));
+      Vector3d axis=Phys.Norm(Phys.Cross(Phys.Sub(hub0,Phys.Centre(K)),h.HubVelocity(t0)));
+      Vector3d ahead=Phys.Norm(Phys.Cross(axis,cdir));                     // the way the cable is about to swing
+      var cut=Ship(K,0,0,3,null); cut.loaded=true; cut.parts[0].partInfo=new AvailablePart{title="test tank"};
+      var safe=Ship(K,0,0,3,null); safe.loaded=true; safe.parts[0].partInfo=new AvailablePart{title="test tank"};
+      Action<double> place=(tt)=>{ Vector3d hb=h.HubAt(tt); Vector3d spot=hub0+cdir*100000+ahead*300; cut.transform.position=(Vector3)(hb+Phys.Sub(spot,hub0)); safe.transform.position=(Vector3)(hb+Phys.Sub(spot,hub0)+axis*5); cut.parts[0].transform.position=cut.transform.position; safe.parts[0].transform.position=safe.transform.position; };
+      place(t0); Skyhooks.Sweep(h,t0); bool early=cut.parts[0].exploded;
+      double t1=t0+0.5; Planetarium.UT=t1; place(t1); Skyhooks.Sweep(h,t1);
+      Is("  the cable cuts a part it sweeps through, and not one 5 m clear of its plane",!early&&cut.parts[0].exploded&&!safe.parts[0].exploded);
+      FlightGlobals.V.Remove(cut); FlightGlobals.V.Remove(safe); Planetarium.UT=0; }
     double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
     rv.parts[0].GroundContact=true; var hride=HookRide.Grab(rv,h); Is("  the catch clears any ground-contact mark left from the pad, once",!rv.parts[0].GroundContact); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
     Planetarium.UT=pass+5; Call(hride,"FixedUpdate"); Is("  held on rails and moved with the tip",OrbitPhysicsManager.held>0&&Orbit.Last!=null);

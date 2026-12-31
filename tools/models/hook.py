@@ -26,6 +26,8 @@ def hook_hub():   # the station sits north and south of the reel, on its axle (x
         b.box((X(28),0,0),(2,3,3),'white',top='grey')                                             # docking module and port at the end
         b.at((X(29),0,0),Q if s_>0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float)); b.drum(1.1,1.1,0,.5,'grey','dark',n=20); b.torus(1.0,.08,.5,'glow',24,6); b.at()
         b.box((X(28),1.55,1.1),(.3,.1,.3),'lamp'); b.box((X(28),-1.55,-1.1),(.3,.1,.3),'lamp')
+    b.at((0,0,0),Q); b.drum(1.1,1.1,-5.2,5.2,'dark','dark',n=24); b.at()                          # the axle, through the reel to both halves
+    for s_ in(-1,1): b.at((s_*3.2,0,0),Q); b.drum(1.6,1.6,-.25,.25,'grey','metal',n=24); b.at()     # hub plates where the reel meets the axle
     b.grp=2                                                                                       # the reel, turned to follow the cable round
     b.at((0,0,0),Q); b.drum(4.5,4.5,-3,3,'white','grey',n=40); b.side(4.56,4.56,-2.2,2.2,'cable',40)
     for z in(-2.5,2.5): b.side(4.62,4.62,z-.25,z+.25,'orange',40)
