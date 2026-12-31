@@ -494,6 +494,11 @@ namespace Megastructures
             hook.Throw(tonnes, Phys.Sub(hook.TipVelocity(ut), caughtAt).magnitude);
             hook.releaseUT = ut;
             MegaScenario.Count("hookReleases");
+            Vector3d tv = hook.TipVelocity(ut);
+            Debug.Log("[Megastructures] Skyhook let go: " + v.vesselName + " at " + Phys.Km(Phys.Sub(hook.TipAt(ut), Phys.Centre(hook.Body)).magnitude - hook.Body.Radius)
+                + ", tip " + tv.magnitude.ToString("F1") + " m/s, ship's orbit " + Phys.OrbitVel(v.orbit, ut).magnitude.ToString("F1") + " m/s, forecast pe " + Phys.Km(pe - hook.Body.Radius)
+                + (esc ? ", escaping" : ", ap " + Phys.Km(ap - hook.Body.Radius)) + ", rotating frame " + Quiet(() => Late.GetStatic(typeof(FlightGlobals), "RefFrameIsRotating")) + ", packed " + Quiet(() => Late.Get(v, "packed")));
+            ReleaseSettle.Start(v);
             Finish();
             CelestialBody b = hook.Body;
             Ui.Say("Let go. " + (esc ? "On the way out of " + b.bodyName + "'s pull." : "Apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + Phys.Km(pe - b.Radius) + "."));
@@ -501,6 +506,7 @@ namespace Megastructures
 
         void Finish() { if (Current == this) Current = null; Destroy(this); }
         void OnDestroy() { if (Current == this) Current = null; }
+        static string Quiet(Func<object> f) { try { return Convert.ToString(f()); } catch (Exception) { return "?"; } }
 
         void FixedUpdate()
         {
@@ -679,6 +685,52 @@ namespace Megastructures
             try { float[] lim = Late.Get(body, "timeWarpAltitudeLimits") as float[]; if (lim != null) Array.Copy(saved, lim, Math.Min(saved.Length, lim.Length)); }
             catch (Exception e) { Debug.LogException(e); }
             saved = null; body = null;
+        }
+    }
+}
+
+namespace Megastructures
+{
+    /// <summary>
+    /// After the skyhook lets go, the ship comes off rails at orbital speed. For the first few physics steps every part
+    /// is given the same velocity and no spin, so a stray difference between parts as physics starts up cannot throw
+    /// them into each other. Logs the worst difference it found, which is what broke ships apart if this was the cause.
+    /// </summary>
+    public class ReleaseSettle : MonoBehaviour
+    {
+        int steps, waited;
+        public const int Steps = 6, MaxWait = 600;
+
+        public static void Start(Vessel v)
+        {
+            ReleaseSettle old = v.GetComponent<ReleaseSettle>();
+            if (old != null) Destroy(old);
+            v.gameObject.AddComponent<ReleaseSettle>();
+        }
+
+        void FixedUpdate()
+        {
+            try
+            {
+                Vessel v = gameObject.GetComponent<Vessel>();
+                if (v == null || ++waited > MaxWait) { Destroy(this); return; }
+                if ((bool)Late.Get(v, "packed")) return;                 // still on rails: wait for physics
+                Rigidbody root = v.GetComponent<Rigidbody>();
+                if (root == null) { Destroy(this); return; }
+                Vector3 vel = root.velocity;
+                double worst = 0, spin = 0;
+                foreach (Part p in v.parts)
+                {
+                    Rigidbody r = p.GetComponent<Rigidbody>();
+                    if (r == null) continue;
+                    worst = Math.Max(worst, Phys.Sub((Vector3d)r.velocity, (Vector3d)vel).magnitude);
+                    spin = Math.Max(spin, ((Vector3d)r.angularVelocity).magnitude);
+                    r.velocity = vel; r.angularVelocity = new Vector3(0, 0, 0);
+                }
+                if (steps == 0 || worst > 0.5) Debug.Log("[Megastructures] Off the skyhook, physics step " + steps + ": parts differed by up to " + worst.ToString("F2") + " m/s, spin up to " + spin.ToString("F2") + " rad/s; evened out.");
+                if (++steps >= Steps) Destroy(this);
+            }
+            catch (Exception e) { Debug.LogException(e); Destroy(this); }
         }
     }
 }
