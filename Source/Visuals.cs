@@ -240,7 +240,7 @@ namespace Megastructures
             Even(c, Along(tip, tip + up * nearLength, eye), eye, CableWidth, Px);
         }
 
-        public static readonly Color FarCable = new Color(0.78f, 0.78f, 0.8f, 0.55f), LatticeColour = new Color(0.85f, 0.85f, 0.88f, 1f);
+        public static readonly Color FarCable = new Color(0.7f, 0.7f, 0.72f, 0.5f), LatticeColour = new Color(0.62f, 0.63f, 0.66f, 1f);
         static Material lattice;
         /// <summary>Metres of cable per diamond of the net.</summary>
         public const float LatticeTile = CableWidth * 2.5f;
@@ -253,19 +253,17 @@ namespace Megastructures
         /// <summary>How solid the net is at a point of one tile: across the ribbon 0 to 1, along it 0 to 1, for a tile this many pixels across.</summary>
         public static double LatticeAlpha(double across, double along, int w)
         {
+            // Soft-edged strands: each fades out over a pixel, so the net is smooth up close, not stepped.
+            Func<double, double, double> strand = (dist, half) => Math.Max(0, Math.Min(1, half + 0.5 - dist));
             double rail = Math.Min(across, 1 - across) * w;                                  // pixels from the nearer edge
             double d1 = Math.Abs(across - along) * w, d2 = Math.Abs(across - (1 - along)) * w;   // the two diagonals of the diamond
-            double mid = Math.Abs(across - 0.5) * w;
-            if (rail < 2.2) return 1;
-            if (d1 < 1.3 || d2 < 1.3) return 0.9;
-            if (mid < 0.8) return 0.45;                                                       // a thin middle strand
-            return 0;
+            return Math.Max(strand(rail, w * 0.07), Math.Max(strand(d1, w * 0.035), strand(d2, w * 0.035)) * 0.85);
         }
 
         public static Material LatticeMaterial()
         {
             if (lattice != null) return lattice;
-            const int W = 32, H = 64;
+            const int W = 128, H = 256;
             Texture2D t = new Texture2D(H, W, TextureFormat.RGBA32, true);       // u runs along the cable, v across it
             for (int x = 0; x < H; x++)
                 for (int y = 0; y < W; y++)
@@ -281,7 +279,7 @@ namespace Megastructures
         }
 
         /// <summary>The skyhook cable's real width, metres, and how much of it, from the tip up, is drawn up close.</summary>
-        public const float CableWidth = 3f;        // a Hoytether's net is a ribbon a few metres wide
+        public const float CableWidth = 1.2f;        // a Hoytether's net is a ribbon a few metres wide
         const double NearCable = 80000;
 
         void Draw(Structure s, bool map, bool flight)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.9 - 2026-12-31 (test build)
+- **A finer cable.** The lattice ribbon is 1.2 m wide instead of 3 m, so it no longer dwarfs the claw; a diamond every 3 m. Its strands have soft edges from a four-times sharper picture, so it is smooth up close instead of stepped, and it is a mid grey instead of near white. The middle strand is gone. The elevator's cables match.
+
+
 ## 0.5.8 - 2026-12-30 (test build)
 - **A claw on the skyhook's tip.** It hangs just above the ship waiting on the pad, fingers spread wide, and is made bigger for a wide ship. When the tip comes down the three fingers swing in, curl round until their pads meet the hull, give a last squeeze and hold; the ship hangs under it for the ride. When you let go they spring open. The cable now ends at the claw.
 - **A hub station** where the marker was: the cable reel, a core module, a truss with solar wings and radiators, a docking module forward, and two engines aft that fire for a while after a boost. It appears as soon as the first parts are unloaded.

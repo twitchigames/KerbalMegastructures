@@ -664,8 +664,9 @@ static class T {
     Near("  it hangs just above the ship's top (m)",l,4+HookModels.HeadHeight+0.2,1e-9);
     hh.releaseUT=110; HookModels.Pose(hh,110.3,out l,out sc,out cu); double kr1=cu; HookModels.Pose(hh,111,out l,out sc,out cu);
     Is("  let go: springs wide open again",kr1>-HookModels.Splay&&kr1<c15&&cu==-HookModels.Splay); Planetarium.UT=0; }
-  Is("skyhook lattice: solid rails along both edges",Visuals.LatticeAlpha(0,0.3,32)==1&&Visuals.LatticeAlpha(1,0.7,32)==1);
-  Is("  diagonal links cross in the middle of each tile, open gaps between",Visuals.LatticeAlpha(0.5,0.5,32)>0.8&&Visuals.LatticeAlpha(0.25,0.75,32)>0.8&&Visuals.LatticeAlpha(0.3,0.1,32)==0&&Visuals.LatticeAlpha(0.7,0.1,32)==0);
+  Is("skyhook lattice: solid rails along both edges",Visuals.LatticeAlpha(0,0.3,128)==1&&Visuals.LatticeAlpha(1,0.7,128)==1);
+  Is("  diagonal links cross in the middle of each tile, open gaps between",Visuals.LatticeAlpha(0.5,0.5,128)>0.8&&Visuals.LatticeAlpha(0.25,0.75,128)>0.8&&Visuals.LatticeAlpha(0.3,0.1,128)==0&&Visuals.LatticeAlpha(0.7,0.1,128)==0);
+  Is("  strand edges fade over a pixel instead of stepping",Visuals.LatticeAlpha(0.07+5.0/128,0.5-0.07-5.0/128+0.25,128)<1);
   Is("no logged errors",Debug.Errors==0);
   Console.WriteLine(bad==0?"ALL PASS":bad+" FAILED"); return bad;
  }
