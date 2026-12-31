@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.17 - 2026-12-31 (test build)
+- **The yoke swings the right way.** Its pins should lie along the axis the hook turns about, square to the orbit, so it pivots round them; it was facing by the tip's motion, which tipped the pins over, and it swung sideways in its own plane instead. It now takes its facing from the hub's orbit: up the cable, pins square to the orbit, all the way round.
+
+
 ## 0.5.16 - 2026-12-31 (test build)
 - **The yoke no longer looks stretched.** Its pins were part of the arms, so stretching the arms to the ship's height squashed the round pins into tall ovals; the arms and crown were built a metre long and stretched several times, smearing their stripes. Now the pins are separate and keep their shape, and the arms (6 m) and crown (5 m) are built near the size they are used at, so they only stretch a little.
 - **The yoke is sized to the ship:** smaller for a small capsule, bigger for a big ship, and its pins close right onto the hull instead of stopping short.

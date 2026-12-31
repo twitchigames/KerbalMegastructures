@@ -139,10 +139,9 @@ namespace Megastructures
             m.root.SetActive(want);
             if (!want) return;
             double pins, arms, spread; Pose(h, ut, out pins, out arms, out spread);
-            Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip)), vel = h.TipVelocity(ut);
-            Vector3d fw = Phys.Norm(Phys.Sub(vel, up * Vector3d.Dot(vel, up)));
+            Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip));
             m.root.transform.position = (Vector3)(tip + up * pins);
-            m.root.transform.rotation = Quaternion.LookRotation((Vector3)fw, (Vector3)up);     // pins along x: the axis the hook turns about
+            m.root.transform.rotation = YokeTurn(h, ut);
             // Only the arms stretch, along their length, and the crown, across; the pins and the socket keep their shape.
             // The whole yoke is made smaller for a small ship and bigger for a big one, so it does not dwarf a little capsule.
             float k = (float)Math.Max(0.45, Math.Min(2.5, h.clawRadius / ModelHalf));
@@ -154,6 +153,19 @@ namespace Megastructures
             if (m.pinR != null) m.pinR.localPosition = new Vector3(w, 0, 0);
             if (m.crown != null) { m.crown.localPosition = new Vector3(0, L, 0); m.crown.localScale = new Vector3(across, 1, 1); }
             if (m.socket != null) m.socket.localPosition = new Vector3(0, L, 0);
+        }
+
+        /// <summary>
+        /// The yoke's facing: up the cable, with its pins along the axis the hook turns about (square to the orbit), so
+        /// it swings round them. Taken from the hub's orbit, not the tip's motion, which tilted the pins in game.
+        /// </summary>
+        public static Quaternion YokeTurn(Skyhook h, double ut)
+        {
+            Vector3d hub = h.HubAt(ut), tip = h.TipAt(ut), centre = Phys.Centre(h.Body);
+            Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
+            Vector3d axis = Phys.Norm(Phys.Cross(Phys.Sub(hub, centre), h.HubVelocity(ut)));
+            Vector3d fw = Phys.Norm(Phys.Cross(axis, up));          // LookRotation puts x at up x forward, which is then the axis
+            return Quaternion.LookRotation((Vector3)fw, (Vector3)up);
         }
 
         /// <summary>How far up the cable from its tip the yoke's crown is, so the drawn cable ends there.</summary>

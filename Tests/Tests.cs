@@ -614,6 +614,10 @@ static class T {
     var hn=new ConfigNode(); m.OnSave(hn); var hm=new MegaScenario(); hm.OnLoad(hn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
     Is("  skyhook save round trip",hm.hooks.Count==1&&hm.hooks[0].Spinning&&Math.Abs(hm.hooks[0].radius-h.radius)<1e-6&&hm.hooks[0].k==h.k&&Math.Abs(hm.hooks[0].epoch-h.epoch)<1e-6);
 
+    { bool square=true; for(double tq=h.NextPass(5000);tq<h.NextPass(5000)+500;tq+=37){ var tqr=HookModels.YokeTurn(h,tq); Vector3d px=(Vector3d)(tqr*new Vector3(1,0,0)), py=(Vector3d)(tqr*new Vector3(0,1,0));
+        Vector3d nrm=Phys.Norm(Phys.Cross(Phys.Sub(h.HubAt(tq),Phys.Centre(K)),h.HubVelocity(tq))), cup=Phys.Norm(Phys.Sub(h.HubAt(tq),h.TipAt(tq)));
+        square&=Math.Abs(Math.Abs(Vector3d.Dot(px,nrm))-1)<1e-3&&Vector3d.Dot(py,cup)>0.999; }
+      Is("  the yoke points up the cable with its pins along the axis the hook turns about, all the way round",square); }
     double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
     rv.parts[0].GroundContact=true; var hride=HookRide.Grab(rv,h); Is("  the catch clears any ground-contact mark left from the pad, once",!rv.parts[0].GroundContact); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
     Planetarium.UT=pass+5; Call(hride,"FixedUpdate"); Is("  held on rails and moved with the tip",OrbitPhysicsManager.held>0&&Orbit.Last!=null);
