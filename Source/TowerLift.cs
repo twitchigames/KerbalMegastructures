@@ -145,20 +145,37 @@ namespace Megastructures
         /// <summary>
         /// While the ship stands still on the lift (waiting at the foot, or clamped on the pad) it counts as landed. KSP
         /// otherwise sees a ship 20 km up in the air, says it is about to crash, will not switch ships, and will not
-        /// time warp past 4x. A landed ship needs a part touching the ground, so the lowest part is told it is.
+        /// time warp past 4x. KSP works landing out again each physics step from what touches the ground, so the flag
+        /// is set again every step and every frame.
+        ///
+        /// (0.5.4 to 0.5.11 told a part it was touching the ground instead. KSP then took it for a part stuck in the
+        /// ground and pinned it, so when the skyhook let go at orbital speed the rest of the ship flew into it.)
         /// </summary>
         void Rest(Vessel v)
         {
             if (restBroken) return;
             try
             {
+                if (!resting) Unstick(v);
                 v.Landed = true; v.Splashed = false; v.landedAt = site.name;
-                foreach (Part p in v.parts) { Late.Set(p, "GroundContact", true); break; }
                 Phys.Situation(v, "LANDED");
                 resting = true;
             }
             catch (Exception e) { restBroken = true; Debug.LogError("[Megastructures] Could not count the ship as landed on the tower: " + e.Message); }
         }
+
+        /// <summary>No part touching the ground or held as stuck in it, for ships saved by the builds that set it.</summary>
+        public static void Unstick(Vessel v)
+        {
+            foreach (Part p in v.parts)
+            {
+                try { Late.Set(p, "GroundContact", false); } catch (Exception) { }
+                try { Late.Set(p, "PermanentGroundContact", false); } catch (Exception) { }
+            }
+        }
+
+        void Update() { if (resting && phase != Phase.Moving && V != null) { V.Landed = true; V.landedAt = site.name; } }
+        void LateUpdate() { Update(); }
 
         /// <summary>Moving or leaving: flying again.</summary>
         void Unrest()
@@ -169,7 +186,7 @@ namespace Megastructures
             if (v == null) return;
             try
             {
-                foreach (Part p in v.parts) Late.Set(p, "GroundContact", false);
+                Unstick(v);
                 v.Landed = false; v.landedAt = string.Empty;
                 Phys.Situation(v, "FLYING");
                 // A landed ship on rails is held to the ground, not moved along its orbit: hand it back to its orbit.

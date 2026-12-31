@@ -136,7 +136,7 @@ static class T {
       var cap2=new System.IO.StringWriter(); var old2=Console.Out; GUILayout.Show=true; Console.SetOut(cap2); Call(ui,"DrawTest"); Console.SetOut(old2); GUILayout.Show=false;
       Is("  beside the tower: the lift offered",cap2.ToString().Contains("Load onto the lift"));
       press("Load onto the lift"); var lift=lv.GetComponent<TowerLift>(); Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
-      lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped",lv.Landed&&lv.situation=="LANDED"&&lv.parts[0].GroundContact&&lv.landedAt==tw.name);
+      lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped, with no part told it touches the ground",lv.Landed&&lv.situation=="LANDED"&&!lv.parts[0].GroundContact&&lv.landedAt==tw.name);
       press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true; Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); Is("  moving: flying again",!lv.Landed&&lv.situation=="FLYING"&&!lv.parts[0].GroundContact);
       for(int i=0;i<20000&&lift.phase==TowerLift.Phase.Moving;i++){ Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); }
       secs=Planetarium.UT-ut0;

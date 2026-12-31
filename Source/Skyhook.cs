@@ -418,6 +418,7 @@ namespace Megastructures
         {
             TowerLift lift = v.GetComponent<TowerLift>();
             if (lift != null) lift.Leave();
+            TowerLift.Unstick(v);
             HookRide r = v.gameObject.AddComponent<HookRide>();
             r.hook = h; Current = r;
             double ut = Planetarium.GetUniversalTime();
@@ -724,6 +725,7 @@ namespace Megastructures
                     Rigidbody r = p.GetComponent<Rigidbody>();
                     if (r == null) continue;
                     worst = Math.Max(worst, Phys.Sub((Vector3d)r.velocity, (Vector3d)vel).magnitude);
+                    try { if (steps == 0 && (bool)Late.Get(r, "isKinematic")) Debug.Log("[Megastructures] Warning: " + p.name + " is pinned in place as physics starts."); } catch (Exception) { }
                     spin = Math.Max(spin, ((Vector3d)r.angularVelocity).magnitude);
                     r.velocity = vel; r.angularVelocity = new Vector3(0, 0, 0);
                 }

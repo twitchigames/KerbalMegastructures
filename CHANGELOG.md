@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.12 - 2026-12-31 (test build)
+- **Fixed: ships breaking apart when the skyhook let go.** Since 0.5.4, a ship standing on the tower lift was made to count as landed by telling its first part it touched the ground. KSP took that part for one stuck in the ground and pinned it in place, so when the skyhook let go at orbital speed the rest of the ship flew into it (the log showed the battery and nose cone exploding 60 ms after physics started, and later "Killed all parts in permanent ground contact"). The landed flag is now set directly, every physics step and every frame, and no part is told it touches the ground; any part left marked by the earlier builds is cleared when the lift or the hook takes the ship.
+
+
 ## 0.5.11 - 2026-12-31 (test build)
 - **The skyhook cable meets its hub station and claw.** Near the hub its end floated hundreds of metres off the station: the far part of the cable was drawn in KSP's scaled space, which does not line up with the flight scene at close range and orbital speed. Now, within 300 km of any part of the cable, the whole of it is drawn in the flight scene, claw to hub; scaled space draws it only from further off and on the map. The same while it spins up.
 
