@@ -38,35 +38,43 @@ def hook_hub():   # the station sits north and south of the reel, on its axle (x
     b.grp=0
     return b
 
-FINGERS=3
-def claw_points(i):
-    a=2*math.pi*i/FINGERS; c,s=math.cos(a),math.sin(a)
-    return a,(1.3*c,1.3*s,-2.3),(2.9*c,2.9*s,-3.7),(2.5*c,2.5*s,-6.0)
-
-def hook_claw():   # the grapple at the tip. Origin at the top of the cable socket; the head hangs below, three jointed fingers below that
-    b=B()
-    b.drum(.35,.35,-.7,0,'metal','grey',n=14,caps=1); b.torus(.45,.08,-.7,'dark',20,6)
-    b.drum(1.45,1.45,-2.4,-.7,'orange','dark',n=30); b.side(1.47,1.47,-1.3,-1.0,'white',30); b.drum(1.45,1.1,-.7,-.4,'white','grey',n=30,caps=1)
-    b.torus(1.15,.08,-2.42,'glow',36,6); b.disc(1.1,-2.42,'dark',False,30)
-    for k in range(FINGERS):
-        a=2*math.pi*(k+.5)/FINGERS; b.box((1.47*math.cos(a),1.47*math.sin(a),-1.6),(.08,.4,.3),'lamp',a)
+def hook_yoke():   # the trunnion yoke at the tip. Origin at the pivot, where its pins grip the ship (at its centre of mass); the pins run along x (the hook's turning axis), up the cable is z.
+    # Built to unit size, so the code can size it to the ship: each arm runs from its pin (z=0) to the crown (z=1) and is
+    # stretched to length; the arms are placed out at the ship's sides; the crown bar spans x -1..1 and is stretched to the width.
+    b=B(); b.box((0,0,0),(.02,.02,.02),'dark')                     # the root holds nothing visible
+    Rx=np.array([[0,0,1],[0,1,0],[-1,0,0]],float)                   # local z to x
     moving={}
-    for i in range(FINGERS):
-        a,K,J,T=claw_points(i); c,s=math.cos(a),math.sin(a); t=np.array((-s,c,0.)); Kp,Jp,Tp=map(np.array,(K,J,T))
-        b.grp=1+2*i                                                                                # upper finger
-        b.tube(Kp-t*.32,Kp+t*.32,.28,'metal',10); b.tube(Kp,Jp,.24,'grey',8)
-        b.tube(Kp+(0,0,.5)+np.array((c,s,0))*-.2,(Kp+Jp)/2+np.array((c,s,0))*.3,.09,'metal',6)    # the ram that drives it
-        b.grp=2+2*i                                                                                # lower finger
-        b.tube(Jp-t*.3,Jp+t*.3,.26,'metal',10); b.tube(Jp,Tp,.2,'grey',8); b.tube(Tp,Tp-np.array((c,s,0))*.5+(0,0,.1),.26,'dark',8)   # grip pad, facing in
-        b.box(tuple((Jp+Tp)/2+np.array((c,s,0))*.21),(.05,.24,1.4),'orange',a)
-        moving[1+2*i]=('finger%d_a'%i,K); moving[2+2*i]=('finger%d_b'%i,J)
+    for g,(name,s_) in enumerate((('arm_l',-1),('arm_r',1)),1):
+        b.grp=g
+        b.box((0,0,.55),(.32,.9,.9),'orange'); b.box((0,0,.55),(.34,.5,.92),'white')    # the arm, stretched up to the crown
+        b.at((0,0,0),Rx if s_<0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float))        # the pin and its pad, facing in
+        b.drum(.55,.55,-.2,.2,'grey','metal',n=20); b.drum(.32,.32,.2,.5,'metal','dark',n=16); b.torus(.5,.05,-.2,'glow',20,6)
+        b.at()
+        moving[g]=(name,(0,0,0))
+    b.grp=3                                                          # the crown bar, stretched across
+    b.tube((-1,0,0),(1,0,0),.28,'grey',10); b.box((0,0,0),(2,.3,.12),'orange')
+    moving[3]=('crown',(0,0,0))
+    b.grp=4                                                          # the cable socket on the crown, not stretched
+    b.drum(.6,.6,0,.5,'dark','grey',n=20); b.drum(.3,.3,.5,1.2,'metal','grey',n=14,caps=1); b.torus(.62,.06,.25,'glow',20,6)
+    moving[4]=('socket',(0,0,0))
     b.grp=0
     return b,moving
 
+def yoke_preview(half=1.8,length=4):   # the yoke as it looks round a 3.6 m wide ship, for docs/skyhook.png
+    b=B(); Rx=np.array([[0,0,1],[0,1,0],[-1,0,0]],float)
+    for s_ in(-1,1):
+        x=s_*half
+        b.box((x,0,length*.55),(.32,.9,length*.9),'orange'); b.box((x,0,length*.55),(.34,.5,length*.92),'white')
+        b.at((x,0,0),Rx if s_<0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float)); b.drum(.55,.55,-.2,.2,'grey','metal',n=20); b.drum(.32,.32,.2,.5,'metal','dark',n=16); b.at()
+    b.tube((-half,0,length),(half,0,length),.28,'grey',10); b.drum(.6,.6,length,length+.5,'dark','grey',n=20); b.drum(.3,.3,length+.5,length+1.2,'metal','grey',n=14,caps=1)
+    b.drum(1.3,1.3,-2.5,1.5,'grey','dark',n=24); b.dome(1.3,1.5,1.4,'white')     # a stand-in ship, for scale
+    return b
+
 if __name__=='__main__':
     hb=hook_hub(); H=build(hb,1024,None,3.5,71); save('hook_hub',H,'Station',[],{1:('flame',(0,-6,0)),2:('reel',(0,0,0))})
-    cb,mv=hook_claw(); C=build(cb,512,None,1.5,72); save('hook_claw',C,'Station',[],mv)
+    yb,mv=hook_yoke(); Y=build(yb,256,None,1.5,72); save('hook_yoke',Y,'Station',[],mv)
+    C=build(yoke_preview(),512,None,1.5,73)
     W=Image.new('RGB',(1680,700),(20,23,30))
     W.paste(render([(H,(0,0,0),np.eye(3))],1100,700,.5,.35,13,(0,0,0)),(0,0))
-    W.paste(render([(C,(0,0,0),np.eye(3))],580,700,.4,.15,60,(0,0,-3)),(1100,0))
+    W.paste(render([(C,(0,0,0),np.eye(3))],580,700,.5,.2,55,(0,0,1.5)),(1100,0))
     W.save(ROOT+'/docs/skyhook.png'); print('docs/skyhook.png')

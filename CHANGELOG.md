@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.15 - 2026-12-31 (test build)
+- **A trunnion yoke instead of the claw.** A fork hangs from the cable: two arms down to a pin each side of the ship, at its centre of mass. It comes down open over the ship on the pad, its pins arriving at the ship's middle as the tip does; then the arms close until the pins meet the hull and lock with a little bump. On release they swing open. It is sized to the ship.
+- **The ship no longer turns on the hook.** It hangs on the yoke's pins and keeps the attitude it had on the pad, as a ship pivoted at its centre of mass would, while the yoke swings round it with the cable. Turning the ship while it was held on rails is what broke every joint in it when it was let go (0.5.14 turned every part correctly, and the joints still failed).
+- **Time warp:** while KSP's own warp-to is running (Warp to the catch) the mod leaves it alone; it stops short of the pass by itself. If you warp by hand, the mod eases down one ordinary step at a time as the catch nears. The two had been fighting, which flicked the ship on and off rails every frame during the wait.
+
+
 ## 0.5.14 - 2026-12-31 (test build)
 - **Fixed, properly this time: ships blowing apart when the skyhook lets go.** Your log showed a perfect release (tip 2,784 m/s, ship 2,783.7, every part at the same speed, nothing pinned) and parts still colliding 50 ms after physics started, so the parts were overlapping. On the hook the ship is held on rails and turned to follow the cable, half a turn over the ride; KSP's way of turning a ship on rails moves its parts round the root but did not turn the parts themselves. Now every part is turned with the ship, and as a backstop the ship's shape is recorded when the claw takes it and put back exactly before letting go (KSP.log says how far any part had strayed).
 - **The hub station is rebuilt north and south of the reel,** leaving the orbit plane clear where the cable sweeps round: on each side a bearing collar, a core module with radiators above and below and two boost engines firing back along the orbit, a truss with solar wings, and a docking port at the end. Come in from the north or the south, well clear of the cable. The reel turns to follow the cable round; the rest holds still.

@@ -651,19 +651,14 @@ static class T {
     Is("a 200 km line seen from its end: many points, closer together near the eye",pts.Count>10&&Phys.Sub(pts[1],pts[0]).magnitude<100);
     Near("  real width up close (m)",wNear,3,1e-3); Near("  a couple of pixels wide far off (m)",wFar,200010*0.0015,5);
     bool rising=true; for(int i=1;i<ks.Length;i++) if(ks[i].value<ks[i-1].value-1e-6) rising=false; Is("  widening smoothly with distance",rising); }
-  { // the claw: fingers that close round a ship
-    Vector3d hk,hj,ht,cj,ct; HookModels.Rest(0,out hk,out hj,out ht); Func<Vector3d,double> rad=q=>Math.Sqrt(q.x*q.x+q.z*q.z);
-    Near("claw: open, the finger tips stand 2.5 m out",rad(ht),2.5,1e-9);
-    HookModels.Curl(0,30,out cj,out ct); Is("  curling swings the joint and tip in and keeps the finger's length",rad(cj)<rad(hj)&&rad(ct)<rad(ht)-0.5&&Math.Abs(Phys.Sub(cj,hk).magnitude-Phys.Sub(hj,hk).magnitude)<1e-9&&Math.Abs(Phys.Sub(ct,cj).magnitude-Phys.Sub(ht,hj).magnitude)<1e-9);
-    bool same=true; for(int i=1;i<3;i++){ Vector3d a1,b1; HookModels.Curl(i,30,out a1,out b1); same&=Math.Abs(rad(b1)-rad(ct))<1e-9&&Math.Abs(b1.y-ct.y)<1e-9; } Is("  all three fingers alike",same);
-    double c15=HookModels.Contact(1.5); HookModels.Curl(0,c15,out cj,out ct); Is("  closes until the pads meet a 1.5 m hull ("+c15.ToString("F1")+" deg)",c15>5&&c15<HookModels.MaxCurl&&rad(ct)<=1.75+1e-9&&rad(ct)>1.2);
-    Is("  a wider ship: the claw is made bigger, a narrow one: as built",HookModels.Scale(5)>2&&HookModels.Scale(1.2)==1);
-    var hh=new Skyhook{clawTop=4,clawRadius=1.5}; double l,sc,cu; hh.grabUT=100;
-    Planetarium.UT=100.2; HookModels.Pose(hh,100.2,out l,out sc,out cu); double kc0=cu; HookModels.Pose(hh,101.5,out l,out sc,out cu); double kc1=cu; HookModels.Pose(hh,102.9,out l,out sc,out cu); double kc2=cu; HookModels.Pose(hh,104,out l,out sc,out cu); double kc3=cu;
-    Is("  on a catch: still wide open, closing, a last squeeze, then holding at contact",kc0==-HookModels.Splay&&kc1>-HookModels.Splay&&kc1<c15&&kc2>c15&&Math.Abs(kc3-c15)<1e-9);
-    Near("  it hangs just above the ship's top (m)",l,4+HookModels.HeadHeight+0.2,1e-9);
-    hh.releaseUT=110; HookModels.Pose(hh,110.3,out l,out sc,out cu); double kr1=cu; HookModels.Pose(hh,111,out l,out sc,out cu);
-    Is("  let go: springs wide open again",kr1>-HookModels.Splay&&kr1<c15&&cu==-HookModels.Splay); Planetarium.UT=0; }
+  { // the yoke: a fork whose pins close on the ship's sides at its centre of mass
+    var hh=new Skyhook{clawAlong=3,clawTop=4,clawRadius=1.5}; double pins,arms,sp; hh.grabUT=100; double yopen=1.5+HookModels.Open, yshut=1.5+HookModels.Grip;
+    HookModels.Pose(hh,100.1,out pins,out arms,out sp); double yk0=sp; HookModels.Pose(hh,101,out pins,out arms,out sp); double yk1=sp; HookModels.Pose(hh,102,out pins,out arms,out sp); double yk2=sp; HookModels.Pose(hh,103,out pins,out arms,out sp); double yk3=sp;
+    Is("yoke: on a catch the arms start open, close in, bump as the pins lock, then hold on the hull",Math.Abs(yk0-yopen)<1e-9&&yk1<yopen&&yk1>yshut&&yk2<yshut&&Math.Abs(yk3-yshut)<1e-9);
+    Is("  its pins at the ship's centre of mass, its crown clear above the ship's top",pins==3&&Math.Abs(arms-(4+HookModels.Clearance))<1e-9);
+    Near("  the cable ends at the crown (m above the tip)",HookModels.Lift(hh),3+4+HookModels.Clearance+0.5,1e-9);
+    hh.releaseUT=110; HookModels.Pose(hh,110.3,out pins,out arms,out sp); double yr1=sp; HookModels.Pose(hh,111,out pins,out arms,out sp);
+    Is("  let go: it swings open again",yr1>yshut&&yr1<yopen&&Math.Abs(sp-yopen)<1e-9); Planetarium.UT=0; }
   { // a ship on rails turned half way round keeps its shape
     var tv=Ship(K,0,0,5,null); var tp2=new GameObject("tp2").AddComponent<Part>(); tv.parts.Add(tp2);
     tv.transform.position=new Vector3(10,0,0); tv.transform.rotation=Quaternion.identity; tp2.transform.position=new Vector3(10,2,0); tp2.transform.rotation=Quaternion.identity;

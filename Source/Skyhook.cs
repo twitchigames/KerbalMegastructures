@@ -83,7 +83,7 @@ namespace Megastructures
         public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
         public bool spun;
         // For drawing only, not saved: when the claw last caught and let go, the last boost, and the ship it is sized to.
-        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawTop = 6, clawRadius = 1.5;
+        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawAlong = 3, clawTop = 3, clawRadius = 1.5;
 
         public string Name { get { return name; } }
         public double Lat { get { return lat; } }
@@ -438,7 +438,6 @@ namespace Megastructures
             }
             return worst;
         }
-        Quaternion attitude = Quaternion.identity;
         public const double PullSeconds = 10;
 
         Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
@@ -459,10 +458,9 @@ namespace Megastructures
             r.along = Vector3d.Dot(off, up); r.side = Phys.Sub(off, up * r.along);
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
             r.KeepShape(v);
-            r.attitude = Quaternion.Inverse(Quaternion.LookRotation((Vector3)fw, (Vector3)up)) * v.transform.rotation;
             r.tonnes = v.GetTotalMass(); r.caughtAt = h.TipVelocity(ut);
-            double top, radius; HookModels.Measure(v, h.TipAt(ut), up, out top, out radius);
-            h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
+            double top, radius; HookModels.Measure(v, com, up, out top, out radius);
+            h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
             r.aim = DefaultAim(v, h);
             MegaScenario.Count("hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
@@ -560,10 +558,11 @@ namespace Megastructures
             // Where the centre of mass goes: KSP places a ship by its centre of mass.
             Vector3d at = hook.TipAt(ut) + up * along + side * (pull * pull);
             Phys.Move(v, at, hook.TipVelocity(ut));
-            Phys.TurnPacked(v, Quaternion.LookRotation((Vector3)fw, (Vector3)up) * attitude);
+            // The ship keeps the attitude it had on the pad: it hangs on the yoke's pins, at its centre of mass, and the yoke
+            // swings round it. Turning a ship while it is held on rails broke every joint in it when it was let go.
         }
 
-        static Vector3d Com(Vessel v)
+        public static Vector3d Com(Vessel v)
         {
             try { object c = Late.Get(v, "CoMD"); if (c is Vector3d) return (Vector3d)c; } catch (Exception) { }
             return v.transform.position;
@@ -605,20 +604,26 @@ namespace Megastructures
             SlowFor(w.NextPass(ut) - ut);
         }
 
+        static double ownWarpUntil = double.NaN, lastStep = double.NaN;
+
         /// <summary>
-        /// Steps time warp down as the tip comes, to the fastest rate that still leaves several seconds of warp before
-        /// it arrives, so warp to the catch runs at full speed until near the end. (Dropping straight to 1x well before
-        /// the pass fought KSP's own warp-to, which kept pushing back up: a stutter.)
+        /// Eases time warp down as the tip comes, one ordinary step at a time (as the comma key does), so it is back to
+        /// normal a few seconds before the catch. It does nothing while KSP's own warp-to (Warp to the catch) is running:
+        /// that slows itself and stops short of the pass. (Cutting the rate while warp-to was running made the two fight,
+        /// and the ship flicked on and off rails every frame.)
         /// </summary>
         static void SlowFor(double left)
         {
-            float rate = Convert.ToSingle(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
-            if (rate <= 1.01f || left > rate * 8 + 5) return;
-            int now = (int)Late.GetStatic(typeof(TimeWarp), "CurrentRateIndex");
+            double ut = Planetarium.GetUniversalTime();
+            if (!double.IsNaN(ownWarpUntil) && ut < ownWarpUntil + 1) return;         // KSP's warp-to has it
+            int now = Convert.ToInt32(Late.GetStatic(typeof(TimeWarp), "CurrentRateIndex"));
+            if (now <= 0) return;
             float[] rates = Late.Get(Late.GetStatic(typeof(TimeWarp), "fetch"), "warpRates") as float[];
-            int best = 0;
-            if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] * 8 + 5 < left) best = i;
-            if (best < now) Late.CallStatic(typeof(TimeWarp), "SetRate", best, true, false);
+            float rate = rates != null && now < rates.Length ? rates[now] : Convert.ToSingle(Late.GetStatic(typeof(TimeWarp), "CurrentRate"));
+            if (left > rate * 8 + 5) return;
+            if (!double.IsNaN(lastStep) && Math.Abs(ut - lastStep) < 0.5 * rate) return;   // one step, then let it settle
+            lastStep = ut;
+            Late.CallStatic(typeof(TimeWarp), "SetRate", now - 1, false, false);
         }
 
         /// <summary>Time warp to a few seconds before the next pass.</summary>
@@ -626,6 +631,7 @@ namespace Megastructures
         {
             double ut = Planetarium.GetUniversalTime(), when = h.NextPass(ut) - 15;
             if (when <= ut) return;
+            ownWarpUntil = when;
             try { Late.Call(Late.GetStatic(typeof(TimeWarp), "fetch"), "WarpTo", when); }
             catch (Exception e) { Debug.LogException(e); Ui.Say("Could not warp; use the time warp keys."); }
         }
