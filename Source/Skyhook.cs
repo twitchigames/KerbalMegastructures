@@ -408,6 +408,36 @@ namespace Megastructures
         public Vector3d caughtAt;                // the tip's velocity when it caught the ship
         double grabbed, along;
         Vector3d side;
+        // The ship's shape when caught: each part's place and facing relative to the root, put back exactly before it is let go.
+        readonly List<Part> shapeParts = new List<Part>(); readonly List<Vector3d> shapeAt = new List<Vector3d>(); readonly List<Quaternion> shapeTurn = new List<Quaternion>();
+
+        void KeepShape(Vessel v)
+        {
+            Transform root = v.transform; Quaternion inv = Quaternion.Inverse(root.rotation);
+            foreach (Part p in v.parts)
+            {
+                if (p.transform == root) continue;
+                shapeParts.Add(p);
+                shapeAt.Add((Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position)));
+                shapeTurn.Add(inv * p.transform.rotation);
+            }
+        }
+
+        /// <summary>Puts every part back where it was relative to the root when caught. Returns how far the worst had strayed, metres.</summary>
+        double RestoreShape(Vessel v)
+        {
+            Transform root = v.transform; double worst = 0;
+            for (int i = 0; i < shapeParts.Count; i++)
+            {
+                Part p = shapeParts[i];
+                if (p == null || p.vessel != v) continue;
+                Vector3d want = (Vector3d)root.position + (Vector3d)(root.rotation * (Vector3)shapeAt[i]);
+                worst = Math.Max(worst, Phys.Sub((Vector3d)p.transform.position, want).magnitude);
+                p.transform.position = (Vector3)want;
+                p.transform.rotation = root.rotation * shapeTurn[i];
+            }
+            return worst;
+        }
         Quaternion attitude = Quaternion.identity;
         public const double PullSeconds = 10;
 
@@ -428,6 +458,7 @@ namespace Megastructures
             r.Frame(ut, out fw, out up);
             r.along = Vector3d.Dot(off, up); r.side = Phys.Sub(off, up * r.along);
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
+            r.KeepShape(v);
             r.attitude = Quaternion.Inverse(Quaternion.LookRotation((Vector3)fw, (Vector3)up)) * v.transform.rotation;
             r.tonnes = v.GetTotalMass(); r.caughtAt = h.TipVelocity(ut);
             double top, radius; HookModels.Measure(v, h.TipAt(ut), up, out top, out radius);
@@ -499,6 +530,8 @@ namespace Megastructures
             Debug.Log("[Megastructures] Skyhook let go: " + v.vesselName + " at " + Phys.Km(Phys.Sub(hook.TipAt(ut), Phys.Centre(hook.Body)).magnitude - hook.Body.Radius)
                 + ", tip " + tv.magnitude.ToString("F1") + " m/s, ship's orbit " + Phys.OrbitVel(v.orbit, ut).magnitude.ToString("F1") + " m/s, forecast pe " + Phys.Km(pe - hook.Body.Radius)
                 + (esc ? ", escaping" : ", ap " + Phys.Km(ap - hook.Body.Radius)) + ", rotating frame " + Quiet(() => Late.GetStatic(typeof(FlightGlobals), "RefFrameIsRotating")) + ", packed " + Quiet(() => Late.Get(v, "packed")));
+            double strayed = RestoreShape(v);
+            Debug.Log("[Megastructures] Ship's shape on letting go: worst part " + strayed.ToString("F2") + " m from where it was when caught; put back.");
             ReleaseSettle.Start(v);
             Finish();
             CelestialBody b = hook.Body;
@@ -527,7 +560,7 @@ namespace Megastructures
             // Where the centre of mass goes: KSP places a ship by its centre of mass.
             Vector3d at = hook.TipAt(ut) + up * along + side * (pull * pull);
             Phys.Move(v, at, hook.TipVelocity(ut));
-            Late.Call(v, "SetRotation", Quaternion.LookRotation((Vector3)fw, (Vector3)up) * attitude);
+            Phys.TurnPacked(v, Quaternion.LookRotation((Vector3)fw, (Vector3)up) * attitude);
         }
 
         static Vector3d Com(Vessel v)

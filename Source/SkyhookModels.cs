@@ -14,7 +14,7 @@ namespace Megastructures
     public static class HookModels
     {
         class Claw { public GameObject root; public Transform[] upper = new Transform[3], lower = new Transform[3]; }
-        class Hub { public GameObject root; public GameObject flame; }
+        class Hub { public GameObject root; public GameObject flame; public Transform reel; }
         static readonly Dictionary<Skyhook, Claw> claws = new Dictionary<Skyhook, Claw>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
         static bool broken;
@@ -140,7 +140,7 @@ namespace Megastructures
             {
                 if (!want) return;
                 m = new Hub { root = ElevatorStation.Model("hook_hub") };
-                foreach (Transform t in m.root.GetComponentsInChildren<Transform>(true)) if (t.name == "flame") m.flame = t.gameObject;
+                foreach (Transform t in m.root.GetComponentsInChildren<Transform>(true)) { if (t.name == "flame") m.flame = t.gameObject; if (t.name == "reel") m.reel = t; }
                 hubs[h] = m;
             }
             m.root.SetActive(want);
@@ -151,6 +151,17 @@ namespace Megastructures
             m.root.transform.position = (Vector3)at;
             m.root.transform.rotation = Quaternion.LookRotation((Vector3)fw, (Vector3)up);
             if (m.flame != null) m.flame.SetActive(!double.IsNaN(h.boostUT) && ut - h.boostUT < 20);
+            if (m.reel != null)
+            {
+                // The reel turns with the cable, so it always leaves the fairlead pointing at the tip. The rest of the
+                // station, north and south of it, holds still.
+                Vector3d along = h.Spinning ? Phys.Sub(h.TipAt(ut), at) : up * -1.0;
+                Vector3 local = Quaternion.Inverse(m.root.transform.rotation) * (Vector3)along;
+                local.x = 0;                                                       // in the orbit plane only
+                Vector3 rest = new Vector3(0, -1, 0);
+                m.reel.localRotation = Vector3d.Dot((Vector3d)local, (Vector3d)rest) < -0.999 * ((Vector3d)local).magnitude
+                    ? Quaternion.AngleAxis(180, new Vector3(1, 0, 0)) : Quaternion.FromToRotation(rest, local);
+            }
         }
 
         static void DrawClaw(Skyhook h, bool show, Vector3d eye)

@@ -192,6 +192,28 @@ namespace Megastructures
             if (p != null && p.CanWrite) p.SetValue(v, Enum.Parse(p.PropertyType, name), null);
         }
 
+        /// <summary>
+        /// Turns a ship that is on rails to face a new way, every part with it. KSP's own SetRotation moves the parts
+        /// round the root but leaves each part facing the way it did, which is fine for the small turns of the tower
+        /// lift and the elevator; on the skyhook the ship turns half way round, and its parts ended up overlapping,
+        /// so it blew apart when physics started again.
+        /// </summary>
+        public static void TurnPacked(Vessel v, Quaternion want)
+        {
+            Transform root = v.transform;
+            Quaternion d = want * Quaternion.Inverse(root.rotation);
+            Vector3d o = (Vector3d)root.position;
+            foreach (Part p in v.parts)
+            {
+                Transform t = p.transform;
+                if (t == root) continue;
+                Vector3 off = (Vector3)Sub((Vector3d)t.position, o);
+                t.position = (Vector3)(o + (Vector3d)(d * off));
+                t.rotation = d * t.rotation;
+            }
+            root.rotation = want;
+        }
+
         public static void Teleport(Vessel v, Vector3d worldPos, Vector3d worldVel)
         {
             CelestialBody b = v.mainBody;

@@ -2,35 +2,39 @@
 Metres, z up = away from the world, along the cable towards the hub; y = the way the hook is moving (prograde)."""
 from shapes import *
 
-def hook_hub():   # a working station. Origin where the cable leaves its underside
+def hook_hub():   # the station sits north and south of the reel, on its axle (x), leaving the orbit plane (y-z), where the cable sweeps round, clear. Origin at the middle of the reel
     b=B()
-    b.drum(.9,.9,-1.6,0,'metal','dark',n=20,caps=2); b.torus(1.0,.1,-1.6,'glow',28,6)          # the cable socket
-    Q=np.array([[0,0,1],[0,1,0],[-1,0,0]],float)                                                 # the reel turns about x
-    b.at((0,0,5.5),Q); b.drum(4.5,4.5,-5,5,'white','grey',n=36); b.side(4.56,4.56,-3.6,3.6,'cable',36)
-    for z in(-3.9,3.9): b.side(4.6,4.6,z-.3,z+.3,'orange',36)
+    Q=np.array([[0,0,1],[0,1,0],[-1,0,0]],float)                                                 # local z to x: along the axle
+    for s_ in(-1,1):
+        X=lambda x:s_*x
+        b.at((X(3.6),0,0),Q if s_>0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float))
+        b.drum(2.6,2.6,0,.8,'grey','metal',n=28)                                                  # bearing collar
+        b.drum(2.2,2.2,.8,1.4,'metal','grey',n=24,caps=0)
+        b.at()
+        b.box((X(8.4),0,0),(8,6,6),'white',top='grey'); b.box((X(8.4),0,0),(1.2,6.06,6.06),'orange')    # core module
+        b.box((X(8.4),3.04,1.2),(2.4,.06,1.2),'glow'); b.box((X(8.4),-3.04,-1.2),(2.4,.06,1.2),'glow')
+        for z in(-1,1): b.box((X(9.2),0,z*4.6),(3.6,.15,3.2),'white',top='grey'); b.tube((X(9.2),0,z*3),(X(9.2),0,z*3.1),.3,'metal',6)   # radiators above and below
+        for z in(-1.6,1.6):                                                                       # boost engines, firing back along the orbit
+            b.at((X(7),-3,z),np.array([[1,0,0],[0,0,-1],[0,1,0]],float)); b.drum(.75,.75,-.6,0,'grey','dark',n=14,caps=2); b.drum(.4,.95,0,1.6,'dark','dark',n=16,caps=0); b.at()
+        for y in(-1.2,1.2):                                                                       # truss out to the wings and the port
+            for z in(-1.2,1.2): b.tube((X(12.4),y,z),(X(27),y,z),.15,'grey',6)
+        for x in range(13,27,3):
+            b.tube((X(x),-1.2,-1.2),(X(x),1.2,1.2),.08,'metal',6); b.tube((X(x),1.2,-1.2),(X(x),-1.2,1.2),.08,'metal',6)
+        for k in range(3):                                                                         # solar wings along the orbit
+            for y in(-1,1): b.box((X(20),y*(3+5.6*k),0),(6,5.4,.12),'foil',top='foil')
+        b.tube((X(20),-19.6,0),(X(20),19.6,0),.12,'metal',6)
+        b.box((X(28),0,0),(2,3,3),'white',top='grey')                                             # docking module and port at the end
+        b.at((X(29),0,0),Q if s_>0 else np.array([[0,0,-1],[0,1,0],[1,0,0]],float)); b.drum(1.1,1.1,0,.5,'grey','dark',n=20); b.torus(1.0,.08,.5,'glow',24,6); b.at()
+        b.box((X(28),1.55,1.1),(.3,.1,.3),'lamp'); b.box((X(28),-1.55,-1.1),(.3,.1,.3),'lamp')
+    b.grp=2                                                                                       # the reel, turned to follow the cable round
+    b.at((0,0,0),Q); b.drum(4.5,4.5,-3,3,'white','grey',n=40); b.side(4.56,4.56,-2.2,2.2,'cable',40)
+    for z in(-2.5,2.5): b.side(4.62,4.62,z-.25,z+.25,'orange',40)
     b.at()
-    for x in(-5.6,5.6): b.box((x,0,5.5),(1.2,3,11),'grey')                                       # reel cheeks
-    b.box((0,0,12.6),(7,11,4),'white',top='grey'); b.box((0,0,12.6),(7.06,1.2,4.06),'orange')     # core module
-    b.box((3.52,2.5,13),(.06,1.6,1.2),'glow'); b.box((-3.52,-2.5,13),(.06,1.6,1.2),'glow')
-    b.drum(1.6,1.2,14.6,16.2,'white','dark',n=20,caps=1); b.drum(.25,.25,16.2,17.6,'metal','lamp',n=10,caps=1)
-    for x in(-1.4,1.4):                                                                           # the spine truss, fore and aft
-        for z in(11.2,14):
-            b.tube((x,-30,z),(x,30,z),.18,'grey',6)
-    for y in range(-30,31,5):
-        b.tube((-1.4,y,11.2),(1.4,y,14),.1,'metal',6); b.tube((1.4,y,11.2),(-1.4,y,14),.1,'metal',6)
-        b.tube((-1.4,y,11.2),(1.4,y,11.2),.1,'metal',6); b.tube((-1.4,y,14),(1.4,y,14),.1,'metal',6)
-    for y in(-22,22):                                                                             # solar wings
-        b.tube((-1.4,y,12.6),(-26,y,12.6),.16,'metal',6); b.tube((1.4,y,12.6),(26,y,12.6),.16,'metal',6)
-        for s in(-1,1):
-            for k in range(3): b.box((s*(5+7.2*k),y,12.6),(7,8,.12),'foil',top='foil')
-    for s in(-1,1): b.box((0,s*12,19),(.15,7,9),'white',top='grey'); b.tube((0,s*12,14),(0,s*12,14.6),.3,'metal',6)   # radiators
-    b.box((0,27,12.6),(4,4,4),'white',top='grey'); b.box((0,29.1,12.6),(1.6,.2,1.6),'dark')       # forward docking module
-    Ry=np.array([[1,0,0],[0,0,-1],[0,1,0]],float)                                                 # aft engines: local z to -y
-    for x in(-1.8,1.8):
-        b.at((x,-30.5,12.6),Ry); b.drum(.9,.9,-1,0,'grey','dark',n=16,caps=2); b.drum(.5,1.15,0,2.2,'dark','dark',n=20,caps=0); b.at()
-    b.grp=1                                                                                       # the flames, shown while boosting
-    for x in(-1.8,1.8):
-        b.at((x,-30.5,12.6),Ry); b.drum(1.05,.15,2.2,9,'glow','glow',n=16,caps=0); b.at()
+    b.box((0,0,-4.9),(1.6,1.6,1),'dark'); b.box((0,0,-5.5),(.8,.8,.4),'metal')                    # fairlead: where the cable leaves the reel, facing down at rest
+    b.grp=1                                                                                       # the flames, while boosting
+    for s_ in(-1,1):
+        for z in(-1.6,1.6):
+            b.at((s_*7,-3,z),np.array([[1,0,0],[0,0,-1],[0,1,0]],float)); b.drum(.9,.12,1.6,7,'glow','glow',n=14,caps=0); b.at()
     b.grp=0
     return b
 
@@ -60,9 +64,9 @@ def hook_claw():   # the grapple at the tip. Origin at the top of the cable sock
     return b,moving
 
 if __name__=='__main__':
-    hb=hook_hub(); H=build(hb,1024,None,3.5,71); save('hook_hub',H,'Station',[],{1:('flame',(0,-32,12.6))})
+    hb=hook_hub(); H=build(hb,1024,None,3.5,71); save('hook_hub',H,'Station',[],{1:('flame',(0,-6,0)),2:('reel',(0,0,0))})
     cb,mv=hook_claw(); C=build(cb,512,None,1.5,72); save('hook_claw',C,'Station',[],mv)
     W=Image.new('RGB',(1680,700),(20,23,30))
-    W.paste(render([(H,(0,0,0),np.eye(3))],1100,700,.75,.32,11,(0,0,12)),(0,0))
+    W.paste(render([(H,(0,0,0),np.eye(3))],1100,700,.5,.35,13,(0,0,0)),(0,0))
     W.paste(render([(C,(0,0,0),np.eye(3))],580,700,.4,.15,60,(0,0,-3)),(1100,0))
     W.save(ROOT+'/docs/skyhook.png'); print('docs/skyhook.png')

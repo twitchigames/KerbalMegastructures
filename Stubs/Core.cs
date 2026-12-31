@@ -4,7 +4,7 @@ namespace UnityEngine {
  public struct Vector3 { public float x,y,z; public Vector3(float a,float b,float c){x=a;y=b;z=c;}
   public static Vector3 operator+(Vector3 a,Vector3 b){return a;} public static Vector3 operator*(Vector3 a,float b){return a;}
   public static float Distance(Vector3 a,Vector3 b){return 0;} }
- public struct Quaternion { public static Quaternion FromToRotation(Vector3 a,Vector3 b){return default(Quaternion);} public static Quaternion identity{get{return default(Quaternion);}} public static Quaternion LookRotation(Vector3 f,Vector3 u){return default(Quaternion);} public static Quaternion AngleAxis(float a,Vector3 v){return default(Quaternion);} public static Quaternion Inverse(Quaternion q){return q;} public static Quaternion operator*(Quaternion a,Quaternion b){return a;} }
+ public struct Quaternion { public static Quaternion FromToRotation(Vector3 a,Vector3 b){return default(Quaternion);} public static Quaternion identity{get{return default(Quaternion);}} public static Quaternion LookRotation(Vector3 f,Vector3 u){return default(Quaternion);} public static Quaternion AngleAxis(float a,Vector3 v){return default(Quaternion);} public static Quaternion Inverse(Quaternion q){return q;} public static Quaternion operator*(Quaternion a,Quaternion b){return a;} public static Vector3 operator*(Quaternion a,Vector3 b){return b;} }
  public struct Color { public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} }
  public struct Vector2{ public float x,y; }
  public class RectOffset{ public RectOffset(int a,int b,int c,int d){} }

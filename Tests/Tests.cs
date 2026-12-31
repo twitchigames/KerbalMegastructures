@@ -664,6 +664,12 @@ static class T {
     Near("  it hangs just above the ship's top (m)",l,4+HookModels.HeadHeight+0.2,1e-9);
     hh.releaseUT=110; HookModels.Pose(hh,110.3,out l,out sc,out cu); double kr1=cu; HookModels.Pose(hh,111,out l,out sc,out cu);
     Is("  let go: springs wide open again",kr1>-HookModels.Splay&&kr1<c15&&cu==-HookModels.Splay); Planetarium.UT=0; }
+  { // a ship on rails turned half way round keeps its shape
+    var tv=Ship(K,0,0,5,null); var tp2=new GameObject("tp2").AddComponent<Part>(); tv.parts.Add(tp2);
+    tv.transform.position=new Vector3(10,0,0); tv.transform.rotation=Quaternion.identity; tp2.transform.position=new Vector3(10,2,0); tp2.transform.rotation=Quaternion.identity;
+    Phys.TurnPacked(tv,Quaternion.AngleAxis(180,new Vector3(1,0,0)));
+    var rel=tp2.transform.position; Is("ship on rails turned 180 deg: the part above the root is now below it, and turned too",Math.Abs(rel.x-10)<1e-4&&Math.Abs(rel.y+2)<1e-4&&Math.Abs(rel.z)<1e-4&&Math.Abs(tp2.transform.rotation.w)<1e-6&&Math.Abs(Math.Abs(tp2.transform.rotation.x)-1)<1e-6);
+    FlightGlobals.V.Remove(tv); }
   Is("skyhook lattice: solid rails along both edges",Visuals.LatticeAlpha(0,0.3,128)==1&&Visuals.LatticeAlpha(1,0.7,128)==1);
   Is("  diagonal links cross in the middle of each tile, open gaps between",Visuals.LatticeAlpha(0.5,0.5,128)>0.8&&Visuals.LatticeAlpha(0.25,0.75,128)>0.8&&Visuals.LatticeAlpha(0.3,0.1,128)==0&&Visuals.LatticeAlpha(0.7,0.1,128)==0);
   Is("  strand edges fade over a pixel instead of stepping",Visuals.LatticeAlpha(0.07+5.0/128,0.5-0.07-5.0/128+0.25,128)<1);

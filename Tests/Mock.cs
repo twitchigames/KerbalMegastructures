@@ -8,6 +8,7 @@ namespace UnityEngine {
  public struct Quaternion { public double x,y,z,w; public Quaternion(double a,double b,double c,double d){x=a;y=b;z=c;w=d;}
   public static Quaternion identity{get{return new Quaternion(0,0,0,1);}} public static Quaternion AngleAxis(float a,Vector3 v){double h=a*Math.PI/360,s=Math.Sin(h);return new Quaternion(v.x*s,v.y*s,v.z*s,Math.Cos(h));} public static Quaternion Inverse(Quaternion q){return new Quaternion(-q.x,-q.y,-q.z,q.w);}
   public static Quaternion operator*(Quaternion a,Quaternion b){return new Quaternion(a.w*b.x+a.x*b.w+a.y*b.z-a.z*b.y,a.w*b.y-a.x*b.z+a.y*b.w+a.z*b.x,a.w*b.z+a.x*b.y-a.y*b.x+a.z*b.w,a.w*b.w-a.x*b.x-a.y*b.y-a.z*b.z);}
+  public static Vector3 operator*(Quaternion a,Vector3 b){return a.V(b.x,b.y,b.z);}
   public Vector3 V(double vx,double vy,double vz){ var r=this*new Quaternion(vx,vy,vz,0)*Inverse(this); return new Vector3((float)r.x,(float)r.y,(float)r.z);}
   static double[] X(Vector3 a,Vector3 b){return new double[]{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
   public static Quaternion FromToRotation(Vector3 a,Vector3 b){double la=Math.Sqrt(a.x*a.x+a.y*a.y+a.z*a.z),lb=Math.Sqrt(b.x*b.x+b.y*b.y+b.z*b.z);var c=X(a,b);double w=la*lb+a.x*b.x+a.y*b.y+a.z*b.z,n=Math.Sqrt(c[0]*c[0]+c[1]*c[1]+c[2]*c[2]+w*w);return n<1e-9?new Quaternion(1,0,0,0):new Quaternion(c[0]/n,c[1]/n,c[2]/n,w/n);}

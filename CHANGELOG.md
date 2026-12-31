@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.14 - 2026-12-31 (test build)
+- **Fixed, properly this time: ships blowing apart when the skyhook lets go.** Your log showed a perfect release (tip 2,784 m/s, ship 2,783.7, every part at the same speed, nothing pinned) and parts still colliding 50 ms after physics started, so the parts were overlapping. On the hook the ship is held on rails and turned to follow the cable, half a turn over the ride; KSP's way of turning a ship on rails moves its parts round the root but did not turn the parts themselves. Now every part is turned with the ship, and as a backstop the ship's shape is recorded when the claw takes it and put back exactly before letting go (KSP.log says how far any part had strayed).
+- **The hub station is rebuilt north and south of the reel,** leaving the orbit plane clear where the cable sweeps round: on each side a bearing collar, a core module with radiators above and below and two boost engines firing back along the orbit, a truss with solar wings, and a docking port at the end. Come in from the north or the south, well clear of the cable. The reel turns to follow the cable round; the rest holds still.
+
+
 ## 0.5.13 - 2026-12-31 (test build)
 - Replaces 0.5.12, which set the landed flag every frame. Now everything happens once, when the ship comes to rest or leaves.
 - **Fixed: ships breaking apart when the skyhook let go.** Since 0.5.4, a ship standing on the tower lift counts as landed because its lowest part is marked as touching the ground, but the mark was never fully cleared. KSP took that part for one stuck in the ground and pinned it in place, so when the skyhook let go at orbital speed the rest of the ship flew into it (the log showed the battery and nose cone exploding 60 ms after physics started, and later "Killed all parts in permanent ground contact"). Now the mark is set once when the ship comes to rest on the lift, and cleared once, with KSP's "stuck" mark, when it moves off, launches or the hook takes it. Nothing is set every frame. As a safety net, the first physics step after a release evens out the parts' speeds and lets go of anything still pinned, once.
