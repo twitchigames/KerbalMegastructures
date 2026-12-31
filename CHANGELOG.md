@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.11 - 2026-12-31 (test build)
+- **The skyhook cable meets its hub station and claw.** Near the hub its end floated hundreds of metres off the station: the far part of the cable was drawn in KSP's scaled space, which does not line up with the flight scene at close range and orbital speed. Now, within 300 km of any part of the cable, the whole of it is drawn in the flight scene, claw to hub; scaled space draws it only from further off and on the map. The same while it spins up.
+
+
 ## 0.5.10 - 2026-12-31 (test build)
 - **Skyhook release: parts no longer thrown into each other (we hope).** A ship let go off the hook broke apart as physics started up, its parts colliding with its own pod. For the first few physics steps after letting go, every part now gets the same velocity and no spin, so nothing can be flung loose as the ship comes off rails at orbital speed.
 - KSP.log now records each release: height, the tip's speed against the ship's, the forecast orbit, and how far the parts differed as physics started. Send it if a ship still breaks up.

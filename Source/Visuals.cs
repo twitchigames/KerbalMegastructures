@@ -207,15 +207,15 @@ namespace Megastructures
                 double down = h.SpinningUp ? Math.Max(0.01, Math.Min(1, (ut - h.spinStart) / Cfg.HookSpinSeconds)) : 0.01;
                 tip = hub + Phys.Norm(Phys.Sub(Phys.Centre(b), hub)) * (h.length * down);
             }
-            // Up close the near line draws the bottom of the cable at its real width; the far line, in scaled space,
-            // draws the rest, from where the near one stops. Drawn over the same stretch, the far line showed as a
-            // wide band from the ship out to where the near one ended.
-            bool near = flight && !map && h.Spinning;
-            double nearLength = Math.Min(h.length, NearCable);
+            // Anywhere near the cable, all of it is drawn in the flight scene, from the claw to the hub, so both ends
+            // meet the models exactly. Drawn far off, in scaled space, its ends wandered from the hub station and the
+            // claw by hundreds of metres at orbital speed. Scaled space only draws it from further away, and on the map.
             Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
             if (h.Spinning && flight && !map) tip = tip + up * HookModels.Lift(h);      // the cable ends at the claw, just above the ship it holds or waits for
-            Vector3d farEnd = near ? tip + up * nearLength : tip;
-            HookModels.Draw(h, flight && !map, Eye());
+            Vector3d eye0 = Eye();
+            bool near = flight && !map && (h.Spinning || h.SpinningUp) && DistanceToSegment(eye0, tip, hub) < NearCable;
+            Vector3d farEnd = tip;
+            HookModels.Draw(h, flight && !map, eye0);
             LineRenderer l;
             if (!hookFar.TryGetValue(h, out l) || l == null) hookFar[h] = l = Make("MegaSkyhook", ScaledLayer, 2, CableColour);
             float unit = Unit(b);
@@ -223,7 +223,7 @@ namespace Megastructures
             float lit = Lit(SunDot(b, hubSun), b.Radius, h.radius - b.Radius);
             l.startColor = Dim(HubColour, lit); l.endColor = Dim(FarCable, lit);
             Vector3d seye = ScaledEye(map);
-            l.gameObject.SetActive(!near || h.length > nearLength + 1);
+            l.gameObject.SetActive(!near);
             Even(l, Along((Vector3d)Scaled(hub), (Vector3d)Scaled(farEnd), seye), seye, CableWidth * unit, map ? MapPx : Px);
 
             LineRenderer c;
@@ -237,7 +237,7 @@ namespace Megastructures
             Vector3d eye = Eye();
             float tlit = Lit(SunDot(b, tip), b.Radius, Phys.Sub(tip, Phys.Centre(b)).magnitude - b.Radius);
             c.startColor = Dim(LatticeColour, tlit); c.endColor = Dim(LatticeColour, tlit);
-            Even(c, Along(tip, tip + up * nearLength, eye), eye, CableWidth, Px);
+            Even(c, Along(tip, hub, eye), eye, CableWidth, Px);
         }
 
         public static readonly Color FarCable = new Color(0.7f, 0.7f, 0.72f, 0.5f), LatticeColour = new Color(0.62f, 0.63f, 0.66f, 1f);
@@ -280,7 +280,14 @@ namespace Megastructures
 
         /// <summary>The skyhook cable's real width, metres, and how much of it, from the tip up, is drawn up close.</summary>
         public const float CableWidth = 1.2f;        // a Hoytether's net is a ribbon a few metres wide
-        const double NearCable = 80000;
+        const double NearCable = 300000;      // within this of the cable, it is all drawn up close
+
+        static double DistanceToSegment(Vector3d p, Vector3d a, Vector3d b)
+        {
+            Vector3d d = Phys.Sub(b, a); double len2 = Vector3d.Dot(d, d);
+            double t = len2 <= 0 ? 0 : Math.Max(0, Math.Min(1, Vector3d.Dot(Phys.Sub(p, a), d) / len2));
+            return Phys.Sub(p, a + d * t).magnitude;
+        }
 
         void Draw(Structure s, bool map, bool flight)
         {
