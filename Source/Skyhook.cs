@@ -65,6 +65,91 @@ namespace Megastructures
             double tip = r * n - length * (spin + n), ground = omega * (r - length);
             return tip - ground;
         }
+
+        /// <summary>
+        /// A coast in a vacuum from radius re, moving up at vr and along at vh (inertial): t seconds later, its radius,
+        /// the angle it has swept round the world's centre, and its speeds up and along. False if it is not bound.
+        /// </summary>
+        public static bool Arc(double mu, double re, double vr, double vh, double t, out double rho, out double swept, out double ur, out double uh)
+        {
+            rho = re; swept = 0; ur = vr; uh = vh;
+            double h = re * vh, en = (vr * vr + vh * vh) / 2 - mu / re;
+            if (en >= 0 || h <= 0) return false;
+            double a = -mu / (2 * en), e = Math.Sqrt(Math.Max(0, 1 + 2 * en * h * h / (mu * mu))), p = h * h / mu, mean = Math.Sqrt(mu / (a * a * a));
+            double nu0 = Anomaly(e, p, re, vr, h, mu), m0 = MeanOf(e, nu0), m = m0 + mean * t;
+            double ea = m;                                                    // Kepler's equation, by Newton's method
+            for (int i = 0; i < 30; i++) ea -= (ea - e * Math.Sin(ea) - m) / (1 - e * Math.Cos(ea));
+            double nu = 2 * Math.Atan2(Math.Sqrt(1 + e) * Math.Sin(ea / 2), Math.Sqrt(1 - e) * Math.Cos(ea / 2));
+            nu += 2 * Math.PI * Math.Round((ea - nu) / (2 * Math.PI));       // unwrapped, to follow the eccentric anomaly round
+            rho = p / (1 + e * Math.Cos(nu)); swept = nu - nu0;
+            uh = h / rho; ur = mu / h * e * Math.Sin(nu);
+            return true;
+        }
+
+        /// <summary>The top of that coast: its radius and speed there, the seconds to get there, and the angle swept. False if none.</summary>
+        public static bool Apex(double mu, double re, double vr, double vh, out double ra, out double va, out double seconds, out double swept)
+        {
+            ra = va = seconds = swept = double.NaN;
+            double h = re * vh, en = (vr * vr + vh * vh) / 2 - mu / re;
+            if (en >= 0 || h <= 0 || vr <= 0) return false;
+            double a = -mu / (2 * en), e = Math.Sqrt(Math.Max(0, 1 + 2 * en * h * h / (mu * mu))), p = h * h / mu;
+            double nu0 = Anomaly(e, p, re, vr, h, mu);
+            ra = a * (1 + e); va = h / ra; swept = Math.PI - nu0;
+            seconds = (Math.PI - MeanOf(e, nu0)) / Math.Sqrt(mu / (a * a * a));
+            return true;
+        }
+
+        static double Anomaly(double e, double p, double r, double vr, double h, double mu)
+        {
+            if (e < 1e-9) return 0;
+            double nu = Math.Atan2(vr * h / mu / e, (p / r - 1) / e);
+            return nu;
+        }
+
+        static double MeanOf(double e, double nu)
+        {
+            double ea = 2 * Math.Atan2(Math.Sqrt(1 - e) * Math.Sin(nu / 2), Math.Sqrt(1 + e) * Math.Cos(nu / 2));
+            return ea - e * Math.Sin(ea);
+        }
+
+        /// <summary>
+        /// The rail hook. It shares the tower hook's orbit (hub radius r, orbital rate n), and its tip comes down to meet
+        /// a ship thrown off a launch rail at the top of the ship's arc, where both move level and at the same speed.
+        /// The rail leaves at radius re, pointing up by dirUp and east by dirEast (a unit vector's parts), and the ground
+        /// there moves east at vGround. The rail's speed is the free choice: it is set so the cable turns a whole number
+        /// of times between passes. The arc's top must be at or above lowest. False if no speed in range works.
+        /// </summary>
+        public static bool SolveRail(double mu, double omega, double r, double n, double re, double dirUp, double dirEast, double vGround,
+            double minSpeed, double maxSpeed, double lowest, out double speed, out int k, out double spin, out double ra, out double va, out double seconds, out double swept)
+        {
+            speed = spin = ra = va = seconds = swept = double.NaN; k = 0;
+            double rel = n - omega;
+            if (rel <= 0) return false;
+            // Turns a pass the cable would need for a rail speed s, or NaN if the arc does not suit.
+            Func<double, double> turns = s =>
+            {
+                double a, v, t, w;
+                if (!Apex(mu, re, s * dirUp, s * dirEast + vGround, out a, out v, out t, out w) || a < lowest || a > r - 5000) return double.NaN;
+                double sp = (r * n - v) / (r - a) - n;
+                return sp > 0 ? sp / rel : double.NaN;
+            };
+            double step = 2, last = double.NaN, lastS = 0;
+            for (double s = minSpeed; s <= maxSpeed + 1e-9; s += step)
+            {
+                double f = turns(s);
+                if (!double.IsNaN(f) && !double.IsNaN(last) && Math.Floor(f) != Math.Floor(last))
+                {
+                    int kk = (int)Math.Max(Math.Floor(f), Math.Floor(last));
+                    double lo = lastS, hi = s;
+                    for (int i = 0; i < 60; i++) { double mid = (lo + hi) / 2, fm = turns(mid); if (double.IsNaN(fm)) break; if ((fm - kk) * (last - kk) > 0) lo = mid; else hi = mid; }
+                    speed = (lo + hi) / 2; k = kk; spin = kk * rel;
+                    Apex(mu, re, speed * dirUp, speed * dirEast + vGround, out ra, out va, out seconds, out swept);
+                    return kk > 0;
+                }
+                last = f; lastS = s;
+            }
+            return false;
+        }
     }
 
     /// <summary>
@@ -79,6 +164,13 @@ namespace Megastructures
         public double lat, lon;                         // the tower's foot: the hook passes over it
         public double radius, length, spin, n, epoch;   // the design: hub radius, cable length, turn rate, orbital rate, a pass time
         public int k;
+        /// <summary>
+        /// A rail hook catches ships thrown off the tower's launch rail, at the top of their arc, instead of from the pad.
+        /// It shares the tower hook's orbit, half an orbit behind it. lat and lon are then where its tip comes down.
+        /// railSpeed: the throw it is built for; coast: seconds from leaving the rail to the catch.
+        /// </summary>
+        public bool rail;
+        public double railSpeed, coast;
         public double core, power, reel, cable;          // tonnes delivered
         public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
         public bool spun;
@@ -93,7 +185,9 @@ namespace Megastructures
         public bool PowerDone { get { return power >= Cfg.HookPowerTonnes - 0.001; } }
         public bool ReelDone { get { return reel >= Cfg.HookReelTonnes - 0.001; } }
         public bool PartsDone { get { return CoreDone && PowerDone && ReelDone; } }
-        public bool CableDone { get { return cable >= Cfg.HookCableTonnes - 0.001; } }
+        /// <summary>Cable the reel takes: a rail hook's is shorter, so it needs less.</summary>
+        public double CableNeed { get { return rail ? Math.Max(1, Math.Round(Cfg.HookCableTonnes * length / Cfg.HookLength, 1)) : Cfg.HookCableTonnes; } }
+        public bool CableDone { get { return cable >= CableNeed - 0.001; } }
         public bool WantsCable { get { return PartsDone && !CableDone; } }
         public bool SpinningUp { get { return spinStart >= 0 && !spun; } }
         public bool Spinning { get { return spun; } }
@@ -124,6 +218,42 @@ namespace Megastructures
             double rt = TowerLift.TopDeck(t), r, spin, n; int k;
             if (!SkyMath.Solve(Phys.Mu(b), Phys.Omega(b), rt, t.lat, Cfg.HookLength, Phys.LowestSafe(b) + 20000, out r, out k, out spin, out n)) return null;
             return new Skyhook { name = t.name + " skyhook", body = t.body, tower = t.name, lat = t.lat, lon = t.lon, radius = r, length = r - rt, spin = spin, n = n, k = k, epoch = now };
+        }
+
+        /// <summary>
+        /// A rail hook for this tower, sharing the tower hook's orbit half an orbit behind it. Its tip meets a ship thrown off
+        /// the tower's launch rail at the top of the ship's arc. Null if no rail speed in range gives a catch above the air.
+        /// </summary>
+        public static Skyhook ForRail(TowerSite t, Skyhook first)
+        {
+            CelestialBody b = t.Body;
+            if (b == null || first == null || first.rail || !t.CrookDone) return null;
+            double re, up, east, ground, exitLon; RailExit(t, out re, out up, out east, out ground, out exitLon);
+            double air = b.Radius + (b.atmosphere ? b.atmosphereDepth : 0) + 5000, omega = Phys.Omega(b);
+            double speed, spin, ra, va, secs, swept; int k;
+            if (!SkyMath.SolveRail(Phys.Mu(b), omega, first.radius, first.n, re, up, east, ground, 200, Cfg.HookRailMaxSpeed, Math.Max(air, Phys.LowestSafe(b)), out speed, out k, out spin, out ra, out va, out secs, out swept)) return null;
+            double cosLat = Math.Max(0.2, Math.Cos(t.lat * Math.PI / 180));
+            double catchEast = (exitLon - t.lon) * Math.PI / 180 * cosLat + swept - omega * secs;      // radians round the world, east of the tower
+            Skyhook h = new Skyhook { name = t.name + " rail skyhook", body = t.body, tower = t.name, rail = true, railSpeed = speed, coast = secs,
+                lat = t.lat, lon = t.lon + catchEast * 180 / Math.PI / cosLat, radius = first.radius, n = first.n, length = first.radius - ra, spin = spin, k = k };
+            // Half an orbit behind the tower hook: its hub is over the catch point when the other is over the far side of the world.
+            double rel = first.n - omega, e = first.epoch + (catchEast + Math.PI) / rel, p = 2 * Math.PI / rel;
+            h.epoch = e - Math.Floor((e - first.epoch) / p) * p;
+            return h;
+        }
+
+        /// <summary>Where the tower's launch rail lets go: radius, the way it points (up and east parts), the ground's speed east there, and its longitude.</summary>
+        public static void RailExit(TowerSite t, out double re, out double up, out double east, out double ground, out double lon)
+        {
+            CelestialBody b = t.Body; CrookTrack c = t.Crook; RailPath path = c.Path;
+            Vector3d o, fw, u; c.Frame(out o, out fw, out u);
+            double pf, pu, df, du; path.At(path.Length, out pf, out pu, out df, out du);
+            Vector3d at = o + fw * pf + u * pu, rel = Phys.Sub(at, Phys.Centre(b)), dir = fw * df + u * du;
+            re = rel.magnitude; Vector3d upE = rel * (1.0 / re);
+            Vector3d eastE = Phys.Norm(Phys.Sub(fw, upE * Vector3d.Dot(fw, upE)));
+            up = Vector3d.Dot(dir, upE); east = Vector3d.Dot(dir, eastE);
+            ground = Phys.Omega(b) * re * Math.Cos(t.lat * Math.PI / 180);
+            lon = t.lon + pf / (b.Radius + t.Floor) * 180 / Math.PI / Math.Max(0.2, Math.Cos(t.lat * Math.PI / 180));
         }
 
         public double Omega { get { return Phys.Omega(Body); } }
@@ -188,7 +318,7 @@ namespace Megastructures
             Fill(ref core, Cfg.HookCoreTonnes, ref tonnes);
             Fill(ref power, Cfg.HookPowerTonnes, ref tonnes);
             Fill(ref reel, Cfg.HookReelTonnes, ref tonnes);
-            if (!was && PartsDone) MegaScenario.Count("hookHubs");
+            if (!was && PartsDone) MegaScenario.Count(rail ? "railHookHubs" : "hookHubs");
             return start - tonnes;
         }
 
@@ -196,7 +326,7 @@ namespace Megastructures
         {
             if (!PartsDone) return 0;
             bool was = CableDone; double start = tonnes;
-            Fill(ref cable, Cfg.HookCableTonnes, ref tonnes);
+            Fill(ref cable, CableNeed, ref tonnes);
             if (!was && CableDone) MegaScenario.Count("hookCables");
             return start - tonnes;
         }
@@ -212,7 +342,7 @@ namespace Megastructures
             if (!CoreDone) return "The hub core needs " + (Cfg.HookCoreTonnes - core).ToString("F1") + " t more.";
             if (!PowerDone) return "The power plant needs " + (Cfg.HookPowerTonnes - power).ToString("F1") + " t more.";
             if (!ReelDone) return "The reel needs " + (Cfg.HookReelTonnes - reel).ToString("F1") + " t more.";
-            if (!CableDone) return "The reel needs " + (Cfg.HookCableTonnes - cable).ToString("F1") + " t more Munar cable.";
+            if (!CableDone) return "The reel needs " + (CableNeed - cable).ToString("F1") + " t more Munar cable.";
             if (!spun) return SpinningUp ? "The tip is on its way down." : "Ready to lower the tip and spin up.";
             return TooLow ? "The hub has sunk too far: boost it." : "Spinning.";
         }
@@ -224,7 +354,7 @@ namespace Megastructures
         public bool Tick(double ut)
         {
             if (!SpinningUp || ut < spinStart + Cfg.HookSpinSeconds) return false;
-            spun = true; MegaScenario.Count("hooksSpun");
+            spun = true; MegaScenario.Count(rail ? "railHooksSpun" : "hooksSpun");
             return true;
         }
 
@@ -379,6 +509,7 @@ namespace Megastructures
             node.AddValue("name", name); node.AddValue("body", body); node.AddValue("tower", tower);
             Action<string, double> put = (key, v) => node.AddValue(key, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("radius", radius); put("length", length); put("spin", spin); put("n", n); put("epoch", epoch); put("k", k);
+            if (rail) { put("rail", 1); put("railSpeed", railSpeed); put("coast", coast); }
             put("core", core); put("power", power); put("reel", reel); put("cable", cable); put("spinStart", spinStart); put("sunk", sunk); put("spun", spun ? 1 : 0);
         }
 
@@ -387,6 +518,7 @@ namespace Megastructures
             Skyhook h = new Skyhook { name = node.GetValue("name") ?? "Skyhook", body = node.GetValue("body") ?? "", tower = node.GetValue("tower") ?? "" };
             Func<string, double> get = key => Structure.Num(node, key);
             h.lat = get("lat"); h.lon = get("lon"); h.radius = get("radius"); h.length = get("length"); h.spin = get("spin"); h.n = get("n"); h.epoch = get("epoch"); h.k = (int)get("k");
+            h.rail = get("rail") > 0; h.railSpeed = get("railSpeed"); h.coast = get("coast");
             h.core = get("core"); h.power = get("power"); h.reel = get("reel"); h.cable = get("cable");
             h.spinStart = node.HasValue("spinStart") ? get("spinStart") : -1; h.sunk = get("sunk"); h.spun = get("spun") > 0;
             return h.body == "" || h.radius <= 0 || h.spin <= 0 ? null : h;
@@ -406,7 +538,7 @@ namespace Megastructures
         public double armedAt = double.NaN;     // when it will let go, once armed
         public double tonnes;                    // the ship's mass when caught
         public Vector3d caughtAt;                // the tip's velocity when it caught the ship
-        double grabbed, along;
+        double grabbed, along, alongOff;
         Vector3d side;
         // The ship's shape when caught: each part's place and facing relative to the root, put back exactly before it is let go.
         readonly List<Part> shapeParts = new List<Part>(); readonly List<Vector3d> shapeAt = new List<Vector3d>(); readonly List<Quaternion> shapeTurn = new List<Quaternion>();
@@ -442,8 +574,11 @@ namespace Megastructures
 
         Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
 
-        /// <summary>The grapple takes this ship.</summary>
-        public static HookRide Grab(Vessel v, Skyhook h)
+        /// <summary>
+        /// The grapple takes this ship. arrived: for a ship thrown up off the launch rail, its velocity as it is caught, so
+        /// the hook pays only for the speed it adds; from the pad, the ship moves with the tip.
+        /// </summary>
+        public static HookRide Grab(Vessel v, Skyhook h, Vector3d? arrived = null)
         {
             TowerLift lift = v.GetComponent<TowerLift>();
             if (lift != null) lift.Leave();
@@ -456,13 +591,19 @@ namespace Megastructures
             Vector3d com = Com(v), off = Phys.Sub(com, h.TipAt(ut)), fw, up;
             r.Frame(ut, out fw, out up);
             r.along = Vector3d.Dot(off, up); r.side = Phys.Sub(off, up * r.along);
+            if (arrived != null)
+            {
+                // Caught in the air: the yoke's pins meet it wherever it is, and draw it in to stand on the tip, as on a pad.
+                double stand = HookModels.Below(v, com, up);
+                r.alongOff = r.along - stand; r.along = stand;
+            }
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
             r.KeepShape(v);
-            r.tonnes = v.GetTotalMass(); r.caughtAt = h.TipVelocity(ut);
+            r.tonnes = v.GetTotalMass(); r.caughtAt = arrived ?? h.TipVelocity(ut);
             double top, radius; HookModels.Measure(v, com, up, out top, out radius);
             h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
             r.aim = DefaultAim(v, h);
-            MegaScenario.Count("hookCatches");
+            MegaScenario.Count(arrived != null ? "railCatches" : "hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
             Ui.Say("The grapple has the ship. Hold on.");
             return r;
@@ -556,7 +697,7 @@ namespace Megastructures
             double pull = Math.Max(0, 1 - (ut - grabbed) / PullSeconds);
             Vector3d fw, up; Frame(ut, out fw, out up);
             // Where the centre of mass goes: KSP places a ship by its centre of mass.
-            Vector3d at = hook.TipAt(ut) + up * along + side * (pull * pull);
+            Vector3d at = hook.TipAt(ut) + up * (along + alongOff * pull * pull) + side * (pull * pull);
             Phys.Move(v, at, hook.TipVelocity(ut));
             // The ship keeps the attitude it had on the pad: it hangs on the yoke's pins, at its centre of mass, and the yoke
             // swings round it. Turning a ship while it is held on rails broke every joint in it when it was let go.
@@ -576,7 +717,9 @@ namespace Megastructures
         /// <summary>How long before the pass the grapple takes the ship.</summary>
         public const double Early = 0.5;
 
-        public static Skyhook Over(TowerSite t) { return t == null || MegaScenario.Instance == null ? null : MegaScenario.Instance.hooks.Find(h => h.tower == t.name); }
+        public static Skyhook Over(TowerSite t) { return t == null || MegaScenario.Instance == null ? null : MegaScenario.Instance.hooks.Find(h => h.tower == t.name && !h.rail); }
+        /// <summary>The rail skyhook that catches ships off this tower's launch rail, if it has one.</summary>
+        public static Skyhook RailOver(TowerSite t) { return t == null || MegaScenario.Instance == null ? null : MegaScenario.Instance.hooks.Find(h => h.tower == t.name && h.rail); }
 
         /// <summary>The hook waiting to catch this ship, if it is on a pad with a spinning hook overhead.</summary>
         public static Skyhook Waiting(Vessel v)
@@ -599,7 +742,10 @@ namespace Megastructures
             foreach (Skyhook h in m.hooks) if (h.Spinning && h.Body != null) try { Sweep(h, ut); } catch (Exception e) { Debug.LogException(e); }
             Vessel v = FlightGlobals.ActiveVessel;
             Skyhook w = Waiting(v);
-            PadWarp.Allow(v == null ? null : v.mainBody, w != null);
+            RailRide rr = v == null ? null : v.GetComponent<RailRide>();
+            bool timed = rr != null && rr.catchFor != null && !rr.armed;
+            PadWarp.Allow(v == null ? null : v.mainBody, w != null || timed);
+            if (timed) { last = ut; SlowFor(rr.armAt - ut); return; }
             if (w == null) { last = ut; return; }
             double pass = w.NearestPass(ut), was = double.IsNaN(last) ? ut : last;
             last = ut;
@@ -654,7 +800,7 @@ namespace Megastructures
             Vessel riding = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current.GetComponent<Vessel>() : null;
             foreach (Vessel v in FlightGlobals.Vessels)
             {
-                if (v == null || !v.loaded || v == riding || Waiting(v) == h || v.vesselName == HubMarker.Name(h)) continue;
+                if (v == null || !v.loaded || v == riding || Waiting(v) == h || RailCoast.HookOf(v) == h || v.vesselName == HubMarker.Name(h)) continue;
                 Vector3d rel = Phys.Sub((Vector3d)v.transform.position, hub);
                 double off = Math.Abs(Vector3d.Dot(rel, axis)), r = Phys.Sub(rel, axis * Vector3d.Dot(rel, axis)).magnitude;
                 if (off < WarnKm * 1000 && r < h.length + WarnKm * 1000 && warned.Add(v.id))
@@ -685,9 +831,12 @@ namespace Megastructures
         static double Wrap(double a) { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; }
 
         /// <summary>Time warp to a few seconds before the next pass.</summary>
-        public static void WarpTo(Skyhook h)
+        public static void WarpTo(Skyhook h) { WarpTo(h.NextPass(Planetarium.GetUniversalTime()) - 15); }
+
+        /// <summary>Time warp to this moment.</summary>
+        public static void WarpTo(double when)
         {
-            double ut = Planetarium.GetUniversalTime(), when = h.NextPass(ut) - 15;
+            double ut = Planetarium.GetUniversalTime();
             if (when <= ut) return;
             ownWarpUntil = when;
             try { Late.Call(Late.GetStatic(typeof(TimeWarp), "fetch"), "WarpTo", when); }

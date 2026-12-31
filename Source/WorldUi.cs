@@ -212,6 +212,8 @@ namespace Megastructures
                 TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
                 Skyhook th = Skyhooks.Over(t);          // a tower's skyhook sits right under it
                 if (th != null) HookPanel(v, b, th);
+                Skyhook rh = Skyhooks.RailOver(t);
+                if (rh != null) HookPanel(v, b, rh);
             }
             if (TowerSurveyOn(b)) TowerSurveyPanel(b);
             foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b && x.Tower == null)) HookPanel(v, b, h);
@@ -293,6 +295,7 @@ namespace Megastructures
                 acts.Add(() => { ringWorld = ringWorld == w ? null : w; }); can.Add(true);
             }
             HookStart(b, labels, acts, can);
+            RailHookStart(b, labels, acts, can);
             if (labels.Count == 0) return;
             Head("Start something here", Leaf);
             for (int i = 0; i < labels.Count; i++)
@@ -429,7 +432,7 @@ namespace Megastructures
         static bool Riding(Vessel v)
         {
             return v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null || v.GetComponent<ElevatorRide>() != null
-                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null || v.GetComponent<HookRide>() != null;
+                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null || v.GetComponent<HookRide>() != null || v.GetComponent<RailCoast>() != null;
         }
 
         /// <summary>On a ride the window shows the worlds down to the one ridden in, and the ride's box.</summary>
@@ -444,6 +447,8 @@ namespace Megastructures
             if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
             HookRide hr = v.GetComponent<HookRide>();
             if (hr != null) { HookFlight(v, hr); return; }
+            RailCoast rc = v.GetComponent<RailCoast>();
+            if (rc != null) { CoastFlight(v, rc); return; }
             if (TowerFlight(v, b)) return;
             RailPanel(v, b);
         }

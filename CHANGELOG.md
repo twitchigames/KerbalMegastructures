@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.21 - 2026-12-31 (test build)
+- **Rail skyhook.** A second hook for a tower with a launch rail, in the tower hook's orbit half an orbit behind it. Load a ship onto the launch rail and press **FIRE FOR THE CATCH**: the rail fires by itself at the moment and speed the hook needs (1,290 m/s at Kerbin, past the rail's usual limit). The ship is held on its arc as it coasts up, and the tip takes it at the top, 108 km up, moving level with it. **Wave off** lets it fly on instead. The hook pays only for the speed it adds to what the rail gave, so its hub sinks less per throw; its cable is shorter (about 6 t). Plan it from Start something here; in career it comes with a side contract once a ship has ridden the skyhook and the tower has its launch rail.
+- New settings: skyhookRailMaxSpeed, skyhookRailReachKm.
+
 ## 0.5.20 - 2026-12-31 (test build)
 - **The cable is anchored to the reel.** It was drawn from the middle of the hub, so it came out through the side of the reel wherever that line happened to cross it, and seemed to slide about as the camera moved. It now leaves from the fairlead on the reel's rim, which the reel keeps turned towards the tip.
 

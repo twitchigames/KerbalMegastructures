@@ -65,6 +65,7 @@ namespace Megastructures
                 case Stage.RingLine: return Done(Stage.ElevRide);
                 case Stage.CrookLine: return Done(Stage.TowerRide);
                 case Stage.BoostLine: return Done(Stage.HookRide) && hooks.Exists(h => h.Spinning && h.Low);
+                case Stage.RailHookLine: return Done(Stage.HookRide) && towers.Exists(t => t.CrookDone && Skyhooks.Over(t) != null);
             }
             return false;
         }
@@ -143,7 +144,7 @@ namespace Megastructures
             "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500",
             "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
             "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits",
-            "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts" };
+            "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts", "railHookHubs", "railHooksSpun", "railCatches" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 

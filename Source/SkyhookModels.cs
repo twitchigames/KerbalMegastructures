@@ -23,6 +23,14 @@ namespace Megastructures
         public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Clunk = 0.25, CloseSeconds = 1.2, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
 
         /// <summary>How the ship stands against a point and an up direction: its top above it, and its widest reach from the line up through it.</summary>
+        /// <summary>How far the ship reaches below this point, down the cable: where it would stand on the tip.</summary>
+        public static double Below(Vessel v, Vector3d at, Vector3d up)
+        {
+            double low = 1;
+            foreach (Part p in v.parts) low = Math.Max(low, -Vector3d.Dot(Phys.Sub((Vector3d)p.transform.position, at), up) + 0.6);
+            return low;
+        }
+
         public static void Measure(Vessel v, Vector3d at, Vector3d up, out double top, out double radius)
         {
             top = 2; radius = 1;
@@ -42,8 +50,16 @@ namespace Megastructures
         {
             HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
             Vessel v = FlightGlobals.ActiveVessel;
-            bool waiting = ride == null && v != null && Skyhooks.Waiting(v) == h;
-            if (waiting)
+            bool waiting = ride == null && v != null && (Skyhooks.Waiting(v) == h || RailCoast.HookOf(v) == h);
+            if (waiting && h.rail)
+            {
+                // Over a ship thrown up off the rail: sized to it as it will stand on the tip.
+                Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut))), com = HookRide.Com(v);
+                double top, radius;
+                Measure(v, com, up, out top, out radius);
+                h.clawAlong = Below(v, com, up); h.clawTop = top; h.clawRadius = radius;
+            }
+            else if (waiting)
             {
                 // Over the ship on the pad: measured from the pad, straight up from the world's centre.
                 TowerSite t = h.Tower;

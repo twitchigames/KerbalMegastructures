@@ -86,7 +86,9 @@ namespace Megastructures
             MegaScenario m = MegaScenario.Instance;
             MegaScenario.Count("crookThrows");
             if (m != null) { m.crookLaunched = v.id.ToString(); m.MaxStat("maxCrook", speed); }
-            Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s, " + Phys.Km(v.altitude) + " up. Engines!");
+            Skyhook h = RailCoast.HookOf(v);
+            if (h != null) Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s. Hands off: " + h.name + "'s tip is coming down for you.");
+            else Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s, " + Phys.Km(v.altitude) + " up. Engines!");
         }
 
         /// <summary>Where to set a ship down at the foot of the crook: east of the rail, clear of the tower.</summary>

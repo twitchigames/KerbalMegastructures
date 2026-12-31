@@ -197,6 +197,7 @@ namespace Megastructures
                 Bar("Along the rail", ride.along / c.Path.Length * 100, 100, "%");
                 return;
             }
+            if (RailCatchPanel(ride, t)) return;           // timed for a rail skyhook: the rail fires by itself
             crookSpeed = Slide("Throw speed: " + crookSpeed.ToString("N0") + " m/s", crookSpeed, 50, Cfg.CrookMaxSpeed, 10);
             GUILayout.BeginHorizontal();
             foreach (int d in new[] { -50, -10, 10, 50 }) if (GUILayout.Button((d > 0 ? "+" : "") + d)) crookSpeed = Math.Max(50, Math.Min(Cfg.CrookMaxSpeed, crookSpeed + d));

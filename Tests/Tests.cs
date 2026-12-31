@@ -652,6 +652,47 @@ static class T {
     hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; meet(0,0); Is("  a sunk hub can still be met",h.SlotProblem(hv)==null);
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
+    { // the rail skyhook: same orbit, half a turn behind, meeting ships off the launch rail at the top of their arc
+      h.sunk=0; double kcrook=ht.crook; ht.crook=Cfg.CrookTonnes; var rh=Skyhook.ForRail(ht,h);
+      Is("rail skyhook: one fits the tower's launch rail, in the tower hook's orbit",rh!=null&&rh.rail&&rh.radius==h.radius&&rh.n==h.n&&rh.k>0&&rh.name=="Hook tower rail skyhook");
+      double topV=rh.radius*rh.n+rh.length*(rh.spin+rh.n), towerTop=h.radius*h.n+h.length*(h.spin+h.n);
+      Console.WriteLine("     rail "+rh.railSpeed.ToString("F0")+" m/s, catch "+(rh.TipHeight/1000).ToString("F0")+" km up after "+rh.coast.ToString("F0")+" s, cable "+(rh.length/1000).ToString("F0")+" km, "+rh.k+" turns a pass, top speed "+topV.ToString("F0")+" m/s (tower hook "+towerTop.ToString("F0")+")");
+      Is("  the rail speed it asks for is in range, the catch above the air",rh.railSpeed>=200&&rh.railSpeed<=Cfg.HookRailMaxSpeed&&rh.TipHeight>K.atmosphereDepth+5000);
+      double re,dup,dea,gr,elon; Skyhook.RailExit(ht,out re,out dup,out dea,out gr,out elon); double ra,va,secs,rsw;
+      SkyMath.Apex(K.Mu,re,rh.railSpeed*dup,rh.railSpeed*dea+gr,out ra,out va,out secs,out rsw);
+      Near("  the tip comes down to the top of the arc (m)",rh.radius-rh.length-ra,0,1); Near("  moving as fast as the ship there (m/s)",rh.radius*rh.n-rh.length*(rh.spin+rh.n),va,0.5);
+      double arho,asw,aur,auh; SkyMath.Arc(K.Mu,re,rh.railSpeed*dup,rh.railSpeed*dea+gr,secs,out arho,out asw,out aur,out auh);
+      Is("  the coast and the arc's top agree",Math.Abs(arho-ra)<1&&Math.Abs(aur)<0.05&&Math.Abs(asw-rsw)<1e-6&&Math.Abs(auh-va)<0.05);
+      Is("  shorter cable, so less of it",rh.length<h.length&&rh.CableNeed<h.CableNeed);
+      Is("  career: its contract is a side step after the skyhook ride, in a line of its own",Stage.All[Stage.HookRail].after==Stage.HookRide&&Stage.LineOf(Stage.HookRail)==Stage.RailHookLine&&Goals.Title("railcatch")!="railcatch");
+      { double tq=5000; Vector3d a1=Phys.Sub(h.HubAt(tq),Phys.Centre(K)), a2=Phys.Sub(rh.HubAt(tq),Phys.Centre(K)); double ang=Math.Acos(Vector3d.Dot(a1,a2)/a1.magnitude/a2.magnitude)*180/Math.PI;
+        Near("  its hub half an orbit from the tower hook's (deg)",ang,180,0.5); }
+      rh.core=rh.power=rh.reel=100; rh.cable=rh.CableNeed; rh.spun=true; m.hooks.Add(rh);
+      Is("  found as the tower's rail hook, not its pad hook",Skyhooks.RailOver(ht)==rh&&Skyhooks.Over(ht)==h);
+      // thrown off the rail at the planned moment, it coasts up and meets the tip
+      double rpass=rh.NextPass(20000), exitUT=rpass-rh.coast; Planetarium.UT=exitUT;
+      Vector3d ex=K.GetWorldSurfacePosition(ht.lat,elon,re-K.Radius), upE=Phys.Norm(Phys.Sub(ex,Phys.Centre(K))), eaE=Phys.Norm(Phys.Sub(K.GetWorldSurfacePosition(ht.lat,elon+1e-4,re-K.Radius),ex));
+      var cvs=Ship(K,ht.lat,elon,8,null); cvs.Landed=false; cvs.transform.position=ex;
+      var coast=RailCoast.Start(cvs,rh,rpass,ex,upE*(rh.railSpeed*dup)+eaE*(rh.railSpeed*dea+gr));
+      Near("  thrown on time, it is at the tip as the tip comes down (m)",coast.Miss(rpass),0,50);
+      Near("  moving with it (m/s)",Phys.Sub(coast.Velocity(rpass),rh.TipVelocity(rpass)).magnitude,0,3);
+      Is("  half way up, the tip is still far off",coast.Miss(exitUT+rh.coast/2)>10000);
+      Planetarium.UT=exitUT+10; Call(coast,"FixedUpdate"); Is("  held on rails along the arc meanwhile",cvs.GetComponent<RailCoast>()==coast&&OrbitPhysicsManager.held>0);
+      double rc0=m.Stat("railCatches"), hc1=m.Stat("hookCatches"); Planetarium.UT=rpass-0.4; Call(coast,"FixedUpdate"); var rride=cvs.GetComponent<HookRide>();
+      Is("  the grapple takes it, counted as a rail catch",rride!=null&&cvs.GetComponent<RailCoast>()==null&&m.Stat("railCatches")==rc0+1&&m.Stat("hookCatches")==hc1);
+      Near("  charged only for the speed it adds: caught moving at (m/s)",rride.caughtAt.magnitude,coast.Velocity(rpass-0.4).magnitude,1);
+      double railSink=rh.SinkFor(8,rride.caughtAt,rh.NextTop(rpass)), padSink=h.SinkFor(8,h.TipVelocity(h.NextPass(rpass)),h.NextTop(h.NextPass(rpass)));
+      Console.WriteLine("     8 t flung off the top: rail hook sinks "+(railSink/1000).ToString("F2")+" km, tower hook "+(padSink/1000).ToString("F2")+" km");
+      Is("  a fling off the top costs the rail hook less than the tower hook",railSink<padSink);
+      UnityEngine.Object.Destroy(rride); var rn=new ConfigNode(); m.OnSave(rn); var rm=new MegaScenario(); rm.OnLoad(rn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
+      var rl2=rm.hooks.Find(x=>x.rail); Is("  saved and loaded",rl2!=null&&Math.Abs(rl2.railSpeed-rh.railSpeed)<1e-6&&Math.Abs(rl2.coast-rh.coast)<1e-6&&Math.Abs(rl2.lon-rh.lon)<1e-9);
+      // on the sled: timed so the ship leaves the rail one coast before the pass
+      var rsv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=30000; var sr=RailRide.Load(rsv,ht.Crook); sr.TimeFor(rh);
+      Is("  firing for the catch: set for a pass far enough ahead",sr.catchFor==rh&&sr.armAt>30000&&Math.Abs(sr.armAt+RailRide.DoorSeconds+0.3+sr.ClearSeconds(rh.railSpeed)+rh.coast-sr.catchPass)<1e-6);
+      double tt=sr.armAt-0.01; double left=-1; for(int i=0;i<20000&&rsv.GetComponent<RailRide>()!=null;i++){ Planetarium.UT=tt; Call(sr,"FixedUpdate"); tt+=0.02; }
+      var sc2=rsv.GetComponent<RailCoast>(); if(sc2!=null) left=sc2.pass-Planetarium.UT;
+      Near("  and leaves the rail on time, coasting for the pass (s)",left,rh.coast,0.1);
+      FlightGlobals.V.Remove(cvs); FlightGlobals.V.Remove(rsv); m.hooks.Remove(rh); ht.crook=kcrook; Planetarium.UT=0; }
     PadWarp.Allow(K,true); Is("  waiting on the pad: the warp height limits drop so full warp works",K.timeWarpAltitudeLimits[1]<=1000&&K.timeWarpAltitudeLimits[7]<=1000);
     PadWarp.Allow(K,false); Is("  and are put back afterwards",K.timeWarpAltitudeLimits[1]==30000&&K.timeWarpAltitudeLimits[7]==600000);
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl;

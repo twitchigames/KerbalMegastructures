@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.5.20
+For Kerbal Space Program 1.12. Current version: 0.5.21
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -38,6 +38,8 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 **Boosting the skyhook:** each catch lowers its hub. Once it has sunk 5 km, Mission Control offers a contract to raise it with propellant, as often as it sinks.
 
 **Side contract:** after contract 3, the launch rail is offered as an upgrade alongside the main line. Nothing waits for it. Deliver 20 t of station parts to the tower for the launch rail, then throw a ship off it and reach orbit.
+
+**Side contract:** once a ship has ridden the skyhook and the tower has its launch rail, a rail skyhook is offered: build a second hook, then catch a ship thrown up off the rail.
 
 Science and sandbox saves have all parts from the start.
 
@@ -121,6 +123,13 @@ A hub in a low circular orbit over the equator with a cable that turns like the 
 Keep out of the plane the cable sweeps round: it cuts through any part it passes. Approach the hub from the north or south, where its docking ports are.
 
 5. **Boost.** Each throw lowers the hub by the momentum it gave: the ship's mass times the speed the hook added. A 10 t ship flung off the top costs about 2 km of height, a throw for orbit about 1.3 km. At 10 km low the tip would hit the tower, so it stops catching; career offers the boost contract at 5 km. Bring propellant (liquid fuel, oxidiser or monopropellant) to the hub and unload it from the hub's box: each tonne raises it a kilometre.
+
+### Rail skyhook
+A second hook for a tower with a launch rail. It shares the tower hook's orbit, half an orbit behind it, and its tip comes down to the top of a ship's arc off the launch rail, where the ship moves level and as fast as the tip. At Kerbin: the rail throws at 1,290 m/s (past its usual 1,200, for this only), the ship coasts 163 s up to 108 km, and the tip takes it there. The cable is 119 km, so it needs about 6 t of cable instead of 10, and it tops out at about 3,400 m/s instead of 4,000. It suits trips to the Mun and Minmus.
+
+1. **Plan it** from Start something here, once the tower has its skyhook and launch rail. Build the hub and cable as for the first.
+2. **Fire for the catch.** Load a ship onto the launch rail. Its box has **FIRE FOR THE CATCH**: the rail then fires by itself at the moment and speed the hook needs (**Warp to the firing** gets you there). From the end of the rail the ship is held on its arc, as on the sled, until the grapple takes it; **Wave off** lets it fly on instead. On the hook it rides and lets go as on the tower hook.
+3. Each catch costs the hub only the speed the hook adds to what the rail gave: an 8 t fling off the top sinks it about 1.2 km, against 1.6 km on the tower hook.
 
 ## Orbital ring
 1. Put a ring segment in a circular, equatorial, eastward orbit above the air. The first one sets the altitude.

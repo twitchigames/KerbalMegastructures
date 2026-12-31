@@ -148,6 +148,28 @@ namespace Megastructures
 
         public void Fire(double v) { speed = v; armed = true; }
 
+        // ---- firing for a rail skyhook ----
+        /// <summary>The rail skyhook this throw is timed for, the pass it is for, and when the sled locks to fire.</summary>
+        public Skyhook catchFor;
+        public double catchPass = double.NaN, armAt = double.NaN;
+
+        /// <summary>Seconds from the sled starting to move until the ship's middle leaves the end, at this speed.</summary>
+        public double ClearSeconds(double s)
+        {
+            double len = track.Path.Length, push = len - startAt - 20, left = len - Middle - along;
+            return 2 * push / s + Math.Max(0, left - push) / s;
+        }
+
+        /// <summary>Sets the sled to fire by itself at the moment, and the speed, that put the ship at the hook's tip on its next pass that can be met.</summary>
+        public void TimeFor(Skyhook h)
+        {
+            double ut = Planetarium.GetUniversalTime(), lead = h.coast + ClearSeconds(h.railSpeed) + DoorSeconds + 0.3;
+            catchFor = h; speed = h.railSpeed;
+            catchPass = h.NextPass(ut + lead + 10); armAt = catchPass - lead;
+        }
+
+        public void Untime() { catchFor = null; catchPass = armAt = double.NaN; }
+
         /// <summary>The ship's centre of mass, or its root if the game will not say.</summary>
         static Vector3d Com(Vessel v)
         {
@@ -211,6 +233,13 @@ namespace Megastructures
             Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
             double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);
             lastUT = ut;
+            if (!armed && catchFor != null && ut >= armAt)
+            {
+                // Time to lock the sled for the catch. Too late, or still in time warp: wait for the next pass.
+                object rate = Late.GetStatic(typeof(TimeWarp), "CurrentRate");
+                if (ut - armAt > 1 || Convert.ToDouble(rate) > 1.01) { TimeFor(catchFor); Ui.Say("Missed the moment to fire: set for the next pass, in " + Math.Floor((armAt - ut) / 60) + " min."); }
+                else { armed = true; wait = ut - armAt; dt = 0; }
+            }
             if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) { fired = true; dt = 0; } }
             double end = track.Path.Length - Middle;           // the root's distance along when the middle of the ship leaves the rail
             if (fired)
@@ -232,6 +261,7 @@ namespace Megastructures
             Late.Call(v, "SetRotation", Quaternion.LookRotation((Vector3)(nrm * -1.0), (Vector3)dir) * offset);
             if (fired && along >= end)
             {
+                if (catchFor != null) RailCoast.Start(v, catchFor, catchPass, at + com, dir * now + v.mainBody.getRFrmVel(at));
                 track.Cleared(v, now);
                 Destroy(this);
             }

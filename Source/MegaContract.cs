@@ -27,6 +27,8 @@ namespace Megastructures
         public const int HookHub = 14, HookCable = 15, HookRide = 16;
         /// <summary>Offered whenever a skyhook's hub has sunk too far, as often as it does.</summary>
         public const int HookBoost = 17;
+        /// <summary>Side step after the skyhook ride, once the tower has its launch rail: a second hook that catches ships off the rail.</summary>
+        public const int HookRail = 18;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -38,8 +40,9 @@ namespace Megastructures
             new[] { Survey, Station, FirstThrow, HookHub, HookCable, HookRide, ElevStudy, ElevBase, ElevCable, ElevRide },
             new[] { RingStudy, Ring },
             new[] { TowerCrook },
-            new[] { HookBoost } };
-        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4;
+            new[] { HookBoost },
+            new[] { HookRail } };
+        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5;
 
         public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
 
@@ -160,6 +163,12 @@ namespace Megastructures
                 done = "Back up where it belongs. The tower crew have stopped ducking, for now.",
                 advance = 10000, funds = 60000, science = 5, reputation = 5,
                 goals = new[] { "hookboost" }, unlocks = new string[0] },
+            new Stage { title = "Hand off: a skyhook for the launch rail", prestige = "Significant", after = HookRide,
+                synopsis = "Plan a second skyhook in the first one's orbit, build its hub, cable and spin, then catch a ship thrown up off the tower's launch rail.",
+                description = "The tower hook picks ships off the pad, standing still, and has to give them every metre a second it throws them with. The launch rail has already given a ship a good part of that by the time it lets go. A second hook, in the same orbit as the first and half an orbit behind it, can come down to meet ships at the top of their arc off the rail, moving level and as fast as they are. It needs a shorter cable, and every catch costs its hub less. Plan it in the Megastructures window, build it like the first, then load a ship onto the launch rail and fire for the catch: the rail picks the speed and the moment.",
+                done = "Rail to hook without touching an engine. The tower crew have asked whether anything still needs a rocket.",
+                advance = 50000, funds = 200000, science = 40, reputation = 25,
+                goals = new[] { "railhookhub", "railhookspun", "railcatch" }, unlocks = new string[0] },
         };
     }
 
@@ -313,6 +322,9 @@ namespace Megastructures
                 case "hookcatch": return "Wait on the tower pad and let the skyhook's tip catch the ship";
                 case "hookrelease": return "Let go of the skyhook";
                 case "hookboost": return "Raise the skyhook's hub back to its height with propellant";
+                case "railhookhub": return "Plan a rail skyhook and unload " + (Cfg.HookCoreTonnes + Cfg.HookPowerTonnes + Cfg.HookReelTonnes) + " t of station parts in its slot";
+                case "railhookspun": return "Wind on its cable, lower the tip and spin it up";
+                case "railcatch": return "Fire a ship off the launch rail for the catch, and let the rail skyhook take it";
             }
             return g;
         }
@@ -359,6 +371,9 @@ namespace Megastructures
                 case "hookcatch": key = "hookCatches"; return true;
                 case "hookrelease": key = "hookReleases"; return true;
                 case "hookboost": key = "hookBoosts"; return true;
+                case "railhookhub": key = "railHookHubs"; return true;
+                case "railhookspun": key = "railHooksSpun"; return true;
+                case "railcatch": key = "railCatches"; return true;
             }
             key = null; return false;
         }

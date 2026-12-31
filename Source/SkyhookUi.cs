@@ -61,6 +61,38 @@ namespace Megastructures
             Say(h.name + " planned. Its hub is in a circular orbit over the equator, " + Phys.Km(h.HubHeight) + " up: target " + HubMarker.Name(h) + " to meet it.");
         }
 
+        /// <summary>Whether Start something here offers a rail skyhook over this tower, and at what price.</summary>
+        bool RailHookOffered(TowerSite t, out double price)
+        {
+            price = 0;
+            if (!t.Open || !t.CrookDone || Skyhooks.Over(t) == null || Skyhooks.RailOver(t) != null) return false;
+            if (!MegaScenario.Career) return true;
+            if (M.Done(Stage.HookRail)) { price = Cfg.HookPrice; return true; }
+            return M.Working(Stage.HookRail) && !M.hooks.Exists(h => h.rail);
+        }
+
+        /// <summary>Start something here: a rail skyhook over each tower that has a launch rail and a skyhook.</summary>
+        void RailHookStart(CelestialBody b, List<string> labels, List<Action> acts, List<bool> can)
+        {
+            foreach (TowerSite t in Towers.On(b))
+            {
+                double price;
+                if (!RailHookOffered(t, out price)) continue;
+                TowerSite tt = t;
+                labels.Add("Plan a rail skyhook for " + t.name + "'s launch rail" + (price > 0 ? Price(price) : ""));
+                acts.Add(() => PlanRailHook(tt, price)); can.Add(price <= 0 || Afford(price));
+            }
+        }
+
+        void PlanRailHook(TowerSite t, double price)
+        {
+            Skyhook first = Skyhooks.Over(t), h = Skyhook.ForRail(t, first);
+            if (h == null) { Say("No rail skyhook in " + first.name + "'s orbit can meet a ship off " + t.name + "'s launch rail above the air."); return; }
+            if (price > 0 && !Workers.Pay(price)) { Say("Not enough funds"); return; }
+            M.hooks.Add(h);
+            Say(h.name + " planned: its hub shares " + first.name + "'s orbit, half an orbit behind it. Target " + HubMarker.Name(h) + " to meet it.");
+        }
+
         /// <summary>A skyhook's box in its world.</summary>
         void HookPanel(Vessel v, CelestialBody b, Skyhook h)
         {
@@ -87,11 +119,11 @@ namespace Megastructures
                 double t = here ? Phys.PartsAboard(v) : 0;
                 if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload station parts (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
                 else NextLine(here && slot != null && t > 0.01 ? slot : "fly station parts up to the hub (target it: " + HubMarker.Name(h) + ") and unload them alongside it. " + h.StillNeeds());
-                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the hub now")) Do("Building", () => { h.Deliver(1000); Say("Hub built. Next: " + Cfg.HookCableTonnes + " t of Munar cable."); });
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: build the hub now")) Do("Building", () => { h.Deliver(1000); Say("Hub built. Next: " + h.CableNeed + " t of Munar cable."); });
             }
             else if (!h.CableDone)
             {
-                Bar("Cable", h.cable, Cfg.HookCableTonnes, "t");
+                Bar("Cable", h.cable, h.CableNeed, "t");
                 double t = here ? Phys.CableAboard(v) : 0;
                 if (here && slot == null && t > 0.01) { if (GUILayout.Button("Unload cable casks (" + t.ToString("F1") + " t aboard)")) Do("Unloading", () => MegaCanister.Unload(v.parts, h)); }
                 else NextLine(here && slot != null && t > 0.01 ? slot : "bring Munar cable from the Mun station in cable casks, carried or fired and caught, and unload it alongside the hub.");
@@ -110,10 +142,21 @@ namespace Megastructures
             else
             {
                 Row("Hub height", Phys.Km(h.HubHeight) + (h.sunk > 1 ? ", " + Phys.Km(h.sunk) + " low" : ""), h.TooLow ? Rust : h.Low ? Amber : Text);
-                Row("Reaches down to", h.tower + " pad, " + Phys.Km(h.TipHeight));
-                Row("Next pass over " + h.tower, h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
-                if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Bring propellant to the hub and unload it there to raise it.");
-                else if (!Waiting(v)) NextLine("ride " + h.tower + "'s lift to the pad and wait there. The tip's grapple takes the ship as it comes down.");
+                if (h.rail)
+                {
+                    Row("Catches off", h.tower + "'s launch rail, " + Phys.Km(h.TipHeight) + " up");
+                    Row("Rail speed", h.railSpeed.ToString("N0") + " m/s");
+                    Row("Next catch", h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
+                    if (h.TooLow) NextLine("the hub has sunk too far: its tip would be in the air. Bring propellant to the hub and unload it there to raise it.");
+                    else if (v == null || v.GetComponent<RailRide>() == null) NextLine("load a ship onto " + h.tower + "'s launch rail and fire for the catch. The rail picks the moment and the speed.");
+                }
+                else
+                {
+                    Row("Reaches down to", h.tower + " pad, " + Phys.Km(h.TipHeight));
+                    Row("Next pass over " + h.tower, h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
+                    if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Bring propellant to the hub and unload it there to raise it.");
+                    else if (!Waiting(v)) NextLine("ride " + h.tower + "'s lift to the pad and wait there. The tip's grapple takes the ship as it comes down.");
+                }
                 if (h.sunk > 1)
                 {
                     double p = here ? Skyhook.Propellant(v) : 0;
@@ -142,6 +185,40 @@ namespace Megastructures
             Row("Skyhook tip arrives in", Clock(wait), wait < 60 ? Leaf : Text);
             Note("Stay on the pad. As the tip comes down it all but stops overhead, and its grapple pulls the ship in.");
             if (wait > 30 && GUILayout.Button("Warp to the catch")) Do("Warping", () => Skyhooks.WarpTo(h));
+        }
+
+        /// <summary>On the launch rail's sled, with a rail skyhook spinning: fire for the catch, or wait for it.</summary>
+        bool RailCatchPanel(RailRide ride, TowerSite t)
+        {
+            Skyhook h = Skyhooks.RailOver(t);
+            if (h == null || !h.Spinning) return false;
+            double ut = Planetarium.GetUniversalTime();
+            Divider();
+            if (h.TooLow) { Row(h.name, "too low to catch", Rust); return false; }
+            Row(h.name, "spinning", Leaf);
+            if (ride.catchFor == null)
+            {
+                Row("Next catch", Clock(h.NextPass(ut) - ut));
+                Note("The rail throws the ship at " + h.railSpeed.ToString("N0") + " m/s at just the right moment; " + Clock(h.coast) + " later the tip comes down to the top of its arc and takes it.");
+                if (FireButton("FIRE FOR THE CATCH")) Do("Timing", () => { ride.TimeFor(h); Say("Set to fire in " + Clock(ride.armAt - Planetarium.GetUniversalTime()) + "."); });
+                return false;
+            }
+            Row("Fires in", Clock(ride.armAt - ut), ride.armAt - ut < 30 ? Leaf : Text);
+            Row("Catch", "in " + Clock(ride.catchPass - ut) + ", " + Phys.Km(h.TipHeight) + " up");
+            if (ride.armAt - ut > 30 && GUILayout.Button("Warp to the firing")) Do("Warping", () => Skyhooks.WarpTo(ride.armAt - 15));
+            if (GUILayout.Button("Cancel the catch")) Do("Cancelling", () => ride.Untime());
+            return true;
+        }
+
+        /// <summary>Thrown off the rail, on the way up to the rail skyhook's tip.</summary>
+        void CoastFlight(Vessel v, RailCoast c)
+        {
+            Skyhook h = c.hook; double ut = Planetarium.GetUniversalTime();
+            Head(h.name, Sky);
+            Big("Catch in " + Clock(c.pass - ut));
+            Row("Tip", Phys.Km(c.Miss(ut)) + " away");
+            Note("Hands off: the ship is held on its arc until the grapple takes it.");
+            if (GUILayout.Button("Wave off: no catch")) Do("Waving off", () => c.WaveOff("Waved off. Flying on: engines!"));
         }
 
         /// <summary>The ride on the hook's tip.</summary>
