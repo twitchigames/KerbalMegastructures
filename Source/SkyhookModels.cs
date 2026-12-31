@@ -20,7 +20,7 @@ namespace Megastructures
         static readonly Dictionary<Skyhook, Yoke> yokes = new Dictionary<Skyhook, Yoke>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
         static bool broken;
-        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Clunk = 0.25, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
+        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Clunk = 0.25, CloseSeconds = 1.2, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
 
         /// <summary>How the ship stands against a point and an up direction: its top above it, and its widest reach from the line up through it.</summary>
         public static void Measure(Vessel v, Vector3d at, Vector3d up, out double top, out double radius)
@@ -42,7 +42,8 @@ namespace Megastructures
         {
             HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
             Vessel v = FlightGlobals.ActiveVessel;
-            if (ride == null && v != null && Skyhooks.Waiting(v) == h)
+            bool waiting = ride == null && v != null && Skyhooks.Waiting(v) == h;
+            if (waiting)
             {
                 // Over the ship on the pad: measured from the pad, straight up from the world's centre.
                 TowerSite t = h.Tower;
@@ -62,11 +63,17 @@ namespace Megastructures
             spread = open;
             if (ride != null || (!double.IsNaN(h.grabUT) && (double.IsNaN(h.releaseUT) || h.releaseUT < h.grabUT)))
             {
+                // Already shut as it takes the ship: a little bounce as the pins lock.
                 double since = ut - h.grabUT;
-                double p = Math.Max(0, Math.Min(1, (since - 0.3) / 1.5));
+                spread = shut - (since >= 0 && since < 0.35 ? Math.Sin(since / 0.35 * Math.PI) * Clunk : 0);
+            }
+            else if (waiting)
+            {
+                // The arms swing in during the last moments before the tip arrives, so the pins meet the hull as it catches.
+                double before = h.NextPass(ut) - ut - Skyhooks.Early;
+                double p = Math.Max(0, Math.Min(1, 1 - before / CloseSeconds));
                 double ease = p * p * (3 - 2 * p);
-                double clunk = since > 1.8 && since < 2.2 ? Math.Sin((since - 1.8) / 0.4 * Math.PI) * Clunk : 0;    // a little bounce as the pins lock
-                spread = open - (open - shut) * ease - clunk;
+                spread = open - (open - shut) * ease;
             }
             else if (!double.IsNaN(h.releaseUT) && ut - h.releaseUT < 0.6)
             {

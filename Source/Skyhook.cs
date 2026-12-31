@@ -573,6 +573,8 @@ namespace Megastructures
     public static class Skyhooks
     {
         static double last = double.NaN;
+        /// <summary>How long before the pass the grapple takes the ship.</summary>
+        public const double Early = 0.5;
 
         public static Skyhook Over(TowerSite t) { return t == null || MegaScenario.Instance == null ? null : MegaScenario.Instance.hooks.Find(h => h.tower == t.name); }
 
@@ -600,7 +602,7 @@ namespace Megastructures
             if (w == null) { last = ut; return; }
             double pass = w.NearestPass(ut), was = double.IsNaN(last) ? ut : last;
             last = ut;
-            if (was < pass - 0.5 && ut >= pass - 0.5 || Math.Abs(ut - pass) < 0.5) { PadWarp.Restore(); HookRide.Grab(v, w); return; }
+            if (was < pass - Early && ut >= pass - Early || Math.Abs(ut - pass) < Early) { PadWarp.Restore(); HookRide.Grab(v, w); return; }
             SlowFor(w.NextPass(ut) - ut);
         }
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.18 - 2026-12-31 (test build)
+- **The yoke grips in time.** Its arms used to start closing after it had taken the ship, so it hung open for a second and a half with the ship already moving. Now they swing in over the last 1.2 s before the tip arrives, the pins meet the hull just as it catches, and lock with a small bump.
+
+
 ## 0.5.17 - 2026-12-31 (test build)
 - **The yoke swings the right way.** Its pins should lie along the axis the hook turns about, square to the orbit, so it pivots round them; it was facing by the tip's motion, which tipped the pins over, and it swung sideways in its own plane instead. It now takes its facing from the hub's orbit: up the cable, pins square to the orbit, all the way round.
 

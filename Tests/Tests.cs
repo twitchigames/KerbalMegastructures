@@ -657,8 +657,8 @@ static class T {
     bool rising=true; for(int i=1;i<ks.Length;i++) if(ks[i].value<ks[i-1].value-1e-6) rising=false; Is("  widening smoothly with distance",rising); }
   { // the yoke: a fork whose pins close on the ship's sides at its centre of mass
     var hh=new Skyhook{clawAlong=3,clawTop=4,clawRadius=1.5}; double pins,arms,sp; hh.grabUT=100; double yopen=1.5+HookModels.Open, yshut=1.5+HookModels.Grip;
-    HookModels.Pose(hh,100.1,out pins,out arms,out sp); double yk0=sp; HookModels.Pose(hh,101,out pins,out arms,out sp); double yk1=sp; HookModels.Pose(hh,102,out pins,out arms,out sp); double yk2=sp; HookModels.Pose(hh,103,out pins,out arms,out sp); double yk3=sp;
-    Is("yoke: on a catch the arms start open, close in, bump as the pins lock, then hold on the hull",Math.Abs(yk0-yopen)<1e-9&&yk1<yopen&&yk1>yshut&&yk2<yshut&&Math.Abs(yk3-yshut)<1e-9);
+    HookModels.Pose(hh,100,out pins,out arms,out sp); double yk0=sp; HookModels.Pose(hh,100.17,out pins,out arms,out sp); double yk1=sp; HookModels.Pose(hh,101,out pins,out arms,out sp); double yk2=sp;
+    Is("yoke: already shut on the hull as it takes the ship, a little bump as the pins lock, then holding",Math.Abs(yk0-yshut)<1e-9&&yk1<yshut&&Math.Abs(yk2-yshut)<1e-9);
     Is("  its pins at the ship's centre of mass, its crown clear above the ship's top",pins==3&&Math.Abs(arms-(4+HookModels.Clearance))<1e-9);
     Near("  the cable ends at the crown (m above the tip)",HookModels.Lift(hh),3+4+HookModels.Clearance+0.5,1e-9);
     hh.releaseUT=110; HookModels.Pose(hh,110.3,out pins,out arms,out sp); double yr1=sp; HookModels.Pose(hh,111,out pins,out arms,out sp);
