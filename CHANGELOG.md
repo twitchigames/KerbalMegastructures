@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.26 - 2027-01-01 (test build)
+- **The yoke's jets steer it.** Instead of flickering at random, they fire against the way the yoke is pushing itself: on the way in, the push that would close the gap to your ship and match its motion just as the catch comes (so they blow away from the ship while it closes, and towards it as it brakes); while it draws the ship in, they blow towards the ship, holding against the pull. Each end of the crown has five jets: outwards, up and down the cable, fore and aft. The harder the push, the longer the jet.
+
 ## 0.5.25 - 2027-01-01 (test build)
 - **The yoke no longer shrinks onto the ship.** 0.5.22 sized the pins to the hull, but most part meshes only give the game their box, and it was reading the box's corners, which it threw away as off to the side; only small parts were left, so the pins closed right into the middle of the ship and the yoke looked squashed. It now takes each box's reach along the pins, when the pins' line passes through it.
 - **Thrusters on the yoke.** Little white jets flicker from the ends of the crown, out sideways and fore and aft, as it trims itself in over the ship in the last 12 seconds before the catch and while it draws the ship in.

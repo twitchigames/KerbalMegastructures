@@ -539,6 +539,14 @@ namespace Megastructures
         public double tonnes;                    // the ship's mass when caught
         public Vector3d caughtAt;                // the tip's velocity when it caught the ship
         double grabbed, along, alongOff;
+
+        /// <summary>How far the ship still is from where the yoke holds it, while it is drawn in (zero once it is).</summary>
+        public Vector3d Offset(double ut)
+        {
+            double pull = Math.Max(0, 1 - (ut - grabbed) / PullSeconds);
+            Vector3d fw, up; Frame(ut, out fw, out up);
+            return (up * alongOff + side) * (pull * pull);
+        }
         Vector3d side;
         // The ship's shape when caught: each part's place and facing relative to the root, put back exactly before it is let go.
         readonly List<Part> shapeParts = new List<Part>(); readonly List<Vector3d> shapeAt = new List<Vector3d>(); readonly List<Quaternion> shapeTurn = new List<Quaternion>();

@@ -235,19 +235,19 @@ namespace Megastructures
         }
 
         /// <summary>
-        /// Little thruster puffs from the ends of the crown, as the yoke trims itself in over the ship in the last seconds
-        /// before the catch and while it draws the ship in: short flickering white jets, out sideways and fore and aft.
+        /// Thruster puffs from the ends of the crown, fired against the way the yoke is steering: on the way in, the jets
+        /// that would close the gap to the ship and match its motion by the moment of the catch; while it draws the ship
+        /// in, the jets that hold it against the pull, blowing towards the ship. Short, flickering white jets.
         /// </summary>
         static void Puffs(Skyhook h, Yoke m, double ut, float w, float L)
         {
-            Vessel v = FlightGlobals.ActiveVessel;
-            bool coming = v != null && (Skyhooks.Waiting(v) == h || RailCoast.HookOf(v) == h) && h.NextPass(ut) - ut < PuffBefore;
-            bool drawing = HookRide.Current != null && HookRide.Current.hook == h && ut - h.grabUT < PuffAfter;
+            Vector3d steer;         // the way the exhaust goes, in the world, scaled 0 to 1
+            bool on = Steer(h, ut, out steer);
             if (m.puffs == null)
             {
-                if (!coming && !drawing) return;
+                if (!on) return;
                 if (puffMat == null) puffMat = new Material(Visuals.LineShader());
-                m.puffs = new LineRenderer[6];
+                m.puffs = new LineRenderer[JetWay.Length];
                 for (int i = 0; i < m.puffs.Length; i++)
                 {
                     GameObject g = new GameObject("MegaYokePuff"); g.layer = 15;
@@ -259,19 +259,53 @@ namespace Megastructures
                     m.puffs[i] = l;
                 }
             }
-            // Six jets: out from each end of the crown, and fore and aft from each end.
-            Vector3[] from = { new Vector3(-w, L, 0), new Vector3(w, L, 0), new Vector3(-w, L, 0), new Vector3(w, L, 0), new Vector3(-w, L, 0), new Vector3(w, L, 0) };
-            Vector3[] way = { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 0, 1), new Vector3(0, 0, -1), new Vector3(0, 0, -1) };
+            // The exhaust's way in the yoke's own terms.
+            Vector3 local = Quaternion.Inverse(m.root.transform.rotation) * (Vector3)steer;
             double t = Time.realtimeSinceStartup;
             for (int i = 0; i < m.puffs.Length; i++)
             {
                 LineRenderer l = m.puffs[i];
-                bool on = (coming || drawing) && Math.Sin(t * (5.1 + i * 0.9) + i * 2.3) + Math.Sin(t * 3.7 + i) * 0.5 > 0.55;
-                l.gameObject.SetActive(on);
-                if (!on) continue;
-                float len = (float)(0.8 + 0.7 * Math.Abs(Math.Sin(t * 29 + i * 1.3)));
-                l.SetPosition(0, from[i]); l.SetPosition(1, from[i] + way[i] * len);
+                Vector3 way = JetWay[i];
+                double push = on ? way.x * local.x + way.y * local.y + way.z * local.z : 0;
+                bool fire = push > 0.25 && Math.Sin(t * (7.1 + i * 1.3) + i * 2.1) > -0.6;      // a little stutter, as RCS does
+                l.gameObject.SetActive(fire);
+                if (!fire) continue;
+                Vector3 from = new Vector3(JetEnd[i] * w, L, 0);
+                float len = (float)((0.5 + 1.5 * Math.Min(1, push)) * (0.85 + 0.15 * Math.Sin(t * 31 + i)));
+                l.SetPosition(0, from); l.SetPosition(1, from + way * len);
             }
+        }
+
+        // Each end of the crown has five jets: outwards, up and down the cable, fore and aft.
+        static readonly Vector3[] JetWay = { new Vector3(-1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(0, 0, -1),
+                                             new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(0, 0, -1) };
+        static readonly float[] JetEnd = { -1, -1, -1, -1, -1, 1, 1, 1, 1, 1 };
+
+        /// <summary>Which way the yoke's exhaust should blow now, or false if its thrusters are quiet.</summary>
+        public static bool Steer(Skyhook h, double ut, out Vector3d exhaust)
+        {
+            exhaust = new Vector3d(0, 0, 0);
+            Vessel v = FlightGlobals.ActiveVessel;
+            HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
+            if (ride != null)
+            {
+                if (ut - h.grabUT >= PuffAfter) return false;
+                Vector3d off = ride.Offset(ut);
+                if (off.magnitude < 0.05) return false;
+                exhaust = Phys.Norm(off) * Math.Min(1, off.magnitude / 2);      // held against the pull: blowing towards the ship
+                return true;
+            }
+            if (v == null || (Skyhooks.Waiting(v) != h && RailCoast.HookOf(v) != h)) return false;
+            double left = h.NextPass(ut) - Skyhooks.Early - ut;
+            if (left > PuffBefore || left < 0.05) return false;
+            // The push that would bring the yoke onto the ship, moving with it, just as the time runs out.
+            Vector3d yoke = h.TipAt(ut) + Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut))) * h.clawAlong;
+            Vector3d gap = Phys.Sub(HookRide.Com(v), yoke), closing = Phys.Sub(Phys.OrbitVel(v.orbit, ut), h.TipVelocity(ut));
+            double T = Math.Max(left, 0.5);
+            Vector3d push = gap * (6 / (T * T)) + closing * (4 / T);
+            if (push.magnitude < 0.05) return false;
+            exhaust = Phys.Norm(push) * (-Math.Min(1, push.magnitude / 20));
+            return true;
         }
 
         /// <summary>Metres from the middle of the reel to where the cable leaves its fairlead.</summary>

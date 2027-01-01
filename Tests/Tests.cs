@@ -695,10 +695,15 @@ static class T {
       Is("  1% slow off the rail: forecast to pass low and behind, kilometres off",fm>1000&&fa<0&&fh<0);
       Console.WriteLine("     1% slow: "+(fm/1000).ToString("F1")+" km off ("+(fa/1000).ToString("F1")+" up, "+(fh/1000).ToString("F1")+" along, "+(fs/1000).ToString("F2")+" side)");
       Planetarium.UT=exitUT+10; OrbitPhysicsManager.held=0; Call(coast,"FixedUpdate"); Is("  flies freely meanwhile: not held on rails, still waiting",cvs.GetComponent<RailCoast>()==coast&&OrbitPhysicsManager.held==0);
+      { double tq=rpass-5; Planetarium.UT=tq; Vector3d yk=rh.TipAt(tq)+Phys.Norm(Phys.Sub(rh.HubAt(tq),rh.TipAt(tq)))*rh.clawAlong, off=upE*400;
+        cvs.transform.position=(Vector3)(yk+off); cvs.O.vel=Phys.Swap(rh.TipVelocity(tq)); var actWas=FlightGlobals.A; FlightGlobals.A=cvs; Vector3d jx; bool st=HookModels.Steer(rh,tq,out jx);
+        Is("  the yoke's jets blow away from the ship as it closes in on it",st&&Vector3d.Dot(jx,off)<0);
+        Is("  and are quiet well before the catch",!HookModels.Steer(rh,rpass-60,out jx)); FlightGlobals.A=actWas; }
       Vector3d catchVel=rh.TipVelocity(rpass)+new Vector3d(5,0,0); cvs.O.vel=Phys.Swap(catchVel);
       double rc0=m.Stat("railCatches"), hc1=m.Stat("hookCatches"); Planetarium.UT=rpass-0.4; cvs.transform.position=(Vector3)(rh.TipAt(rpass-0.4)+upE*800); Call(coast,"FixedUpdate"); var rride=cvs.GetComponent<HookRide>();
       Is("  within reach as the tip comes down: the grapple takes it, counted as a rail catch",rride!=null&&cvs.GetComponent<RailCoast>()==null&&m.Stat("railCatches")==rc0+1&&m.Stat("hookCatches")==hc1);
       Near("  charged only for the speed it adds: caught moving at (m/s)",rride.caughtAt.magnitude,catchVel.magnitude,0.01);
+      { Vector3d jx; Vector3d ro=rride.Offset(rpass-0.3); Is("  drawing the ship in, they blow towards it, against the pull",HookModels.Steer(rh,rpass-0.3,out jx)&&ro.magnitude>0.05&&Vector3d.Dot(jx,ro)>0); }
       double railSink=rh.SinkFor(8,rride.caughtAt,rh.NextTop(rpass)), padSink=h.SinkFor(8,h.TipVelocity(h.NextPass(rpass)),h.NextTop(h.NextPass(rpass)));
       Console.WriteLine("     8 t flung off the top: rail hook sinks "+(railSink/1000).ToString("F2")+" km, tower hook "+(padSink/1000).ToString("F2")+" km");
       Is("  a fling off the top costs the rail hook less than the tower hook",railSink<padSink);
