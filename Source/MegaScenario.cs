@@ -155,7 +155,7 @@ namespace Megastructures
         public override void OnSave(ConfigNode node)
         {
             Safe("progress", () => { node.AddValue("version", 6); foreach (int i in done) node.AddValue("done", i); });
-            Safe("window", () => { foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
+            Safe("window", () => { node.AddValue("tools", Tools ? "True" : "False"); foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); if (launchTower != "") node.AddValue("launchTower", launchTower); });
             Safe("skyhooks", () => { foreach (Skyhook h in hooks) h.Save(node.AddNode("SKYHOOK")); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
@@ -204,6 +204,7 @@ namespace Megastructures
             visited.Clear(); foldedWorlds.Clear(); hidden.Clear();
             foreach (string k in node.GetValues("visited")) visited.Add(k);
             foreach (string k in node.GetValues("foldedWorld")) foldedWorlds.Add(k);
+            if (node.HasValue("tools")) Tools = node.GetValue("tools") == "True";
             foreach (string k in node.GetValues("hidden")) hidden.Add(k);
             // Nothing from the save that was loaded before may linger: the window's picks and the markers' target.
             Ui.Forget(); ElevatorMarkers.Target = null;
@@ -239,7 +240,11 @@ namespace Megastructures
 
         // ---- progression ----
         /// <summary>Buttons that skip the flying: always in sandbox and science, and in career when testMode is on.</summary>
-        public static bool Shortcuts { get { return !Career || Cfg.Test; } }
+        /// <summary>The test shortcuts: offered in sandbox and in test mode, and shown only while Test tools is on.</summary>
+        public static bool Shortcuts { get { return ToolsAllowed && Tools; } }
+        public static bool ToolsAllowed { get { return !Career || Cfg.Test; } }
+        /// <summary>Test tools switched on in the window's footer. Kept with the save.</summary>
+        public static bool Tools;
         public static bool Career { get { return HighLogic.CurrentGame != null && HighLogic.CurrentGame.Mode.ToString() == "CAREER"; } }
 
         /// <summary>

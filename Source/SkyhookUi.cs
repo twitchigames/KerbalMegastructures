@@ -94,9 +94,16 @@ namespace Megastructures
         }
 
         /// <summary>A skyhook's box in its world.</summary>
+        /// <summary>A skyhook of its own, not over a tower: a box of the world's one-open-at-a-time kind.</summary>
         void HookPanel(Vessel v, CelestialBody b, Skyhook h)
         {
-            Head(h.name, Sky);
+            Fold(h.name, Sky, HookState(h));
+            HookBody(v, b, h);
+        }
+
+        /// <summary>What a skyhook's box or tab holds.</summary>
+        void HookBody(Vessel v, CelestialBody b, Skyhook h)
+        {
             double ut = Planetarium.GetUniversalTime();
             bool here = v != null && v.mainBody == b;
             string slot = here ? h.SlotProblem(v) : "away";
@@ -148,14 +155,14 @@ namespace Megastructures
                     Row("Rail speed", h.railSpeed.ToString("N0") + " m/s");
                     Row("Next catch", h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
                     if (h.TooLow) NextLine("the hub has sunk too far: its tip would be in the air. Bring propellant to the hub and unload it there to raise it.");
-                    else if (v == null || v.GetComponent<RailRide>() == null) NextLine("load a ship onto " + h.tower + "'s launch rail and fire for the catch. The rail picks the moment and the speed.");
+                    else if (v == null || v.GetComponent<RailRide>() == null) NextLine("load a ship onto the launch rail and fire for the catch.");
                 }
                 else
                 {
                     Row("Reaches down to", h.tower + " pad, " + Phys.Km(h.TipHeight));
                     Row("Next pass over " + h.tower, h.TooLow ? "not catching" : Clock(h.NextPass(ut) - ut));
                     if (h.TooLow) NextLine("the hub has sunk too far: the tip would hit the tower. Bring propellant to the hub and unload it there to raise it.");
-                    else if (!Waiting(v)) NextLine("ride " + h.tower + "'s lift to the pad and wait there. The tip's grapple takes the ship as it comes down.");
+                    else if (!Waiting(v)) NextLine("ride the lift to the pad and wait there.");
                 }
                 if (h.sunk > 1)
                 {
@@ -199,8 +206,7 @@ namespace Megastructures
             if (ride.catchFor == null)
             {
                 Row("Next catch", Clock(h.NextPass(ut) - ut));
-                Note("The rail throws the ship at " + h.railSpeed.ToString("N0") + " m/s at just the right moment; " + Clock(h.coast) + " later the tip comes down to the top of its arc and takes it.");
-                if (FireButton("FIRE FOR THE CATCH")) Do("Timing", () => { ride.TimeFor(h); Say("Set to fire in " + Clock(ride.armAt - Planetarium.GetUniversalTime()) + "."); });
+                if (HelpButton("FIRE FOR THE CATCH", "The rail throws the ship at " + h.railSpeed.ToString("N0") + " m/s at just the right moment; " + Clock(h.coast) + " later the tip comes down to the top of its arc and takes it.")) Do("Timing", () => { ride.TimeFor(h); Say("Set to fire in " + Clock(ride.armAt - Planetarium.GetUniversalTime()) + "."); });
                 return false;
             }
             Row("Fires in", Clock(ride.armAt - ut), ride.armAt - ut < 30 ? Leaf : Text);

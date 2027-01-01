@@ -112,9 +112,61 @@ namespace Megastructures
             return false;
         }
 
+        /// <summary>Which tab each tower's box shows: the tower itself, its skyhook, or its rail skyhook.</summary>
+        static readonly Dictionary<string, int> towerTab = new Dictionary<string, int>();
+
+        /// <summary>The hooks a tower's box has tabs for, in tab order after the tower's own (null).</summary>
+        static List<Skyhook> TowerTabs(TowerSite t)
+        {
+            List<Skyhook> l = new List<Skyhook> { null };
+            Skyhook th = Skyhooks.Over(t), rh = Skyhooks.RailOver(t);
+            if (th != null) l.Add(th);
+            if (rh != null) l.Add(rh);
+            return l;
+        }
+
+        /// <summary>A tower's box: one line folded, with its state and its hooks' next catches; open, a tab for the tower and one for each of its hooks.</summary>
         void TowerPanel(Vessel v, CelestialBody b, TowerSite t, double far)
         {
-            Head(t.name, Sky);
+            List<Skyhook> hooks = TowerTabs(t);
+            Fold(t.name, Sky, TowerSummary(t, hooks, far));
+            int tab; towerTab.TryGetValue(t.name, out tab); if (tab >= hooks.Count) tab = 0;
+            if (hooks.Count > 1)
+            {
+                string[] names = new string[hooks.Count];
+                for (int i = 0; i < hooks.Count; i++) names[i] = hooks[i] == null ? "Tower" : hooks[i].rail ? "Rail skyhook" : "Skyhook";
+                tab = Tabs(tab, names); towerTab[t.name] = tab;
+            }
+            if (hooks[tab] != null) { HookBody(v, b, hooks[tab]); return; }
+            TowerBody(v, b, t, far);
+        }
+
+        static string TowerSummary(TowerSite t, List<Skyhook> hooks, double far)
+        {
+            List<string> l = new List<string>();
+            l.Add(!t.Open ? "building, " + (t.Built / Math.Max(1, t.Height) * 100).ToString("F0") + "%" : far < Range ? "in range" : "open");
+            foreach (Skyhook h in hooks) if (h != null) l.Add((h.rail ? "rail hook " : "hook ") + HookState(h));
+            return string.Join(", ", l.ToArray());
+        }
+
+        /// <summary>A hook's state in a few words: its next catch, or how far its building has got.</summary>
+        static string HookState(Skyhook h)
+        {
+            if (h.Spinning) return h.TooLow ? "too low" : Short(h.NextPass(Planetarium.GetUniversalTime()) - Planetarium.GetUniversalTime());
+            if (h.SpinningUp) return "spinning up";
+            return h.PartsDone ? "needs cable" : "building";
+        }
+
+        /// <summary>A wait in one unit: hours, minutes or seconds.</summary>
+        static string Short(double s)
+        {
+            if (s >= 7200) return Math.Floor(s / 3600) + " h";
+            if (s >= 60) return Math.Floor(s / 60) + " min";
+            return Math.Max(0, Math.Floor(s)) + " s";
+        }
+
+        void TowerBody(Vessel v, CelestialBody b, TowerSite t, double far)
+        {
             bool here = v != null && far < Range && v.LandedOrSplashed;
             if (InEditor && b.isHomeWorld) LaunchFrom(t);
             if (v == null || far == double.MaxValue) { }
@@ -155,13 +207,11 @@ namespace Megastructures
             }
             CrookBuilding(v, t, here);
             if (!here) return;
-            Line("The lift carries your ship up the middle of the tower to the pad, " + Phys.Km(Cfg.TowerTop) + " up, standing as it landed.");
             if (TowerLift.Current != null) Line("The lift is busy.");
-            else if (GUILayout.Button("Load onto the lift")) Do("Loading", () => { TowerLift.Load(v, t); Say("On the lift"); });
+            else if (HelpButton("Load onto the lift", "The lift carries your ship up the middle of the tower to the pad, " + Phys.Km(Cfg.TowerTop) + " up, standing as it landed.")) Do("Loading", () => { TowerLift.Load(v, t); Say("On the lift"); });
             if (!t.CrookDone) return;
-            Line("The launch rail throws your ship from the foot of the tower: up the east face and out over the top, leaving at 60° and climbing.");
             if (RailRide.Current != null) Line("The launch rail's sled is busy.");
-            else if (GUILayout.Button("Load onto the launch rail")) Do("Loading", () => { RailRide.Load(v, t.Crook); Say("On the launch rail's sled"); });
+            else if (HelpButton("Load onto the launch rail", "The launch rail throws your ship from the foot of the tower: up the east face and out over the top, leaving at 60° and climbing.")) Do("Loading", () => { RailRide.Load(v, t.Crook); Say("On the launch rail's sled"); });
         }
 
         // ---- the crook ----

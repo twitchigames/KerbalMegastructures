@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.31 - 2027-01-01 (test build)
+- **A tidier window.**
+  - Each tower is one box, folded to a single line that says how it is and when its hooks next catch ("in range, hook 44 min, rail hook 21 min"). Open, it has a tab for the tower and one for each of its skyhooks, in place of a box each.
+  - Only one box in a world is open at a time, and the one that matters opens by itself: a tower when you are in range of it, a hook's tab when you are near its slot while building or raising it. You can still open another.
+  - Start something here folds to one line too ("4 things to plan").
+  - Explanations are behind a small ? beside their button (Load onto the lift, Load onto the launch rail, FIRE FOR THE CATCH); the hooks' Next lines are shorter.
+  - Test shortcuts are hidden until you press Test tools at the bottom of the window (kept with the save). The Built line is gone: the folded boxes say it.
+  - Taller than most of the screen, the window scrolls.
+
 ## 0.5.30 - 2027-01-01 (test build)
 - **The yoke comes in from behind.** The tip really comes down onto the ship from above, so the yoke was seen to pass through it. Now, in the last 14 seconds, it is drawn easing over onto a level run in from behind the ship, along its way, with its open face forward and square to the orbit, slowing to meet the ship just as it catches (20 m back at 5 s, 1 m at 1 s); its jets blow forward as it brakes. While it draws the ship in afterwards it is drawn round the ship, so the two go to the tip together, and the cable follows it. Only the drawing changes: the catch and the ride are as before.
 

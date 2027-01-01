@@ -82,8 +82,16 @@ namespace Megastructures
         static readonly string Title = "Kerbal Megastructures " + Version;
         public static string Version { get { Version v = typeof(Ui).Assembly.GetName().Version; return v.Major + "." + v.Minor + "." + v.Build; } }
 
+        // Taller than most of the screen, the window scrolls. How tall its contents were is measured on each repaint, and
+        // whether to scroll is only changed at the start of a layout pass, so both passes draw the same things.
+        float contentHeight; bool scrolling; Vector2 scroll;
+        static float MaxHeight { get { return Math.Max(300, Screen.height * 0.85f - 60); } }
+
         void Draw(int id)
         {
+            if (Event.current.type == EventType.Layout) scrolling = contentHeight > MaxHeight;
+            if (scrolling) scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(MaxHeight));
+            GUILayout.BeginVertical();
             try
             {
                 Contents();
@@ -94,6 +102,9 @@ namespace Megastructures
                 if (error != e.Message) Debug.LogException(e);
                 error = e.Message; inSection = false; Unfold();
             }
+            GUILayout.EndVertical();
+            if (Event.current.type == EventType.Repaint) contentHeight = GUILayoutUtility.GetLastRect().height;
+            if (scrolling) GUILayout.EndScrollView();
             GUI.DragWindow();
         }
 

@@ -42,6 +42,7 @@ static class T {
   Action accept=()=>{ foreach(var c in cs.Contracts) if(c.ContractState==Contract.State.Offered) c.st=Contract.State.Active; };
   Action tick=()=>{ t+=1; UnityEngine.Time.Now=t; foreach(var c in cs.Contracts.ToArray()) if(c.ContractState==Contract.State.Active) foreach(var p in c.ps) p.Tick(); };
   Func<int> done=()=>cs.Contracts.FindAll(c=>c.ContractState==Contract.State.Completed).Count;
+  MegaScenario.Tools=true;  // the test shortcuts, as with Test tools shown
   Action<string> press=q=>{ GUILayout.Press=q; Call(ui,"DrawTest"); if(GUILayout.Press!=null){Is("button exists: "+q,false);GUILayout.Press=null;} Call(ui,"Update"); };
   Is("stock generator gets nothing",Contract.Generate(typeof(MegaContract),0,1,Contract.State.Generated)==null);
   var mt=new KSPAchievements.CelestialBodySubtree{Body=Mun}; ProgressTracking.I.celestialBodyNodes=new[]{new KSPAchievements.CelestialBodySubtree{Body=K},mt};
@@ -564,7 +565,10 @@ static class T {
     sm.visited.Add("Mun"); nsw=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(nsw); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(so); GUILayout.Show=false; w=nsw.ToString();
     Is("  once a ship has been to the Mun: the Mun, with its own tower, launch station and ring buttons",w.Contains("Mun")&&w.Contains("[Plan a launch station]")&&System.Text.RegularExpressions.Regex.Matches(w,"Plan a space tower").Count==2&&System.Text.RegularExpressions.Regex.Matches(w,"Plan an orbital ring").Count==2);
     GUILayout.Press="head:Start something here"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null);
-    Is("  two boxes of the same name in different worlds fold apart",Ui.Collapsed.Contains("Kerbin/Start something here")&&!Ui.Collapsed.Contains("Mun/Start something here")); Ui.Collapsed.Clear();
+    { var ob=(Dictionary<string,string>)typeof(Ui).GetField("openBox",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null); string ko; ob.TryGetValue("Kerbin",out ko);
+      Is("  Start something here is one line until opened; opening it opens only that world's",ko=="Start something here"&&!ob.ContainsKey("Mun"));
+      var sw2=new System.IO.StringWriter(); GUILayout.Show=true; Console.SetOut(sw2); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(so); GUILayout.Show=false;
+      Is("  folded, it says how many things there are to plan",sw2.ToString().Contains("things to plan")); Ui.ForgetOpen(); }
     HighLogic.CurrentGame.Mode=mode; HighLogic.LoadedScene=sc; HighLogic.LoadedSceneIsFlight=fl; typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m}); }
   { // several open towers on Kerbin: the VAB picks which one ships launch from
     var keepT=new List<TowerSite>(m.towers); m.towers.Clear(); string keepL=m.launchTower; bool keepTo=m.launchToTower;
@@ -726,6 +730,18 @@ static class T {
       double tt=sr.armAt-0.01; double left=-1; for(int i=0;i<20000&&rsv.GetComponent<RailRide>()!=null;i++){ Planetarium.UT=tt; Call(sr,"FixedUpdate"); tt+=0.02; }
       var sc2=rsv.GetComponent<RailCoast>(); if(sc2!=null) left=sc2.pass-Planetarium.UT;
       Near("  and leaves the rail on time, coasting for the pass (s)",left,rh.coast,0.1);
+      { // the twin: the tower's box folds to one line; tnear it, it opens, with a tab for each of its hooks
+        bool twf=HighLogic.LoadedSceneIsFlight; var tws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT; var tact=FlightGlobals.A;
+        Ui.ForgetOpen(); m.foldedWorlds.Clear(); var tfar=Ship(K,ht.lat+5,ht.lon,5,null); tfar.Landed=true; FlightGlobals.A=tfar;
+        Func<string> twin=()=>{ var tsw=new System.IO.StringWriter(); var tso=Console.Out; GUILayout.Show=true; Console.SetOut(tsw); Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); Console.SetOut(tso); GUILayout.Show=false; return tsw.ToString(); };
+        string tw0=twin(); var tob=(Dictionary<string,string>)typeof(Ui).GetField("openBox",BindingFlags.NonPublic|BindingFlags.Static).GetValue(null);
+        Is("  far off: the tower's box is one line, with its hooks' next catches",!tob.ContainsKey("Kerbin")&&tw0.Contains("hook ")&&tw0.Contains("rail hook "));
+        var tnear=Ship(K,ht.lat,ht.lon+0.001,5,null); tnear.Landed=true; FlightGlobals.A=tnear; string tw1=twin(); string tko; tob.TryGetValue("Kerbin",out tko);
+        Is("  in range: it opens by itself, at the tower's tab, with tabs for both hooks",tko==ht.name&&tw1.Contains("(+) Tower")&&tw1.Contains("Skyhook")&&tw1.Contains("Rail skyhook")&&tw1.Contains("[Load onto the lift]"));
+        GUILayout.Press="head:Rail skyhook"; Call(ui,"Status"); typeof(Ui).GetMethod("Close",BindingFlags.NonPublic|BindingFlags.Static).Invoke(null,null); GUILayout.Press=null; string tw2=twin();
+        Is("  the rail skyhook's tab shows it, under the same box",tw2.Contains("Catches off")&&tw2.Contains("(+) Rail skyhook"));
+        Is("  explanations only on asking: a ? beside the button",!tw1.Contains("The lift carries your ship")&&tw1.Contains("[?]"));
+        FlightGlobals.V.Remove(tfar); FlightGlobals.V.Remove(tnear); FlightGlobals.A=tact; HighLogic.LoadedSceneIsFlight=twf; HighLogic.LoadedScene=tws; Ui.ForgetOpen(); }
       FlightGlobals.V.Remove(cvs); FlightGlobals.V.Remove(rsv); m.hooks.Remove(rh); ht.crook=kcrook; Planetarium.UT=0; }
     PadWarp.Allow(K,true); Is("  waiting on the pad: the warp height limits drop so full warp works",K.timeWarpAltitudeLimits[1]<=1000&&K.timeWarpAltitudeLimits[7]<=1000);
     PadWarp.Allow(K,false); Is("  and are put back afterwards",K.timeWarpAltitudeLimits[1]==30000&&K.timeWarpAltitudeLimits[7]==600000);

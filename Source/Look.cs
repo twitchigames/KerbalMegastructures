@@ -13,7 +13,7 @@ namespace Megastructures
         public static readonly Color Amber = new Color(1f, 0.78f, 0.29f, 1f), Sky = new Color(0.45f, 0.78f, 1f, 1f), Leaf = new Color(0.55f, 0.88f, 0.55f, 1f),
             Rust = new Color(1f, 0.6f, 0.35f, 1f), Grey = new Color(0.66f, 0.68f, 0.72f, 1f), Text = new Color(0.9f, 0.92f, 0.95f, 1f);
 
-        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule, card, go, world, worldTitle, next;
+        static GUIStyle box, title, body, note, value, big, fire, fill, done, back, rule, card, go, world, worldTitle, next, tabOn, tabOff;
         static GUIStyle markAmber, markSky, markLeaf, markRust;
         static bool inSection;
 
@@ -37,7 +37,7 @@ namespace Megastructures
         static void Styles()
         {
             // KSP unloads unused textures when the scene changes, which takes ours with them. Build again if so.
-            if (box != null && fill.normal.background != null && markSky.normal.background != null && card.normal.background != null && go.normal.background != null && next.normal.background != null) return;
+            if (box != null && fill.normal.background != null && markSky.normal.background != null && card.normal.background != null && go.normal.background != null && next.normal.background != null && tabOn != null && tabOn.normal.background != null) return;
             box = new GUIStyle(GUI.skin.box); box.padding = new RectOffset(8, 8, 5, 7);
             title = Font(13, FontStyle.Bold, Amber, TextAnchor.MiddleLeft); title.wordWrap = false;
             body = Font(12, FontStyle.Normal, Text, TextAnchor.UpperLeft);
@@ -50,6 +50,10 @@ namespace Megastructures
             worldTitle = Font(15, FontStyle.Bold, Text, TextAnchor.MiddleLeft); worldTitle.wordWrap = false;
             // A Next line: the one step to do now, on an amber strip so it stands out from everything else.
             next = Font(12, FontStyle.Bold, new Color(1f, 0.9f, 0.6f, 1f), TextAnchor.UpperLeft); next.normal.background = Solid(new Color(1f, 0.78f, 0.29f, 0.16f)); next.padding = new RectOffset(5, 5, 3, 3);
+            // Tabs: buttons, the picked one lit in sky blue.
+            tabOff = new GUIStyle(GUI.skin.button); tabOff.fontSize = 11; tabOff.padding = new RectOffset(4, 4, 3, 3);
+            tabOn = new GUIStyle(tabOff); tabOn.normal.background = Framed(new Color(0.45f, 0.78f, 1f, 0.22f), Sky); tabOn.border = new RectOffset(3, 3, 3, 3); tabOn.normal.textColor = Sky; tabOn.fontStyle = FontStyle.Bold;
+            tabOn.hover.background = tabOn.normal.background; tabOn.hover.textColor = Sky;
             fire = new GUIStyle(GUI.skin.button); fire.fontSize = 16; fire.fontStyle = FontStyle.Bold; fire.richText = true;
             fill = Block(Sky); done = Block(Leaf); back = Block(new Color(1, 1, 1, 0.08f)); rule = Block(new Color(1, 1, 1, 0.14f));
             markAmber = Block(Amber); markSky = Block(Sky); markLeaf = Block(Leaf); markRust = Block(Rust);
@@ -112,6 +116,76 @@ namespace Megastructures
                 return;
             }
             GUILayout.Space(2);
+        }
+
+        // ---- one box open at a time ----
+        // Structure boxes and Start something here fold to a single line, with a short summary, and only one in each
+        // world is open at a time. When what the ship is doing points at a box (near a tower, at a hook's slot), that box
+        // opens by itself; the player can still open another.
+        static readonly Dictionary<string, string> openBox = new Dictionary<string, string>(), lastFocus = new Dictionary<string, string>();
+
+        /// <summary>The box in this world that what the ship is doing points at, or null. When it changes, that box opens. True if it just changed.</summary>
+        static bool Focus(string key)
+        {
+            string was; lastFocus.TryGetValue(foldScope, out was);
+            if (key == was) return false;
+            lastFocus[foldScope] = key;
+            if (key != null) openBox[foldScope] = key;
+            return key != null;
+        }
+
+        static bool IsOpen(string key) { string o; return openBox.TryGetValue(foldScope, out o) && o == key; }
+        public static void ForgetOpen() { openBox.Clear(); lastFocus.Clear(); }
+
+        /// <summary>Starts a box that is one of the world's one-open-at-a-time boxes. Folded, it shows its name, the summary, and nothing else.</summary>
+        static void Fold(string s, Color accent, string summary)
+        {
+            Styles(); Close();
+            GUILayout.BeginVertical(box); inSection = true;
+            bool open = IsOpen(s), now = open;
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(false, "", Mark(accent), GUILayout.Width(open ? 3 : 7), GUILayout.Height(17))) now = !now;
+            GUILayout.Space(open ? 5 : 1);
+            title.normal.textColor = open ? accent : new Color(accent.r * 0.7f, accent.g * 0.7f, accent.b * 0.7f, accent.a);
+            if (GUILayout.Toggle(false, s, title)) now = !now;
+            if (!open && !string.IsNullOrEmpty(summary)) GUILayout.Label(summary, note);
+            GUILayout.Label(open ? "-" : "+", value, GUILayout.Width(14));
+            GUILayout.EndHorizontal();
+            if (now != open) { if (now) openBox[foldScope] = s; else openBox.Remove(foldScope); open = now; }
+            if (!open)
+            {
+                GUILayout.BeginArea(new Rect(0, -100000, 360, 50000));
+                wasEnabled = GUI.enabled; GUI.enabled = false; folded = true;
+                return;
+            }
+            GUILayout.Space(2);
+        }
+
+        /// <summary>A row of tabs inside a box; returns the one picked.</summary>
+        static int Tabs(int picked, string[] names)
+        {
+            Styles();
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < names.Length; i++)
+                if (GUILayout.Toggle(i == picked, names[i], i == picked ? tabOn : tabOff)) picked = i;
+            GUILayout.EndHorizontal();
+            GUILayout.Space(3);
+            return picked;
+        }
+
+        // ---- explanations on request ----
+        static readonly HashSet<string> helpOpen = new HashSet<string>();
+        /// <summary>A button with a small ? beside it, which shows or hides a line explaining it. True when the button is pressed.</summary>
+        static bool HelpButton(string label, string help)
+        {
+            Styles();
+            GUILayout.BeginHorizontal();
+            bool pressed = GUILayout.Button(label);
+            bool open = helpOpen.Contains(label);
+            if (GUILayout.Button(open ? "x" : "?", GUILayout.Width(24))) { if (open) helpOpen.Remove(label); else helpOpen.Add(label); }
+            GUILayout.EndHorizontal();
+            if (helpOpen.Contains(label)) Note(help);
+            return pressed;
         }
 
         static void Line(string s) { Styles(); GUILayout.Label(s, body); }

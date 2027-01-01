@@ -145,7 +145,6 @@ namespace Megastructures
                 Boxes(b, v);
                 StartPanel(b);
                 Close();
-                BuiltLine(b);
                 foreach (CelestialBody m in Moons(b)) if (Shows(m)) World(m, v);
             }
             Close();
@@ -207,14 +206,9 @@ namespace Megastructures
                 Row("Mapped from orbit", (cov * 100).ToString("F0") + "% of " + (Cfg.MapNeed * 100).ToString("F0") + "%", cov >= Cfg.MapNeed ? Leaf : Text);
                 NextLine(cov >= Cfg.MapNeed ? "done: the contract completes in a moment." : "put the survey scanner (Utility tab) on a rocket, reach orbit, switch it on and pass over the Space Center a few times. Time warp is fine.");
             }
+            FocusBoxes(b, v);
             foreach (TowerSite t in Towers.On(b))
-            {
                 TowerPanel(v, b, t, here ? Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) : double.MaxValue);
-                Skyhook th = Skyhooks.Over(t);          // a tower's skyhook sits right under it
-                if (th != null) HookPanel(v, b, th);
-                Skyhook rh = Skyhooks.RailOver(t);
-                if (rh != null) HookPanel(v, b, rh);
-            }
             if (TowerSurveyOn(b)) TowerSurveyPanel(b);
             foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b && x.Tower == null)) HookPanel(v, b, h);
 
@@ -234,6 +228,43 @@ namespace Megastructures
             if (ringWorld == b && ring == null && !welding) RingPlan(b);
 
             if (here) { DriverPanel(v, b); MappingPanel(v, b); }
+        }
+
+        /// <summary>
+        /// Which box what the ship is doing points at: a tower it is in range of, or a hook whose slot it is near while
+        /// building that hook. That box, and tab, opens by itself when it changes.
+        /// </summary>
+        void FocusBoxes(CelestialBody b, Vessel v)
+        {
+            string key = null; int tab = 0;
+            if (v != null && v.mainBody == b)
+            {
+                foreach (TowerSite t in Towers.On(b))
+                {
+                    List<Skyhook> hooks = TowerTabs(t);
+                    for (int i = 1; i < hooks.Count && key == null; i++) if (NearSlot(v, hooks[i])) { key = t.name; tab = i; }
+                    if (key == null && Phys.GroundDistance(b, v.latitude, v.longitude, t.lat, t.lon) < Range) { key = t.name; tab = 0; }
+                    if (key != null) break;
+                }
+                if (key == null) foreach (Skyhook h in M.hooks.FindAll(x => x.Body == b && x.Tower == null)) if (NearSlot(v, h)) { key = h.name; break; }
+            }
+            // The box and its tab together: a change of either opens it at that tab.
+            string was; lastTab.TryGetValue(foldScope, out was);
+            string now = key == null ? null : key + "/" + tab;
+            if (now != was)
+            {
+                lastTab[foldScope] = now;
+                if (key != null) { towerTab[key] = tab; Focus(null); Focus(key); }
+            }
+        }
+        readonly Dictionary<string, string> lastTab = new Dictionary<string, string>();
+
+        /// <summary>A ship in orbit near a hook's slot while the hook still needs building or raising.</summary>
+        static bool NearSlot(Vessel v, Skyhook h)
+        {
+            if (v.LandedOrSplashed || h.PartsDone && h.CableDone && h.sunk <= 1) return false;
+            double d, rel; h.FromHub(v, out d, out rel);
+            return d < 50000;
         }
 
         // ---- when each plan shows ----
@@ -297,7 +328,7 @@ namespace Megastructures
             HookStart(b, labels, acts, can);
             RailHookStart(b, labels, acts, can);
             if (labels.Count == 0) return;
-            Head("Start something here", Leaf);
+            Fold("Start something here", Leaf, labels.Count + (labels.Count == 1 ? " thing to plan" : " things to plan"));
             for (int i = 0; i < labels.Count; i++)
             {
                 bool was = GUI.enabled; GUI.enabled = was && can[i];
@@ -426,6 +457,7 @@ namespace Megastructures
                 GUILayout.EndHorizontal();
             }
             if (MegaScenario.Career && Cfg.Test && HighLogic.LoadedScene == GameScenes.SPACECENTER) ResetPanel();
+            if (MegaScenario.ToolsAllowed && GUILayout.Button(MegaScenario.Tools ? "Test tools: shown" : "Test tools: hidden")) Do("Tools", () => MegaScenario.Tools = !MegaScenario.Tools);
         }
 
         // ---- rides ----
