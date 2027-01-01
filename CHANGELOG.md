@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.33 - 2027-01-01 (test build)
+- **On the lift deck at the foot, not through it.** The lift placed the ship, then turned it to stand it up. KSP turns a ship about its root part, which moved its centre of mass away from where it had just been placed, so a ship stood up from lying sank through the deck at the foot. (At the top the moving lift had put it right again.) It now turns the ship first and places it after, everywhere the lift does both.
+
 ## 0.5.32 - 2027-01-01 (test build)
 - **The tower catch comes straight down again.** 0.5.30's run in from behind was meant for the rail catch only; it is now, and the tower hook's yoke is drawn where the tip really is, dropping onto the ship. The two catches are told apart in one place, by the hook, with tests on each side.
 - **Ships no longer sink into the lift deck or the pad.** The lift measured a ship's underside from its root part, but KSP places a moved ship by its centre of mass, so a ship with its root at the nose sank by the difference (about half its length). It now measures from the centre of mass. The launch rail's sled already did, and is unchanged.

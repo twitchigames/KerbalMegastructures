@@ -37,8 +37,10 @@ namespace Megastructures
             TowerLift e = Attach(v, s);
             e.r = FootDeck(s); e.stop = TopDeck(s); e.down = false;
             e.Measure(v, Stand(v));
-            Phys.Teleport(v, e.Where(), e.Velocity());
+            // Turned first, then placed: KSP turns a ship about its root part, which moves its centre of mass, and it
+            // places a ship by its centre of mass. Placed first, a ship stood up from lying sank by the gap between the two.
             e.Turn(v);
+            Phys.Teleport(v, e.Where(), e.Velocity());
             return e;
         }
 
@@ -67,8 +69,10 @@ namespace Megastructures
             double away = Math.Max(0, Planetarium.GetUniversalTime() - Structure.Num(n, "ut"));
             if (e.phase == Phase.Moving && MegaMath.Climb(ref e.r, ref e.speed, e.stop, Cfg.LiftSpeed, Cfg.ClimbAccel, away)) e.Arrive();
             if (e.phase == Phase.Clamped) e.r = TopDeck(s);
-            Phys.Teleport(v, e.Where(), e.Velocity());
+            // Turned first, then placed: KSP turns a ship about its root part, which moves its centre of mass, and it
+            // places a ship by its centre of mass. Placed first, a ship stood up from lying sank by the gap between the two.
             e.Turn(v);
+            Phys.Teleport(v, e.Where(), e.Velocity());
             return e;
         }
 
@@ -137,8 +141,8 @@ namespace Megastructures
             Vessel v = V;
             r = TopDeck(site); stop = FootDeck(site); speed = 0; down = true; holdAlt = double.NaN;
             Measure(v, Phys.Up(v));
-            Phys.Teleport(v, Where(), Velocity());
             Turn(v);
+            Phys.Teleport(v, Where(), Velocity());
             phase = Phase.Moving; lastUT = double.NaN; Unrest();
         }
 
@@ -293,8 +297,8 @@ namespace Megastructures
                 Warp();
                 if (there) Arrive();
             }
-            Phys.Move(v, Where(), Velocity());
             Turn(v);
+            Phys.Move(v, Where(), Velocity());
         }
 
         /// <summary>
