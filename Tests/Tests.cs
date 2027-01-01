@@ -703,7 +703,7 @@ static class T {
         Is("  waiting on the sled: counted as landed, so ordinary time warp runs",lv.Landed);
         { Vector3d p0=Orbit.Last.pos, keep=lv.transform.position; lv.transform.position=(Vector3)(keep+new Vector3d(0,3,0)); Orbit.Last=null; Planetarium.UT+=0.02; Call(lr,"FixedUpdate");
           Is("  slid off the shelf: flying, and put back on the sled every step instead",!lv.Landed&&Orbit.Last!=null&&Phys.Sub(Orbit.Last.pos,p0).magnitude<0.5); }
-        lr.Fire(500); Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); Is("  and flying again once the sled locks to fire",!lv.Landed); lr.Stop(); FlightGlobals.V.Remove(lv); }
+        int rails0=(int)typeof(Vessel).GetField("rails").GetValue(lv); lr.Fire(500); Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); Is("  and flying again once the sled locks to fire, put on rails for the ride",!lv.Landed&&lv.rails==rails0+1); lr.Stop(); FlightGlobals.V.Remove(lv); }
       Is("  firing for the catch: set for a pass far enough ahead",sr.catchFor==rh&&sr.armAt>30000&&Math.Abs(sr.armAt+RailRide.DoorSeconds+0.3+sr.ClearSeconds(rh.railSpeed)+rh.coast-sr.catchPass)<1e-6);
       double tt=sr.armAt-0.01; double left=-1; for(int i=0;i<20000&&rsv.GetComponent<RailRide>()!=null;i++){ Planetarium.UT=tt; Call(sr,"FixedUpdate"); tt+=0.02; }
       var sc2=rsv.GetComponent<RailCoast>(); if(sc2!=null) left=sc2.pass-Planetarium.UT;

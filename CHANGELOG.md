@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.24 - 2027-01-01 (test build)
+- **No crash into the shelf on firing.** The shelf stayed until the sled started moving, and the ship, standing on it in ordinary physics, was then moved at rail speed while still in physics, which tore it apart against the shelf. Now, as the sled locks to fire, the shelf goes and the ship is put on rails for the ride, as it was before the shelf.
+
 ## 0.5.23 - 2027-01-01 (test build)
 - **Ships no longer fall off the launch rail's sled.** 0.5.22 stopped holding a waiting ship in place without giving it anything to stand on. Now the sled has a solid shelf just under the ship's tail, square to the rail: the ship is set on it, stands there in ordinary physics like a ship on the tower pad, and counts as landed once it has settled, so time warp runs on rails. The shelf goes when the sled fires. If a ship will not stand on it (it slides or topples more than a metre), the sled holds it in place every step instead, as before, and KSP.log says so.
 

@@ -179,7 +179,7 @@ namespace Megastructures
         // ordinary physics, so KSP keeps it and time warp runs as it would on the ground. It is put in place for a few
         // steps, let go onto the shelf, and counted as landed once it has settled. If it will not stay (it slides off
         // or topples), it is held in place every step instead, as before the shelf.
-        public bool resting; bool holding; int placed; Vector3d restSpot, lastSpot;
+        public bool resting; bool holding, packedToFire; int placed; Vector3d restSpot, lastSpot;
         public const int PlaceSteps = 10;
         public const double DriftLimit = 1.0;
 
@@ -257,7 +257,14 @@ namespace Megastructures
                 if (ut - armAt > 1 || Convert.ToDouble(rate) > 1.01) { TimeFor(catchFor); Ui.Say("Missed the moment to fire: set for the next pass, in " + Math.Floor((armAt - ut) / 60) + " min."); }
                 else { armed = true; wait = ut - armAt; dt = 0; }
             }
-            if (armed && resting) { TowerLift.MarkFlying(v); resting = false; }
+            if (armed && !packedToFire)
+            {
+                // Off the shelf and onto rails for the ride: a ship in physics moved this fast tears itself apart.
+                packedToFire = true;
+                if (resting) { TowerLift.MarkFlying(v); resting = false; }
+                if (placed > PlaceSteps) Late.Call(v, "GoOnRails");
+                Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
+            }
             if (!armed && !fired && !holding && ++placed > PlaceSteps)
             {
                 // Standing on the shelf: leave it to physics, and only check it stays put.

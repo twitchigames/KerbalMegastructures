@@ -183,7 +183,7 @@ namespace Megastructures
             else if (r != null) at = r.SledAt;
             else if (Time.realtimeSinceStartup < sledRests) at = t.Path.Length;
             Pose(sled.transform, t, at);
-            Shelf(t, r != null && !r.fired ? r : null);
+            Shelf(t, r != null && !r.armed && !r.fired ? r : null);      // gone as the sled locks, before it moves
             sounds.Tick(hall.transform, r, r == null ? new Vector3d(0, 0, 0) : (Vector3d)r.transform.position);
         }
 
