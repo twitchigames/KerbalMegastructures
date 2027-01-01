@@ -15,7 +15,10 @@ namespace Megastructures
     /// </summary>
     public static class HookModels
     {
-        class Yoke { public GameObject root; public Transform armL, armR, pinL, pinR, crown, socket; }
+        class Yoke { public GameObject root; public Transform armL, armR, pinL, pinR, crown, socket; public LineRenderer[] puffs; }
+        static Material puffMat;
+        /// <summary>Seconds before the catch the yoke's thrusters start trimming it in, and after it, while it draws the ship in.</summary>
+        public const double PuffBefore = 12, PuffAfter = 10;
         class Hub { public GameObject root; public GameObject flame; public Transform reel; }
         static readonly Dictionary<Skyhook, Yoke> yokes = new Dictionary<Skyhook, Yoke>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
@@ -37,14 +40,21 @@ namespace Megastructures
                 {
                     Mesh m = f.sharedMesh; Renderer rr = f.GetComponent<Renderer>();
                     if (m == null || rr == null || !rr.enabled || !f.gameObject.activeInHierarchy || f.gameObject.layer != 0) continue;
-                    Transform q = f.transform; pts.Clear();
-                    if (m.isReadable) foreach (Vector3 k in m.vertices) pts.Add(q.TransformPoint(k));
-                    else
+                    Transform q = f.transform;
+                    if (!m.isReadable)
                     {
+                        // Only its box is known: the box's reach along the pin axis, if the pins' line passes through it.
                         Bounds bb = m.bounds;
-                        for (int i = 0; i < 8; i++)
-                            pts.Add(q.TransformPoint(new Vector3(bb.center.x + ((i & 1) == 0 ? -1 : 1) * bb.extents.x, bb.center.y + ((i & 2) == 0 ? -1 : 1) * bb.extents.y, bb.center.z + ((i & 4) == 0 ? -1 : 1) * bb.extents.z)));
+                        Vector3d c = Phys.Sub((Vector3d)q.TransformPoint(bb.center), at);
+                        Vector3d ex = (Vector3d)q.TransformVector(new Vector3(bb.extents.x, 0, 0)), ey = (Vector3d)q.TransformVector(new Vector3(0, bb.extents.y, 0)), ez = (Vector3d)q.TransformVector(new Vector3(0, 0, bb.extents.z));
+                        Func<Vector3d, double> reach = d => Math.Abs(Vector3d.Dot(ex, d)) + Math.Abs(Vector3d.Dot(ey, d)) + Math.Abs(Vector3d.Dot(ez, d));
+                        if (Math.Abs(Vector3d.Dot(c, up)) > reach(up) || Math.Abs(Vector3d.Dot(c, fw)) > reach(fw)) continue;
+                        double ca = Vector3d.Dot(c, axis), ra = reach(axis);
+                        plus = Math.Max(plus, ca + ra); minus = Math.Max(minus, ra - ca);
+                        continue;
                     }
+                    pts.Clear();
+                    foreach (Vector3 k in m.vertices) pts.Add(q.TransformPoint(k));
                     double lo = double.MaxValue, hi = double.MinValue;
                     foreach (Vector3d w in pts) { double hh = Vector3d.Dot(Phys.Sub(w, at), up); lo = Math.Min(lo, hh); hi = Math.Max(hi, hh); }
                     if (lo > 0.2 || hi < -0.2) continue;                  // not at the pins' level
@@ -221,6 +231,47 @@ namespace Megastructures
             if (m.pinR != null) m.pinR.localPosition = new Vector3(w, 0, 0);
             if (m.crown != null) { m.crown.localPosition = new Vector3(0, L, 0); m.crown.localScale = new Vector3(across, 1, 1); }
             if (m.socket != null) m.socket.localPosition = new Vector3(0, L, 0);
+            Puffs(h, m, ut, w, L);
+        }
+
+        /// <summary>
+        /// Little thruster puffs from the ends of the crown, as the yoke trims itself in over the ship in the last seconds
+        /// before the catch and while it draws the ship in: short flickering white jets, out sideways and fore and aft.
+        /// </summary>
+        static void Puffs(Skyhook h, Yoke m, double ut, float w, float L)
+        {
+            Vessel v = FlightGlobals.ActiveVessel;
+            bool coming = v != null && (Skyhooks.Waiting(v) == h || RailCoast.HookOf(v) == h) && h.NextPass(ut) - ut < PuffBefore;
+            bool drawing = HookRide.Current != null && HookRide.Current.hook == h && ut - h.grabUT < PuffAfter;
+            if (m.puffs == null)
+            {
+                if (!coming && !drawing) return;
+                if (puffMat == null) puffMat = new Material(Visuals.LineShader());
+                m.puffs = new LineRenderer[6];
+                for (int i = 0; i < m.puffs.Length; i++)
+                {
+                    GameObject g = new GameObject("MegaYokePuff"); g.layer = 15;
+                    g.transform.SetParent(m.root.transform, false);
+                    LineRenderer l = g.AddComponent<LineRenderer>();
+                    l.material = puffMat; l.useWorldSpace = false; l.positionCount = 2;
+                    l.startColor = new Color(1, 1, 1, 0.75f); l.endColor = new Color(0.85f, 0.9f, 1, 0f);
+                    l.startWidth = 0.35f; l.endWidth = 0.05f;
+                    m.puffs[i] = l;
+                }
+            }
+            // Six jets: out from each end of the crown, and fore and aft from each end.
+            Vector3[] from = { new Vector3(-w, L, 0), new Vector3(w, L, 0), new Vector3(-w, L, 0), new Vector3(w, L, 0), new Vector3(-w, L, 0), new Vector3(w, L, 0) };
+            Vector3[] way = { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, 0, 1), new Vector3(0, 0, -1), new Vector3(0, 0, -1) };
+            double t = Time.realtimeSinceStartup;
+            for (int i = 0; i < m.puffs.Length; i++)
+            {
+                LineRenderer l = m.puffs[i];
+                bool on = (coming || drawing) && Math.Sin(t * (5.1 + i * 0.9) + i * 2.3) + Math.Sin(t * 3.7 + i) * 0.5 > 0.55;
+                l.gameObject.SetActive(on);
+                if (!on) continue;
+                float len = (float)(0.8 + 0.7 * Math.Abs(Math.Sin(t * 29 + i * 1.3)));
+                l.SetPosition(0, from[i]); l.SetPosition(1, from[i] + way[i] * len);
+            }
         }
 
         /// <summary>Metres from the middle of the reel to where the cable leaves its fairlead.</summary>

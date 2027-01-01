@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.25 - 2027-01-01 (test build)
+- **The yoke no longer shrinks onto the ship.** 0.5.22 sized the pins to the hull, but most part meshes only give the game their box, and it was reading the box's corners, which it threw away as off to the side; only small parts were left, so the pins closed right into the middle of the ship and the yoke looked squashed. It now takes each box's reach along the pins, when the pins' line passes through it.
+- **Thrusters on the yoke.** Little white jets flicker from the ends of the crown, out sideways and fore and aft, as it trims itself in over the ship in the last 12 seconds before the catch and while it draws the ship in.
+
 ## 0.5.24 - 2027-01-01 (test build)
 - **No crash into the shelf on firing.** The shelf stayed until the sled started moving, and the ship, standing on it in ordinary physics, was then moved at rail speed while still in physics, which tore it apart against the shelf. Now, as the sled locks to fire, the shelf goes and the ship is put on rails for the ride, as it was before the shelf.
 

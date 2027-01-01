@@ -658,6 +658,15 @@ static class T {
     hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; meet(0,0); Is("  a sunk hub can still be met",h.SlotProblem(hv)==null);
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
+    { // the yoke's pins: sized to the hull across them, at their level, from the mesh or only its box
+      var yv=Ship(K,0,10,5,null); var hp=yv.parts[0]; hp.transform.position=yv.transform.position; var hmf=hp.gameObject.AddComponent<MeshFilter>(); hp.gameObject.AddComponent<Renderer>();
+      var hvs=new List<Vector3>(); for(int i=0;i<72;i++){ double an=i*Math.PI/36; hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),2,(float)(1.25*Math.Sin(an)))); hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),-5,(float)(1.25*Math.Sin(an)))); }
+      hmf.sharedMesh=new Mesh{V=hvs.ToArray()}; Vector3d hat=yv.transform.position, hup=new Vector3d(0,1,0), hax=new Vector3d(1,0,0);
+      Near("  pins: a 2.5 m tank, from its mesh (m)",HookModels.Hull(yv,hat,hup,hax),1.25,0.01);
+      hmf.sharedMesh=new Mesh{Readable=false,B=new Bounds{center=new Vector3(0,-1.5f,0),extents=new Vector3(1.25f,3.5f,1.25f)}};
+      Near("  and from its box alone (m)",HookModels.Hull(yv,hat,hup,hax),1.25,0.01);
+      hp.transform.rotation=Quaternion.AngleAxis(90,new Vector3(0,0,1)); Near("  lying across the pins: its nearer end (m)",HookModels.Hull(yv,hat,hup,hax),2,0.01);
+      FlightGlobals.V.Remove(yv); }
     { // the rail skyhook: same orbit, half a turn behind, meeting ships off the launch rail at the top of their arc
       h.sunk=0; double kcrook=ht.crook; ht.crook=Cfg.CrookTonnes; var rh=Skyhook.ForRail(ht,h);
       Is("rail skyhook: one fits the tower's launch rail, in the tower hook's orbit",rh!=null&&rh.rail&&rh.radius==h.radius&&rh.n==h.n&&rh.k>0&&rh.name=="Hook tower rail skyhook");
