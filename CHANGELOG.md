@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.36 - 2027-01-01 (test build)
+- **No gap under the ship on the lift.** A ship rides 15 cm above the lift's deck height (the spare its underside is measured with); the deck is now drawn up to meet it, as it was before 0.5.34.
+
 ## 0.5.35 - 2027-01-01 (test build)
 - **No flicker at the foot of the lift.** The lift deck's top was exactly level with the lift house floor, so the two flickered where they met. The deck now stands 30 cm proud of the floor, and ships are set on it there.
 

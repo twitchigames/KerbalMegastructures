@@ -16,6 +16,8 @@ namespace Megastructures
         public TowerSite site;
         public Phase phase;
         public bool down;
+        /// <summary>The spare the ship's underside is measured with (Phys.Underside): it rides this far above the deck height, so the deck is drawn up to meet it.</summary>
+        public const double Spare = 0.15;
         public double r, speed, stop;          // radius of the lift deck, speed upwards, where it stops
         double lastUT = double.NaN, bottom;
         double holdLat, holdLon, holdAlt = double.NaN;    // where the clamps hold the ship's centre of mass

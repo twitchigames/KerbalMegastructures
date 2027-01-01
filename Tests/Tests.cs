@@ -151,7 +151,7 @@ static class T {
       { var tdl=m.gameObject.GetComponent<TowerDrawer>(); Call(tdl,"LateUpdate");
         var dk=(GameObject)typeof(TowerDrawer).GetField("deck",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(tdl);
         Vector3d foot=K.GetWorldSurfacePosition(tw.lat,tw.lon,tw.Floor), fu=Phys.Norm(Phys.Sub(foot,Phys.Centre(K)));
-        Near("  the lift deck is drawn at the lift's own height, where the ship stands on it, wherever the ship's root part is (m)",Vector3d.Dot(Phys.Sub((Vector3d)dk.transform.position,foot),fu),TowerDrawer.LiftDeck,0.05); } Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
+        Near("  the lift deck is drawn at the lift's own height, where the ship stands on it, wherever the ship's root part is (m)",Vector3d.Dot(Phys.Sub((Vector3d)dk.transform.position,foot),fu),TowerDrawer.LiftDeck+TowerLift.Spare,0.05); } Is("  on the lift at the foot",lift!=null&&lift.phase==TowerLift.Phase.Parked&&Math.Abs(lift.r-TowerLift.FootDeck(tw))<1e-6);
       lv.packed=true; Call(lift,"FixedUpdate"); Is("  waiting at the foot it counts as landed, so ships can be switched and time warped",lv.Landed&&lv.situation=="LANDED"&&lv.parts[0].GroundContact&&lv.landedAt==tw.name);
       press("Go up"); double ut0=Planetarium.UT, secs=0; lv.packed=true; Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); Is("  moving: flying again",!lv.Landed&&lv.situation=="FLYING"&&!lv.parts[0].GroundContact);
       for(int i=0;i<20000&&lift.phase==TowerLift.Phase.Moving;i++){ Planetarium.UT+=0.1; Call(lift,"FixedUpdate"); }

@@ -180,7 +180,7 @@ namespace Megastructures
                 TowerLift lift = Lift;
                 // At the lift's own deck height, which the ship is placed on: not worked out from the ship, whose root
                 // part may be anywhere in it.
-                Vector3d at = lift == null ? o + u * LiftDeck : o + u * lift.Height;
+                Vector3d at = lift == null ? o + u * LiftDeck : o + u * (lift.Height + TowerLift.Spare);      // up to the ship's lowest point: it is placed with a little spare under it
                 if (lift != null && lift.phase == TowerLift.Phase.Clamped) at = o + u * (height + PadDeck);
                 deck.transform.position = at;
                 deck.transform.rotation = root.transform.rotation;
