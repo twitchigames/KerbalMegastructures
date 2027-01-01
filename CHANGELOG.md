@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.34 - 2027-01-01 (test build)
+- **The lift deck is drawn where the ship stands.** The ship was placed on the lift's deck height all along (its engine just above the shaft floor), but the deck was drawn from the ship's root part plus the underside measured from its centre of mass. Since 0.5.32 measures from the centre of mass, a ship with its root at the nose had the deck drawn through its middle. The deck is now drawn at the lift's own height.
+
 ## 0.5.33 - 2027-01-01 (test build)
 - **On the lift deck at the foot, not through it.** The lift placed the ship, then turned it to stand it up. KSP turns a ship about its root part, which moved its centre of mass away from where it had just been placed, so a ship stood up from lying sank through the deck at the foot. (At the top the moving lift had put it right again.) It now turns the ship first and places it after, everywhere the lift does both.
 
