@@ -37,15 +37,23 @@ namespace Megastructures
             return low;
         }
 
-        public static void Measure(Vessel v, Vector3d at, Vector3d up, out double top, out double radius)
+        public static void Measure(Vessel v, Vector3d at, Vector3d up, Vector3d axis, out double top, out double radius)
         {
+            // radius: how far the ship reaches out towards the pins, along their axis. A ship lying the other way, along
+            // its swing, does not spread the arms, so the yoke keeps its slim look round any ship.
             top = 2; radius = 1;
             foreach (Part p in v.parts)
             {
                 Vector3d d = Phys.Sub((Vector3d)p.transform.position, at);
-                double h = Vector3d.Dot(d, up), r = Phys.Sub(d, up * h).magnitude;
+                double h = Vector3d.Dot(d, up), r = Math.Abs(Vector3d.Dot(d, axis));
                 top = Math.Max(top, h + 0.6); radius = Math.Max(radius, r + 0.6);
             }
+        }
+
+        /// <summary>The axis the yoke's pins lie along: square to the hub's orbit.</summary>
+        public static Vector3d PinAxis(Skyhook h, double ut)
+        {
+            return Phys.Norm(Phys.Cross(Phys.Sub(h.HubAt(ut), Phys.Centre(h.Body)), h.HubVelocity(ut)));
         }
 
         /// <summary>
@@ -65,7 +73,7 @@ namespace Megastructures
                 // Over a ship thrown up off the rail: sized to it as it will stand on the tip.
                 Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut))), com = HookRide.Com(v);
                 double top, radius;
-                Measure(v, com, up, out top, out radius);
+                Measure(v, com, up, PinAxis(h, ut), out top, out radius);
                 h.clawAlong = Below(v, com, up); h.clawTop = top; h.clawRadius = radius;
             }
             else if (waiting)
@@ -78,7 +86,7 @@ namespace Megastructures
                     Vector3d pad = b.GetWorldSurfacePosition(t.lat, t.lon, TowerLift.TopDeck(t) - b.Radius), up = Phys.Norm(Phys.Sub(pad, Phys.Centre(b)));
                     Vector3d com = HookRide.Com(v);
                     double along = Vector3d.Dot(Phys.Sub(com, pad), up), top, radius;
-                    Measure(v, com, up, out top, out radius);
+                    Measure(v, com, up, PinAxis(h, ut), out top, out radius);
                     h.clawAlong = along; h.clawTop = top; h.clawRadius = radius;
                 }
             }

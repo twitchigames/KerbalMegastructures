@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.29 - 2027-01-01 (test build)
+- **Slim yoke round any ship.** The yoke is sized by how far the ship reaches out towards the pins, along their axis, not by its reach in every direction. A ship caught lying across (as off the launch rail) no longer spreads the arms wide and scales the whole yoke up: it keeps the slim 0.5.21 look.
+- Thinner locking rods.
+
 ## 0.5.28 - 2027-01-01 (test build)
 - **The yoke is back to its 0.5.21 look.** The arms close round the ship at its widest, clear of the hull, as before; the hull-hugging pins of 0.5.22 to 0.5.27 are gone.
 - **Locking rods.** From each pin a rod shoots in to the middle as the tip catches (over the last 0.3 s), whatever the ship's size, running into the ship so it is seen held; they pull out first when it lets go.

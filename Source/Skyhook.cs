@@ -608,7 +608,7 @@ namespace Megastructures
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
             r.KeepShape(v);
             r.tonnes = v.GetTotalMass(); r.caughtAt = arrived ?? h.TipVelocity(ut);
-            double top, radius; HookModels.Measure(v, com, up, out top, out radius);
+            double top, radius; HookModels.Measure(v, com, up, HookModels.PinAxis(h, ut), out top, out radius);
             h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
             r.aim = DefaultAim(v, h);
             MegaScenario.Count(arrived != null ? "railCatches" : "hookCatches");

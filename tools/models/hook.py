@@ -58,7 +58,7 @@ def hook_yoke():   # the trunnion yoke at the tip. Origin at the pivot, where it
         moving[g]=(name,(0,0,0))
     for g,(name,s_) in enumerate((('rod_l',-1),('rod_r',1)),7):     # the locking rods: run in from each pin to the middle, into the ship. 1 m long, stretched along x by the code.
         b.grp=g; x0=-s_*.45; x1=-s_*1.45
-        b.tube((x0,0,0),(x1,0,0),.15,'metal',12); b.tube((x1+s_*.08,0,0),(x1,0,0),.19,'glow',12)
+        b.tube((x0,0,0),(x1,0,0),.09,'metal',10); b.tube((x1+s_*.06,0,0),(x1,0,0),.12,'glow',10)
         moving[g]=(name,(x0,0,0))
     b.grp=5                                                          # the crown bar
     b.tube((-HALF-.3,0,0),(HALF+.3,0,0),.3,'grey',12); b.box((0,0,0),(HALF*2,.34,.14),'orange')
