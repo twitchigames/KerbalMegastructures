@@ -213,7 +213,7 @@ namespace Megastructures
             Vector3d up = Phys.Norm(Phys.Sub(hub, tip));
             // The cable leaves the reel at its fairlead, on the rim, which the reel keeps turned towards the tip.
             hub = HookModels.Fairlead(h, Planetarium.GetUniversalTime());
-            if (h.Spinning && flight && !map) tip = tip + up * HookModels.Lift(h);      // the cable ends at the claw, just above the ship it holds or waits for
+            if (h.Spinning && flight && !map) tip = HookModels.DrawnTip(h, Planetarium.GetUniversalTime()) + up * HookModels.Lift(h);      // the cable ends at the claw, just above the ship it holds or waits for
             Vector3d eye0 = Eye();
             bool near = flight && !map && (h.Spinning || h.SpinningUp) && DistanceToSegment(eye0, tip, hub) < NearCable;
             Vector3d farEnd = tip;

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.30 - 2027-01-01 (test build)
+- **The yoke comes in from behind.** The tip really comes down onto the ship from above, so the yoke was seen to pass through it. Now, in the last 14 seconds, it is drawn easing over onto a level run in from behind the ship, along its way, with its open face forward and square to the orbit, slowing to meet the ship just as it catches (20 m back at 5 s, 1 m at 1 s); its jets blow forward as it brakes. While it draws the ship in afterwards it is drawn round the ship, so the two go to the tip together, and the cable follows it. Only the drawing changes: the catch and the ride are as before.
+
 ## 0.5.29 - 2027-01-01 (test build)
 - **Slim yoke round any ship.** The yoke is sized by how far the ship reaches out towards the pins, along their axis, not by its reach in every direction. A ship caught lying across (as off the launch rail) no longer spreads the arms wide and scales the whole yoke up: it keeps the slim 0.5.21 look.
 - Thinner locking rods.

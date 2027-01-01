@@ -50,6 +50,30 @@ namespace Megastructures
             }
         }
 
+        /// <summary>
+        /// Where the yoke is drawn: the tip, except around a catch. The tip itself comes down onto the ship from above, and
+        /// the yoke would pass through it, so in the last ApproachBlend seconds it is drawn easing over to come in level
+        /// from behind the ship, along its way, open face first, slowing to meet it just as it catches. While it draws the
+        /// ship in afterwards it is drawn round the ship, so both go to the tip together. Only the drawing: the catch is
+        /// where it always was.
+        /// </summary>
+        public static Vector3d DrawnTip(Skyhook h, double ut)
+        {
+            Vector3d tip = h.TipAt(ut);
+            HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
+            if (ride != null) return tip + ride.Offset(ut);
+            Vessel v = FlightGlobals.ActiveVessel;
+            if (v == null || (Skyhooks.Waiting(v) != h && RailCoast.HookOf(v) != h)) return tip;
+            double left = h.NextPass(ut) - Skyhooks.Early - ut;
+            if (left > ApproachBlend || left < 0) return tip;
+            Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip)), fw = Phys.Norm(Phys.Cross(PinAxis(h, ut), up));
+            Vector3d path = Phys.Sub(Phys.Sub(HookRide.Com(v), up * h.clawAlong), fw * (ApproachRate * left * left));
+            double p = Math.Max(0, Math.Min(1, (ApproachBlend - left) / (ApproachBlend - ApproachFollow))), w = p * p * (3 - 2 * p);
+            return tip + Phys.Sub(path, tip) * w;
+        }
+        /// <summary>Seconds before the catch the drawn yoke starts easing over, and by when it is on its level run in from behind; the run's slowing, m/s².</summary>
+        public const double ApproachBlend = 14, ApproachFollow = 7, ApproachRate = 0.8;
+
         /// <summary>The axis the yoke's pins lie along: square to the hub's orbit.</summary>
         public static Vector3d PinAxis(Skyhook h, double ut)
         {
@@ -184,7 +208,7 @@ namespace Megastructures
             if (!want) return;
             double pins, arms, spread, reach; Pose(h, ut, out pins, out arms, out spread, out reach);
             Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip));
-            m.root.transform.position = (Vector3)(tip + up * pins);
+            m.root.transform.position = (Vector3)(DrawnTip(h, ut) + up * pins);
             m.root.transform.rotation = YokeTurn(h, ut);
             // Only the arms stretch, along their length, and the crown, across; the pins and the socket keep their shape.
             // The whole yoke is made smaller for a small ship and bigger for a big one, so it does not dwarf a little capsule.
@@ -268,6 +292,13 @@ namespace Megastructures
             if (v == null || (Skyhooks.Waiting(v) != h && RailCoast.HookOf(v) != h)) return false;
             double left = h.NextPass(ut) - Skyhooks.Early - ut;
             if (left > PuffBefore || left < 0.05) return false;
+            if (left <= ApproachFollow)
+            {
+                // On its run in from behind, slowing: braking jets blow forward, the way it is going.
+                Vector3d u = Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut)));
+                exhaust = Phys.Norm(Phys.Cross(PinAxis(h, ut), u)) * 0.7;
+                return true;
+            }
             // The push that would bring the yoke onto the ship, moving with it, just as the time runs out.
             Vector3d yoke = h.TipAt(ut) + Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut))) * h.clawAlong;
             Vector3d gap = Phys.Sub(HookRide.Com(v), yoke), closing = Phys.Sub(Phys.OrbitVel(v.orbit, ut), h.TipVelocity(ut));
