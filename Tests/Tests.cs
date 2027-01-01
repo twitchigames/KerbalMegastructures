@@ -658,6 +658,7 @@ static class T {
     hv.parts[0].Resources.fuel=new PartResource{amount=3000,maxAmount=3000}; meet(0,0); Is("  a sunk hub can still be met",h.SlotProblem(hv)==null);
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
+    Is("close-in distances: km, then m, then cm",Phys.Close(154000)=="154 km"&&Phys.Close(2400)=="2.4 km"&&Phys.Close(340)=="340 m"&&Phys.Close(3.46)=="3.5 m"&&Phys.Close(-0.45)=="45 cm"&&Phys.CloseSpeed(2.3)=="2.3 m/s"&&Phys.CloseSpeed(0.08)=="8 cm/s");
     { // the yoke's pins: sized to the hull across them, at their level, from the mesh or only its box
       var yv=Ship(K,0,10,5,null); var hp=yv.parts[0]; hp.transform.position=yv.transform.position; var hmf=hp.gameObject.AddComponent<MeshFilter>(); hp.gameObject.AddComponent<Renderer>();
       var hvs=new List<Vector3>(); for(int i=0;i<72;i++){ double an=i*Math.PI/36; hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),2,(float)(1.25*Math.Sin(an)))); hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),-5,(float)(1.25*Math.Sin(an)))); }

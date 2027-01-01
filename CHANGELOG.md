@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.27 - 2027-01-01 (test build)
+- **Finer catch forecast.** The rail catch box shows distances in kilometres when far off, then metres below 1 km, then centimetres below 1 m (one decimal between 1 and 10 of each), and the speed against the tip in m/s, then cm/s below 1 m/s, so you can trim it right in.
+
 ## 0.5.26 - 2027-01-01 (test build)
 - **The yoke's jets steer it.** Instead of flickering at random, they fire against the way the yoke is pushing itself: on the way in, the push that would close the gap to your ship and match its motion just as the catch comes (so they blow away from the ship while it closes, and towards it as it brakes); while it draws the ship in, they blow towards the ship, holding against the pull. Each end of the crown has five jets: outwards, up and down the cable, fore and aft. The harder the push, the longer the jet.
 

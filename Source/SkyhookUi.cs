@@ -216,17 +216,17 @@ namespace Megastructures
             Skyhook h = c.hook; double ut = Planetarium.GetUniversalTime();
             Head(h.name, Sky);
             Big(ut < c.pass ? "Catch in " + Clock(c.pass - ut) : "Reaching for you");
-            Row("Tip", Phys.Km(c.Gap(ut)) + " away");
+            Row("Tip", Phys.Close(c.Gap(ut)) + " away");
             double miss, above, ahead, side, speed;
             if (c.Forecast(ut, out miss, out above, out ahead, out side, out speed))
             {
                 double reach = Cfg.HookRailReachKm * 1000;
-                Row("At the catch", Phys.Km(miss) + " off", miss <= reach ? Leaf : Rust);
-                Row("   up / down", Phys.Km(Math.Abs(above)) + (above >= 0 ? " above the tip" : " below the tip"));
-                Row("   along", Phys.Km(Math.Abs(ahead)) + (ahead >= 0 ? " ahead" : " behind"));
-                Row("   to the side", Phys.Km(side));
-                Row("Against the tip", speed.ToString("N0") + " m/s");
-                Note(v.altitude < h.Body.atmosphereDepth ? "The forecast leaves out the air, which slows you a little until you are out of it." : "Within " + Phys.Km(reach) + " the grapple takes you. Steer with RCS or engines to close it.");
+                Row("At the catch", Phys.Close(miss) + " off", miss <= reach ? Leaf : Rust);
+                Row("   up / down", Phys.Close(above) + (above >= 0 ? " above the tip" : " below the tip"));
+                Row("   along", Phys.Close(ahead) + (ahead >= 0 ? " ahead" : " behind"));
+                Row("   to the side", Phys.Close(side));
+                Row("Against the tip", Phys.CloseSpeed(speed));
+                Note(v.altitude < h.Body.atmosphereDepth ? "The forecast leaves out the air, which slows you a little until you are out of it." : "Within " + Phys.Close(reach) + " the grapple takes you. Steer with RCS or engines to close it.");
             }
             if (GUILayout.Button("Wave off: no catch")) Do("Waving off", () => c.WaveOff("Waved off. Flying on."));
         }

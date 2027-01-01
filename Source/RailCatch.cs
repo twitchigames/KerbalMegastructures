@@ -99,7 +99,7 @@ namespace Megastructures
                 HookRide.Grab(v, hook, vel);
                 return;
             }
-            if (ut > pass + After) { Finish(); Ui.Say("The tip went by " + Phys.Km(gap) + " away: no catch. Flying on."); }
+            if (ut > pass + After) { Finish(); Ui.Say("The tip went by " + Phys.Close(gap) + " away: no catch. Flying on."); }
         }
     }
 }

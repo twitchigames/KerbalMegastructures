@@ -177,6 +177,28 @@ namespace Megastructures
             return m >= 1e7 ? (m / 1e6).ToString("N1") + " Mm" : (m / 1000).ToString("N0") + " km";
         }
 
+        /// <summary>A distance for closing in on something: km far off, then metres, then centimetres.</summary>
+        public static string Close(double m)
+        {
+            if (double.IsNaN(m) || double.IsInfinity(m)) return "?";
+            m = Math.Abs(m);
+            if (m >= 10000) return (m / 1000).ToString("N0") + " km";
+            if (m >= 1000) return (m / 1000).ToString("N1") + " km";
+            if (m >= 10) return m.ToString("N0") + " m";
+            if (m >= 1) return m.ToString("N1") + " m";
+            return (m * 100).ToString("N0") + " cm";
+        }
+
+        /// <summary>A speed for closing in on something: m/s, then cm/s.</summary>
+        public static string CloseSpeed(double v)
+        {
+            if (double.IsNaN(v)) return "?";
+            v = Math.Abs(v);
+            if (v >= 10) return v.ToString("N0") + " m/s";
+            if (v >= 1) return v.ToString("N1") + " m/s";
+            return (v * 100).ToString("N0") + " cm/s";
+        }
+
         // ---- moving things ----
 
         /// <summary>
