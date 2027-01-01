@@ -373,9 +373,12 @@ namespace Megastructures
 
         public static bool Packed(Vessel v) { return (bool)Late.Get(v, "packed"); }
         /// <summary>How far below its root the ship reaches along this direction, from its real shape, as a negative number.</summary>
-        public static double Underside(Vessel v, Vector3d up)
+        public static double Underside(Vessel v, Vector3d up) { return Underside(v, up, v.transform.position); }
+
+        /// <summary>How far the ship reaches below point c, along up (negative), a little spare included.</summary>
+        public static double Underside(Vessel v, Vector3d up, Vector3d c)
         {
-            double low = double.MaxValue; Vector3d c = v.transform.position;
+            double low = double.MaxValue;
             foreach (Part p in v.parts)
                 foreach (MeshFilter f in p.GetComponentsInChildren<MeshFilter>())
                 {

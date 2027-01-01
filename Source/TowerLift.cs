@@ -36,7 +36,7 @@ namespace Megastructures
         {
             TowerLift e = Attach(v, s);
             e.r = FootDeck(s); e.stop = TopDeck(s); e.down = false;
-            e.Measure(v, Phys.Up(v));
+            e.Measure(v, Stand(v));
             Phys.Teleport(v, e.Where(), e.Velocity());
             e.Turn(v);
             return e;
@@ -63,7 +63,7 @@ namespace Megastructures
             TowerLift e = Attach(v, s);
             e.down = Structure.Num(n, "down") > 0; e.r = Structure.Num(n, "r"); e.speed = Structure.Num(n, "speed"); e.stop = Structure.Num(n, "stop");
             try { e.phase = (Phase)Enum.Parse(typeof(Phase), n.GetValue("phase") ?? "Parked"); } catch (ArgumentException) { e.phase = Phase.Parked; }
-            e.Measure(v, Phys.Up(v));
+            e.Measure(v, Stand(v));
             double away = Math.Max(0, Planetarium.GetUniversalTime() - Structure.Num(n, "ut"));
             if (e.phase == Phase.Moving && MegaMath.Climb(ref e.r, ref e.speed, e.stop, Cfg.LiftSpeed, Cfg.ClimbAccel, away)) e.Arrive();
             if (e.phase == Phase.Clamped) e.r = TopDeck(s);
@@ -87,11 +87,42 @@ namespace Megastructures
 
         void Measure(Vessel v, Vector3d up)
         {
-            bottom = Phys.Underside(v, up);
+            // From the centre of mass: KSP places a moved ship by it, so the ship's underside lands on the deck whatever
+            // part is its root. (Measured from the root, a ship with its root at the nose sank into the deck.)
+            bottom = Phys.Underside(v, up, HookRide.Com(v));
             Quaternion g = Ground(), to = Quaternion.FromToRotation((Vector3)up, (Vector3)Up());
             attitude = Quaternion.Inverse(g) * (to * v.transform.rotation);
         }
         void Turn(Vessel v) { Late.Call(v, "SetRotation", Ground() * attitude); }
+
+        /// <summary>
+        /// Which way up the lift carries a ship: the way it is to stand on the deck. A rocket stands nose up, whichever
+        /// way it was lying. A ship on wheels or landing gear (a plane, a rover) rides as it stands on them, so a plane
+        /// goes up level.
+        /// </summary>
+        public static Vector3d Stand(Vessel v)
+        {
+            if (OnWheels(v)) return Phys.Up(v);
+            return Phys.Norm((Vector3d)v.transform.up);
+        }
+
+        /// <summary>A ship with wheels or landing gear.</summary>
+        public static bool OnWheels(Vessel v)
+        {
+            foreach (Part p in v.parts)
+            {
+                System.Collections.IEnumerable ms = null;
+                try { ms = Late.Get(p, "Modules") as System.Collections.IEnumerable; } catch (Exception) { }
+                if (ms == null) continue;
+                foreach (object m in ms)
+                {
+                    string n = null;
+                    try { n = Late.Get(m, "moduleName") as string; } catch (Exception) { }
+                    if (n != null && (n.StartsWith("ModuleWheel") || n == "ModuleLandingGear" || n == "ModuleAdvancedLandingGear")) return true;
+                }
+            }
+            return false;
+        }
 
         /// <summary>Starts moving: up from the foot, or down from the pad.</summary>
         public void Go()
@@ -154,7 +185,23 @@ namespace Megastructures
         void Rest(Vessel v)
         {
             if (restBroken) return;
-            if (MarkLanded(v, site.name)) resting = true; else restBroken = true;
+            if (MarkLanded(v, site.name)) { resting = true; RememberStance(v); } else restBroken = true;
+        }
+
+        /// <summary>
+        /// Tells KSP where the ship stands and which way it is turned, as it does itself for a ship resting on the ground.
+        /// The lift moved and turned the ship while KSP held it, so what KSP remembered was from before; time warp then
+        /// put the ship back that way, lying down where it had last lain on the ground.
+        /// </summary>
+        public static void RememberStance(Vessel v)
+        {
+            try { Late.Call(v, "UpdatePosVel"); } catch (Exception) { }
+            try
+            {
+                Transform body = Late.Get(v.mainBody, "bodyTransform") as Transform;
+                if (body != null) Late.Set(v, "srfRelRotation", Quaternion.Inverse(body.rotation) * v.transform.rotation);
+            }
+            catch (Exception e) { Debug.Log("[Megastructures] Could not tell KSP how the ship stands: " + e.Message); }
         }
 
         /// <summary>Counts a ship held still on a structure as landed there, so KSP lets time warp run on rails. False if the game would not take it.</summary>

@@ -131,6 +131,16 @@ static class T {
     PSystemSetup.MakingHistory=true; TowerLaunchSite.Unregister(); TowerLaunchSite.Enabled=false; Call(m,"Update");
     tick(); Is("  build contract complete",done()==2&&m.stage==Stage.TowerRide);
     wait(); Is("launch contract offered",cs.Contracts[cs.Contracts.Count-1].Title.Contains("launch from the tower")); accept();
+    { // the lift measures a ship from its centre of mass, which KSP places it by; rockets stand up, planes stay level
+      var nv2=Ship(K,0,20,5,null); var np=nv2.parts[0]; np.transform.position=nv2.transform.position; var nmf=np.gameObject.AddComponent<MeshFilter>(); np.gameObject.AddComponent<Renderer>();
+      var nvs=new List<Vector3>(); for(int i=0;i<24;i++){ double an=i*Math.PI/12; nvs.Add(new Vector3((float)Math.Cos(an),0,(float)Math.Sin(an))); nvs.Add(new Vector3((float)Math.Cos(an),-8,(float)Math.Sin(an))); } nmf.sharedMesh=new Mesh{V=nvs.ToArray()};
+      nv2.ComOffset=new Vector3d(0,-4,0); Vector3d yup=new Vector3d(0,1,0);
+      Near("  a ship with its root at the nose: 4 m of it below its centre of mass (m)",Phys.Underside(nv2,yup,nv2.CoMD),-4.15,0.01);
+      Near("  (8 m below the root, which the lift measured from before) (m)",Phys.Underside(nv2,yup),-8.15,0.01);
+      Is("  a rocket stands nose up on the lift, whichever way it lay",Phys.Sub(TowerLift.Stand(nv2),Phys.Norm((Vector3d)nv2.transform.up)).magnitude<1e-9&&!TowerLift.OnWheels(nv2));
+      np.Modules.Add(new WheelStub{moduleName="ModuleWheelBase"});
+      Is("  a ship on wheels rides as it stands on them, a plane level",TowerLift.OnWheels(nv2)&&Phys.Sub(TowerLift.Stand(nv2),Phys.Up(nv2)).magnitude<1e-9);
+      FlightGlobals.V.Remove(nv2); }
     // the lift
     { bool wf=HighLogic.LoadedSceneIsFlight; var ws=HighLogic.LoadedScene; HighLogic.LoadedSceneIsFlight=true; HighLogic.LoadedScene=GameScenes.FLIGHT;
       var lv=Ship(K,tw.lat,tw.lon+0.004,8,null); lv.Landed=true; FlightGlobals.A=lv;
@@ -143,6 +153,7 @@ static class T {
       secs=Planetarium.UT-ut0;
       Is("  at the top in "+secs.ToString("F0")+" s, clamped",lift.phase==TowerLift.Phase.Clamped&&secs>60&&secs<200&&Math.Abs(lift.r-TowerLift.TopDeck(tw))<1e-3);
       Call(lift,"FixedUpdate"); Is("  clamped on the pad: landed again",lv.Landed&&lv.situation=="LANDED");
+      Is("  and KSP is told how it stands now, so time warp keeps it so",lv.posvel>0&&lv.srfRelRotation.Equals(Quaternion.Inverse(K.bodyTransform.rotation)*lv.transform.rotation));
       var lsn=new ConfigNode(); m.OnSave(lsn); Is("  the ride is saved with the game",lsn.GetNode("LIFT")!=null&&lsn.GetNode("LIFT").GetValue("phase")=="Clamped");
       lv.packed=false; lv.srf_velocity=new Vector3d(0,-3,0); TowerLift.ThrustOf=x=>0; Call(lift,"FixedUpdate"); Call(lift,"FixedUpdate");
       Is("  off rails, the clamps hold it: still on the pad",lv.GetComponent<TowerLift>()!=null&&lv.srf_velocity.magnitude<0.5);
@@ -691,6 +702,8 @@ static class T {
       Is("  1% slow off the rail: forecast to pass low and behind, kilometres off",fm>1000&&fa<0&&fh<0);
       Console.WriteLine("     1% slow: "+(fm/1000).ToString("F1")+" km off ("+(fa/1000).ToString("F1")+" up, "+(fh/1000).ToString("F1")+" along, "+(fs/1000).ToString("F2")+" side)");
       Planetarium.UT=exitUT+10; OrbitPhysicsManager.held=0; Call(coast,"FixedUpdate"); Is("  flies freely meanwhile: not held on rails, still waiting",cvs.GetComponent<RailCoast>()==coast&&OrbitPhysicsManager.held==0);
+      { var ka=FlightGlobals.A; FlightGlobals.A=cvs; bool same=true; for(double tq2=h.NextPass(rpass)-Skyhooks.Early-14;tq2<h.NextPass(rpass)-Skyhooks.Early;tq2+=0.5) if(Phys.Sub(HookModels.DrawnTip(h,tq2),h.TipAt(tq2)).magnitude>1e-6) same=false;
+        Is("  the two catches are told apart by the hook: the tower hook's is the pad catch, drawn straight down where the tip really is",HookModels.Kind(h)==HookModels.CatchKind.Pad&&HookModels.Kind(rh)==HookModels.CatchKind.Rail&&same); FlightGlobals.A=ka; }
       { double tq=rpass-Skyhooks.Early-10; Planetarium.UT=tq; Vector3d yk=rh.TipAt(tq)+Phys.Norm(Phys.Sub(rh.HubAt(tq),rh.TipAt(tq)))*rh.clawAlong, off=upE*400;
         cvs.transform.position=(Vector3)(yk+off); cvs.O.vel=Phys.Swap(rh.TipVelocity(tq)); var actWas=FlightGlobals.A; FlightGlobals.A=cvs; Vector3d jx; bool st=HookModels.Steer(rh,tq,out jx);
         Is("  the yoke's jets blow away from the ship as it closes in on it",st&&Vector3d.Dot(jx,off)<0);

@@ -281,7 +281,7 @@ namespace Megastructures
         {
             TowerSite t = lift.site;
             Head(t.name + " lift", Sky);
-            Row("Height", Phys.Km(Math.Max(0, lift.r - t.Body.Radius)));
+            Row("Height", Phys.Close(Math.Max(0, lift.r - t.Body.Radius)));
             switch (lift.phase)
             {
                 case TowerLift.Phase.Parked:

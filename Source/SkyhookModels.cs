@@ -50,6 +50,10 @@ namespace Megastructures
             }
         }
 
+        /// <summary>The two catches: from the tower's pad, the tip coming straight down onto a ship standing still; and off the launch rail, meeting a ship at the top of its arc. Everything that looks or acts differently between them asks this.</summary>
+        public enum CatchKind { Pad, Rail }
+        public static CatchKind Kind(Skyhook h) { return h.rail ? CatchKind.Rail : CatchKind.Pad; }
+
         /// <summary>
         /// Where the yoke is drawn: the tip, except around a catch. The tip itself comes down onto the ship from above, and
         /// the yoke would pass through it, so in the last ApproachBlend seconds it is drawn easing over to come in level
@@ -62,8 +66,10 @@ namespace Megastructures
             Vector3d tip = h.TipAt(ut);
             HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
             if (ride != null) return tip + ride.Offset(ut);
+            // The pad catch comes straight down, as the tip does: only the rail catch is drawn coming in from behind.
+            if (Kind(h) != CatchKind.Rail) return tip;
             Vessel v = FlightGlobals.ActiveVessel;
-            if (v == null || (Skyhooks.Waiting(v) != h && RailCoast.HookOf(v) != h)) return tip;
+            if (v == null || RailCoast.HookOf(v) != h) return tip;
             double left = h.NextPass(ut) - Skyhooks.Early - ut;
             if (left > ApproachBlend || left < 0) return tip;
             Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip)), fw = Phys.Norm(Phys.Cross(PinAxis(h, ut), up));
@@ -292,7 +298,7 @@ namespace Megastructures
             if (v == null || (Skyhooks.Waiting(v) != h && RailCoast.HookOf(v) != h)) return false;
             double left = h.NextPass(ut) - Skyhooks.Early - ut;
             if (left > PuffBefore || left < 0.05) return false;
-            if (left <= ApproachFollow)
+            if (Kind(h) == CatchKind.Rail && left <= ApproachFollow)
             {
                 // On its run in from behind, slowing: braking jets blow forward, the way it is going.
                 Vector3d u = Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut)));

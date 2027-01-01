@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.32 - 2027-01-01 (test build)
+- **The tower catch comes straight down again.** 0.5.30's run in from behind was meant for the rail catch only; it is now, and the tower hook's yoke is drawn where the tip really is, dropping onto the ship. The two catches are told apart in one place, by the hook, with tests on each side.
+- **Ships no longer sink into the lift deck or the pad.** The lift measured a ship's underside from its root part, but KSP places a moved ship by its centre of mass, so a ship with its root at the nose sank by the difference (about half its length). It now measures from the centre of mass. The launch rail's sled already did, and is unchanged.
+- **Time warp on the pad keeps the ship as it stands.** On arriving, the lift now tells KSP where the ship stands and which way it is turned; before, warp put it back the way KSP last remembered it, lying on its side where it had last lain on the ground. You can turn to face where you like on the pad again.
+- **Rockets stand up on the lift.** A ship loaded lying down is stood nose up. A ship with wheels or landing gear, a plane or a rover, rides as it stands on them, so planes go up level.
+- The lift's height reads in metres below 1 km.
+
 ## 0.5.31 - 2027-01-01 (test build)
 - **A tidier window.**
   - Each tower is one box, folded to a single line that says how it is and when its hooks next catch ("in range, hook 44 min, rail hook 21 min"). Open, it has a tab for the tower and one for each of its skyhooks, in place of a box each.
