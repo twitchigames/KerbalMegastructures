@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.28 - 2027-01-01 (test build)
+- **The yoke is back to its 0.5.21 look.** The arms close round the ship at its widest, clear of the hull, as before; the hull-hugging pins of 0.5.22 to 0.5.27 are gone.
+- **Locking rods.** From each pin a rod shoots in to the middle as the tip catches (over the last 0.3 s), whatever the ship's size, running into the ship so it is seen held; they pull out first when it lets go.
+
 ## 0.5.27 - 2027-01-01 (test build)
 - **Finer catch forecast.** The rail catch box shows distances in kilometres when far off, then metres below 1 km, then centimetres below 1 m (one decimal between 1 and 10 of each), and the speed against the tip in m/s, then cm/s below 1 m/s, so you can trim it right in.
 

@@ -15,7 +15,10 @@ namespace Megastructures
     /// </summary>
     public static class HookModels
     {
-        class Yoke { public GameObject root; public Transform armL, armR, pinL, pinR, crown, socket; public LineRenderer[] puffs; }
+        class Yoke { public GameObject root; public Transform armL, armR, pinL, pinR, crown, socket, rodL, rodR; public LineRenderer[] puffs; }
+        /// <summary>The rods start this far in from the pin (model metres), stop this short of the middle, and shoot in over the last RodSeconds before the catch.</summary>
+        public const float RodStart = 0.45f, RodGap = 0.1f;
+        public const double RodSeconds = 0.3;
         static Material puffMat;
         /// <summary>Seconds before the catch the yoke's thrusters start trimming it in, and after it, while it draws the ship in.</summary>
         public const double PuffBefore = 12, PuffAfter = 10;
@@ -23,60 +26,9 @@ namespace Megastructures
         static readonly Dictionary<Skyhook, Yoke> yokes = new Dictionary<Skyhook, Yoke>();
         static readonly Dictionary<Skyhook, Hub> hubs = new Dictionary<Skyhook, Hub>();
         static bool broken;
-        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Into = 0.25, Clunk = 0.25, CloseSeconds = 1.2, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
+        public const double ShowWithin = 60000, Clearance = 1.5, Open = 1.2, Grip = 0.15, Clunk = 0.25, CloseSeconds = 1.2, ModelArm = 6, ModelHalf = 2.5;     // the model is built with 6 m arms and a 5 m crown
 
         /// <summary>How the ship stands against a point and an up direction: its top above it, and its widest reach from the line up through it.</summary>
-        /// <summary>
-        /// How far the hull reaches out from at along the pin axis, at the pins' level: the nearer side, or NaN if it cannot
-        /// tell. A part counts if it spans the pins' level up the cable; of its points, those lying out along the axis count.
-        /// </summary>
-        public static double Hull(Vessel v, Vector3d at, Vector3d up, Vector3d axis)
-        {
-            Vector3d fw = Phys.Cross(axis, up);
-            double plus = 0, minus = 0;
-            var pts = new System.Collections.Generic.List<Vector3d>();
-            foreach (Part p in v.parts)
-                foreach (MeshFilter f in p.GetComponentsInChildren<MeshFilter>())
-                {
-                    Mesh m = f.sharedMesh; Renderer rr = f.GetComponent<Renderer>();
-                    if (m == null || rr == null || !rr.enabled || !f.gameObject.activeInHierarchy || f.gameObject.layer != 0) continue;
-                    Transform q = f.transform;
-                    if (!m.isReadable)
-                    {
-                        // Only its box is known: the box's reach along the pin axis, if the pins' line passes through it.
-                        Bounds bb = m.bounds;
-                        Vector3d c = Phys.Sub((Vector3d)q.TransformPoint(bb.center), at);
-                        Vector3d ex = (Vector3d)q.TransformVector(new Vector3(bb.extents.x, 0, 0)), ey = (Vector3d)q.TransformVector(new Vector3(0, bb.extents.y, 0)), ez = (Vector3d)q.TransformVector(new Vector3(0, 0, bb.extents.z));
-                        Func<Vector3d, double> reach = d => Math.Abs(Vector3d.Dot(ex, d)) + Math.Abs(Vector3d.Dot(ey, d)) + Math.Abs(Vector3d.Dot(ez, d));
-                        if (Math.Abs(Vector3d.Dot(c, up)) > reach(up) || Math.Abs(Vector3d.Dot(c, fw)) > reach(fw)) continue;
-                        double ca = Vector3d.Dot(c, axis), ra = reach(axis);
-                        plus = Math.Max(plus, ca + ra); minus = Math.Max(minus, ra - ca);
-                        continue;
-                    }
-                    pts.Clear();
-                    foreach (Vector3 k in m.vertices) pts.Add(q.TransformPoint(k));
-                    double lo = double.MaxValue, hi = double.MinValue;
-                    foreach (Vector3d w in pts) { double hh = Vector3d.Dot(Phys.Sub(w, at), up); lo = Math.Min(lo, hh); hi = Math.Max(hi, hh); }
-                    if (lo > 0.2 || hi < -0.2) continue;                  // not at the pins' level
-                    foreach (Vector3d w in pts)
-                    {
-                        Vector3d d = Phys.Sub(w, at);
-                        double a = Vector3d.Dot(d, axis), side = Math.Abs(Vector3d.Dot(d, fw));
-                        if (side > 0.35 * Math.Abs(a) + 0.25) continue;     // off to the side of the pin's line
-                        if (a > 0) plus = Math.Max(plus, a); else minus = Math.Max(minus, -a);
-                    }
-                }
-            if (plus <= 0 && minus <= 0) return double.NaN;
-            return plus <= 0 ? minus : minus <= 0 ? plus : Math.Min(plus, minus);
-        }
-
-        /// <summary>The axis the yoke's pins lie along: square to the hub's orbit.</summary>
-        public static Vector3d PinAxis(Skyhook h, double ut)
-        {
-            Vector3d centre = Phys.Centre(h.Body), hub = h.HubAt(ut);
-            return Phys.Norm(Phys.Cross(Phys.Sub(hub, centre), h.HubVelocity(ut)));
-        }
-
         /// <summary>How far the ship reaches below this point, down the cable: where it would stand on the tip.</summary>
         public static double Below(Vessel v, Vector3d at, Vector3d up)
         {
@@ -100,7 +52,10 @@ namespace Megastructures
         /// The yoke at ut: how far up the cable from the tip its pins are (the ship's centre of mass), how long its arms
         /// are, and how far out each pin is from the middle. Remembers the last ship, so it does not jump when one is let go.
         /// </summary>
-        public static void Pose(Skyhook h, double ut, out double pins, out double arms, out double spread)
+        public static void Pose(Skyhook h, double ut, out double pins, out double arms, out double spread) { double r; Pose(h, ut, out pins, out arms, out spread, out r); }
+
+        /// <summary>... and reach: how far the locking rods have run in from the pins to the middle, 0 to 1.</summary>
+        public static void Pose(Skyhook h, double ut, out double pins, out double arms, out double spread, out double reach)
         {
             HookRide ride = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current : null;
             Vessel v = FlightGlobals.ActiveVessel;
@@ -111,7 +66,7 @@ namespace Megastructures
                 Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), h.TipAt(ut))), com = HookRide.Com(v);
                 double top, radius;
                 Measure(v, com, up, out top, out radius);
-                h.clawAlong = Below(v, com, up); h.clawTop = top; h.clawRadius = radius; h.clawHull = Hull(v, com, up, PinAxis(h, ut));
+                h.clawAlong = Below(v, com, up); h.clawTop = top; h.clawRadius = radius;
             }
             else if (waiting)
             {
@@ -124,19 +79,19 @@ namespace Megastructures
                     Vector3d com = HookRide.Com(v);
                     double along = Vector3d.Dot(Phys.Sub(com, pad), up), top, radius;
                     Measure(v, com, up, out top, out radius);
-                    h.clawAlong = along; h.clawTop = top; h.clawRadius = radius; h.clawHull = Hull(v, com, up, PinAxis(h, ut));
+                    h.clawAlong = along; h.clawTop = top; h.clawRadius = radius;
                 }
             }
             pins = h.clawAlong;
             arms = h.clawTop + Clearance;
-            // Shut, the pins sink a little into the hull (they have no colliders), so they are seen to hold it.
-            double shut = double.IsNaN(h.clawHull) ? h.clawRadius + Grip : Math.Max(0.3, h.clawHull - Into), open = h.clawRadius + Open;
-            spread = open;
+            double shut = h.clawRadius + Grip, open = h.clawRadius + Open;
+            spread = open; reach = 0;
             if (ride != null || (!double.IsNaN(h.grabUT) && (double.IsNaN(h.releaseUT) || h.releaseUT < h.grabUT)))
             {
                 // Already shut as it takes the ship: a little bounce as the pins lock.
                 double since = ut - h.grabUT;
                 spread = shut - (since >= 0 && since < 0.35 ? Math.Sin(since / 0.35 * Math.PI) * Clunk : 0);
+                reach = 1;
             }
             else if (waiting)
             {
@@ -145,11 +100,13 @@ namespace Megastructures
                 double p = Math.Max(0, Math.Min(1, 1 - before / CloseSeconds));
                 double ease = p * p * (3 - 2 * p);
                 spread = open - (open - shut) * ease;
+                reach = Math.Max(0, Math.Min(1, 1 - before / RodSeconds));          // the rods shoot in as it catches
             }
             else if (!double.IsNaN(h.releaseUT) && ut - h.releaseUT < 0.6)
             {
                 double p = (ut - h.releaseUT) / 0.6;
                 spread = shut + (open - shut) * (1 - (1 - p) * (1 - p));          // swings open
+                reach = Math.Max(0, 1 - (ut - h.releaseUT) / 0.25);                // the rods pull out first
             }
         }
 
@@ -211,12 +168,13 @@ namespace Megastructures
                     if (t.name == "arm_l") m.armL = t; if (t.name == "arm_r") m.armR = t;
                     if (t.name == "pin_l") m.pinL = t; if (t.name == "pin_r") m.pinR = t;
                     if (t.name == "crown") m.crown = t; if (t.name == "socket") m.socket = t;
+                    if (t.name == "rod_l") m.rodL = t; if (t.name == "rod_r") m.rodR = t;
                 }
                 yokes[h] = m;
             }
             m.root.SetActive(want);
             if (!want) return;
-            double pins, arms, spread; Pose(h, ut, out pins, out arms, out spread);
+            double pins, arms, spread, reach; Pose(h, ut, out pins, out arms, out spread, out reach);
             Vector3d up = Phys.Norm(Phys.Sub(h.HubAt(ut), tip));
             m.root.transform.position = (Vector3)(tip + up * pins);
             m.root.transform.rotation = YokeTurn(h, ut);
@@ -231,6 +189,10 @@ namespace Megastructures
             if (m.pinR != null) m.pinR.localPosition = new Vector3(w, 0, 0);
             if (m.crown != null) { m.crown.localPosition = new Vector3(0, L, 0); m.crown.localScale = new Vector3(across, 1, 1); }
             if (m.socket != null) m.socket.localPosition = new Vector3(0, L, 0);
+            // The locking rods run in from the pins right to the middle, whatever the ship: into it, so it is seen held.
+            float run = (float)Math.Max(0.01, (w - RodStart - RodGap / k) * reach);
+            if (m.rodL != null) { m.rodL.gameObject.SetActive(reach > 0); m.rodL.localPosition = new Vector3(-w + RodStart, 0, 0); m.rodL.localScale = new Vector3(run, 1, 1); }
+            if (m.rodR != null) { m.rodR.gameObject.SetActive(reach > 0); m.rodR.localPosition = new Vector3(w - RodStart, 0, 0); m.rodR.localScale = new Vector3(run, 1, 1); }
             Puffs(h, m, ut, w, L);
         }
 

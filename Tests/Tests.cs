@@ -659,15 +659,6 @@ static class T {
     double b0=m.Stat("hookBoosts"); double used=h.UnloadPropellant(hv); Is("  propellant raises it back: 10 t used for 10 km, the rest left, counted",Math.Abs(used-10)<1e-6&&Math.Abs(hv.parts[0].Resources.fuel.amount-1000)<1e-6&&h.sunk==0&&m.Stat("hookBoosts")==b0+1);
 
     Is("close-in distances: km, then m, then cm",Phys.Close(154000)=="154 km"&&Phys.Close(2400)=="2.4 km"&&Phys.Close(340)=="340 m"&&Phys.Close(3.46)=="3.5 m"&&Phys.Close(-0.45)=="45 cm"&&Phys.CloseSpeed(2.3)=="2.3 m/s"&&Phys.CloseSpeed(0.08)=="8 cm/s");
-    { // the yoke's pins: sized to the hull across them, at their level, from the mesh or only its box
-      var yv=Ship(K,0,10,5,null); var hp=yv.parts[0]; hp.transform.position=yv.transform.position; var hmf=hp.gameObject.AddComponent<MeshFilter>(); hp.gameObject.AddComponent<Renderer>();
-      var hvs=new List<Vector3>(); for(int i=0;i<72;i++){ double an=i*Math.PI/36; hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),2,(float)(1.25*Math.Sin(an)))); hvs.Add(new Vector3((float)(1.25*Math.Cos(an)),-5,(float)(1.25*Math.Sin(an)))); }
-      hmf.sharedMesh=new Mesh{V=hvs.ToArray()}; Vector3d hat=yv.transform.position, hup=new Vector3d(0,1,0), hax=new Vector3d(1,0,0);
-      Near("  pins: a 2.5 m tank, from its mesh (m)",HookModels.Hull(yv,hat,hup,hax),1.25,0.01);
-      hmf.sharedMesh=new Mesh{Readable=false,B=new Bounds{center=new Vector3(0,-1.5f,0),extents=new Vector3(1.25f,3.5f,1.25f)}};
-      Near("  and from its box alone (m)",HookModels.Hull(yv,hat,hup,hax),1.25,0.01);
-      hp.transform.rotation=Quaternion.AngleAxis(90,new Vector3(0,0,1)); Near("  lying across the pins: its nearer end (m)",HookModels.Hull(yv,hat,hup,hax),2,0.01);
-      FlightGlobals.V.Remove(yv); }
     { // the rail skyhook: same orbit, half a turn behind, meeting ships off the launch rail at the top of their arc
       h.sunk=0; double kcrook=ht.crook; ht.crook=Cfg.CrookTonnes; var rh=Skyhook.ForRail(ht,h);
       Is("rail skyhook: one fits the tower's launch rail, in the tower hook's orbit",rh!=null&&rh.rail&&rh.radius==h.radius&&rh.n==h.n&&rh.k>0&&rh.name=="Hook tower rail skyhook");
@@ -699,11 +690,16 @@ static class T {
       { double tq=rpass-5; Planetarium.UT=tq; Vector3d yk=rh.TipAt(tq)+Phys.Norm(Phys.Sub(rh.HubAt(tq),rh.TipAt(tq)))*rh.clawAlong, off=upE*400;
         cvs.transform.position=(Vector3)(yk+off); cvs.O.vel=Phys.Swap(rh.TipVelocity(tq)); var actWas=FlightGlobals.A; FlightGlobals.A=cvs; Vector3d jx; bool st=HookModels.Steer(rh,tq,out jx);
         Is("  the yoke's jets blow away from the ship as it closes in on it",st&&Vector3d.Dot(jx,off)<0);
-        Is("  and are quiet well before the catch",!HookModels.Steer(rh,rpass-60,out jx)); FlightGlobals.A=actWas; }
+        Is("  and are quiet well before the catch",!HookModels.Steer(rh,rpass-60,out jx));
+        double pp,pa,ps,pr; HookModels.Pose(rh,rpass-Skyhooks.Early-1,out pp,out pa,out ps,out pr); double spreadEarly=ps, reachEarly=pr;
+        HookModels.Pose(rh,rpass-Skyhooks.Early-0.1,out pp,out pa,out ps,out pr);
+        Is("  the arms swing in first, then the locking rods shoot in as it catches",reachEarly==0&&pr>0.5&&pr<1&&ps<spreadEarly&&Math.Abs(ps-(rh.clawRadius+0.15))<0.2);
+        FlightGlobals.A=actWas; }
       Vector3d catchVel=rh.TipVelocity(rpass)+new Vector3d(5,0,0); cvs.O.vel=Phys.Swap(catchVel);
       double rc0=m.Stat("railCatches"), hc1=m.Stat("hookCatches"); Planetarium.UT=rpass-0.4; cvs.transform.position=(Vector3)(rh.TipAt(rpass-0.4)+upE*800); Call(coast,"FixedUpdate"); var rride=cvs.GetComponent<HookRide>();
       Is("  within reach as the tip comes down: the grapple takes it, counted as a rail catch",rride!=null&&cvs.GetComponent<RailCoast>()==null&&m.Stat("railCatches")==rc0+1&&m.Stat("hookCatches")==hc1);
       Near("  charged only for the speed it adds: caught moving at (m/s)",rride.caughtAt.magnitude,catchVel.magnitude,0.01);
+      { double pp,pa,ps,pr; HookModels.Pose(rh,rpass,out pp,out pa,out ps,out pr); Is("  held: rods all the way in, arms round the ship as before",pr==1&&Math.Abs(ps-(rh.clawRadius+0.15))<0.2); }
       { Vector3d jx; Vector3d ro=rride.Offset(rpass-0.3); Is("  drawing the ship in, they blow towards it, against the pull",HookModels.Steer(rh,rpass-0.3,out jx)&&ro.magnitude>0.05&&Vector3d.Dot(jx,ro)>0); }
       double railSink=rh.SinkFor(8,rride.caughtAt,rh.NextTop(rpass)), padSink=h.SinkFor(8,h.TipVelocity(h.NextPass(rpass)),h.NextTop(h.NextPass(rpass)));
       Console.WriteLine("     8 t flung off the top: rail hook sinks "+(railSink/1000).ToString("F2")+" km, tower hook "+(padSink/1000).ToString("F2")+" km");

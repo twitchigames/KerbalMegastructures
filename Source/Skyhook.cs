@@ -175,7 +175,7 @@ namespace Megastructures
         public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
         public bool spun;
         // For drawing only, not saved: when the claw last caught and let go, the last boost, and the ship it is sized to.
-        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawAlong = 3, clawTop = 3, clawRadius = 1.5, clawHull = double.NaN;
+        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawAlong = 3, clawTop = 3, clawRadius = 1.5;
 
         public string Name { get { return name; } }
         public double Lat { get { return lat; } }
@@ -609,7 +609,7 @@ namespace Megastructures
             r.KeepShape(v);
             r.tonnes = v.GetTotalMass(); r.caughtAt = arrived ?? h.TipVelocity(ut);
             double top, radius; HookModels.Measure(v, com, up, out top, out radius);
-            h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.clawHull = HookModels.Hull(v, com, up, HookModels.PinAxis(h, ut)); h.grabUT = ut;
+            h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
             r.aim = DefaultAim(v, h);
             MegaScenario.Count(arrived != null ? "railCatches" : "hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
