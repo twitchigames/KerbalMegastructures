@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.35 - 2027-01-01 (test build)
+- **No flicker at the foot of the lift.** The lift deck's top was exactly level with the lift house floor, so the two flickered where they met. The deck now stands 30 cm proud of the floor, and ships are set on it there.
+
 ## 0.5.34 - 2027-01-01 (test build)
 - **The lift deck is drawn where the ship stands.** The ship was placed on the lift's deck height all along (its engine just above the shaft floor), but the deck was drawn from the ship's root part plus the underside measured from its centre of mass. Since 0.5.32 measures from the centre of mass, a ship with its root at the nose had the deck drawn through its middle. The deck is now drawn at the lift's own height.
 

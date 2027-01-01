@@ -14,7 +14,8 @@ namespace Megastructures
     public class TowerDrawer : MonoBehaviour
     {
         public TowerSite Site;
-        public const double LiftDeck = 1.5, PadDeck = 2, ShowWithin = 250000;
+        // The lift deck stands 30 cm proud of the lift house floor (z = 1.5 in its model), so the two do not flicker where they meet.
+        public const double LiftDeck = 1.8, PadDeck = 2, ShowWithin = 250000;
         /// <summary>
         /// A bay is drawn in full while it is nearer than this many times its own height. Further away its legs would
         /// be thinner than a pixel, and the far-away legs, the same width on screen as the real ones there, take over.
