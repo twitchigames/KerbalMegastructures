@@ -186,12 +186,14 @@ static class T {
       Is("  nose up the rail, back to the tower",Vector3d.Dot(cv.transform.up,cup)>0.99&&Vector3d.Dot(cv.transform.forward,cfw)<-0.99);
       FlightCamera.fetch=new FlightCamera(); RideCamera.Tick(); Is("  the camera sticks to the ship on the crook",FlightCamera.fetch.pivotTranslateSharpness>=1000);
       Call(m.gameObject.GetComponent<TowerDrawer>(),"LateUpdate"); Is("  the tower's solids are off while it rides, so the camera isn't pushed about",Solids.Off);
-      double secs=0; bool cleared=false, held=true; OrbitPhysicsManager.held=0;
+      double secs=0; bool cleared=false, held=true, standing=false; OrbitPhysicsManager.held=0;
       for(int k=0;k<20000;k++){
         if(k==100) cride.Fire(1000);
         Planetarium.UT+=cdt; Call(cride,"FixedUpdate"); if(cride.fired) secs+=cdt;
         if(cv.GetComponent<RailRide>()==null){ cleared=true; break; }
-        if(OrbitPhysicsManager.held==0) held=false; OrbitPhysicsManager.held=0; }
+        if(k==99) standing=cv.Landed&&OrbitPhysicsManager.held==0;
+        if(OrbitPhysicsManager.held==0&&cride.armed) held=false; OrbitPhysicsManager.held=0; }
+      Is("  waiting, it stands on the shelf under its tail in ordinary physics, counted as landed",standing);
       Is("  held on rails the whole ride",held);
       RideCamera.Tick(); Is("  and lets go of it after",Math.Abs(FlightCamera.fetch.pivotTranslateSharpness-.5f)<1e-6);
       Call(m.gameObject.GetComponent<TowerDrawer>(),"LateUpdate"); Is("  solids back on",!Solids.Off);
@@ -697,8 +699,10 @@ static class T {
       var rl2=rm.hooks.Find(x=>x.rail); Is("  saved and loaded",rl2!=null&&Math.Abs(rl2.railSpeed-rh.railSpeed)<1e-6&&Math.Abs(rl2.coast-rh.coast)<1e-6&&Math.Abs(rl2.lon-rh.lon)<1e-9);
       // on the sled: timed so the ship leaves the rail one coast before the pass
       var rsv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=30000; var sr=RailRide.Load(rsv,ht.Crook); sr.TimeFor(rh);
-      { var lv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=29000; var lr=RailRide.Load(lv,ht.Crook); lv.Landed=false; for(int i=0;i<12;i++){ Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); }
+      { var lv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=29000; var lr=RailRide.Load(lv,ht.Crook); lv.Landed=false; for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); }
         Is("  waiting on the sled: counted as landed, so ordinary time warp runs",lv.Landed);
+        { Vector3d p0=Orbit.Last.pos, keep=lv.transform.position; lv.transform.position=(Vector3)(keep+new Vector3d(0,3,0)); Orbit.Last=null; Planetarium.UT+=0.02; Call(lr,"FixedUpdate");
+          Is("  slid off the shelf: flying, and put back on the sled every step instead",!lv.Landed&&Orbit.Last!=null&&Phys.Sub(Orbit.Last.pos,p0).magnitude<0.5); }
         lr.Fire(500); Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); Is("  and flying again once the sled locks to fire",!lv.Landed); lr.Stop(); FlightGlobals.V.Remove(lv); }
       Is("  firing for the catch: set for a pass far enough ahead",sr.catchFor==rh&&sr.armAt>30000&&Math.Abs(sr.armAt+RailRide.DoorSeconds+0.3+sr.ClearSeconds(rh.railSpeed)+rh.coast-sr.catchPass)<1e-6);
       double tt=sr.armAt-0.01; double left=-1; for(int i=0;i<20000&&rsv.GetComponent<RailRide>()!=null;i++){ Planetarium.UT=tt; Call(sr,"FixedUpdate"); tt+=0.02; }

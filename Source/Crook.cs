@@ -136,7 +136,7 @@ namespace Megastructures
         public void Clear()
         {
             if (root != null) UnityEngine.Object.Destroy(root);
-            root = lines = sled = hall = null; lineMesh = null; built = null; sledPieces = 0;
+            root = lines = sled = hall = shelf = null; shelfBox = null; lineMesh = null; built = null; sledPieces = 0;
             slots.Clear(); pools.Clear(); looks.Clear();
         }
 
@@ -183,6 +183,7 @@ namespace Megastructures
             else if (r != null) at = r.SledAt;
             else if (Time.realtimeSinceStartup < sledRests) at = t.Path.Length;
             Pose(sled.transform, t, at);
+            Shelf(t, r != null && !r.fired ? r : null);
             sounds.Tick(hall.transform, r, r == null ? new Vector3d(0, 0, 0) : (Vector3d)r.transform.position);
         }
 
@@ -225,6 +226,27 @@ namespace Megastructures
                 }
             }
         }
+
+        /// <summary>
+        /// The shelf a ship waiting on the sled stands on: a solid plate square to the rail just under the ship's tail,
+        /// reaching out from the rail past the ship. It is there only until the sled fires.
+        /// </summary>
+        void Shelf(CrookTrack t, RailRide r)
+        {
+            if (r == null) { if (shelf != null) shelf.SetActive(false); return; }
+            if (shelf == null)
+            {
+                shelf = new GameObject("MegaCrookShelf"); shelf.layer = 15;
+                shelf.transform.SetParent(root.transform); shelf.transform.localScale = new Vector3(1, 1, 1);
+                shelfBox = shelf.AddComponent<BoxCollider>();
+            }
+            Pose(shelf.transform, t, r.ShelfAt);
+            float reach = (float)(r.Height * 2 + 3);
+            shelfBox.size = new Vector3(8, reach, (float)ShelfThick); shelfBox.center = new Vector3(0, reach / 2 + 0.3f, (float)(-ShelfThick / 2));
+            shelf.SetActive(true);
+        }
+        GameObject shelf; BoxCollider shelfBox;
+        public const double ShelfThick = 0.5;
 
         /// <summary>Solid on the tower side of the rail, for ships that fly into it; the ship's side is left clear for the sled.</summary>
         static void Solid(GameObject g)

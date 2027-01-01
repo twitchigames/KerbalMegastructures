@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.5.22
+For Kerbal Space Program 1.12. Current version: 0.5.23
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -128,7 +128,7 @@ Keep out of the plane the cable sweeps round: it cuts through any part it passes
 A second hook for a tower with a launch rail. It shares the tower hook's orbit, half an orbit behind it, and its tip comes down to the top of a ship's arc off the launch rail, where the ship moves level and as fast as the tip. At Kerbin: the rail throws at 1,290 m/s (past its usual 1,200, for this only), the ship coasts 163 s up to 108 km, and the tip takes it there. The cable is 119 km, so it needs about 6 t of cable instead of 10, and it tops out at about 3,400 m/s instead of 4,000. It suits trips to the Mun and Minmus.
 
 1. **Plan it** from Start something here, once the tower has its skyhook and launch rail. Build the hub and cable as for the first.
-2. **Fire for the catch.** Load a ship onto the launch rail. Its box has **FIRE FOR THE CATCH**: the rail then fires by itself at the moment and speed the hook needs (**Warp to the firing** gets you there). While it waits on the sled the ship counts as landed, so ordinary time warp runs. From the end of the rail the ship flies freely, air and all, and the window forecasts how far from the tip it will be when the tip comes down: up or down, ahead or behind, to the side, and how fast against it. Drag costs a little on the way out of the air, so expect to touch it up with RCS or engines once above it. Within 5 km as the tip comes down, the grapple takes it; **Wave off** stops waiting. On the hook it rides and lets go as on the tower hook.
+2. **Fire for the catch.** Load a ship onto the launch rail. Its box has **FIRE FOR THE CATCH**: the rail then fires by itself at the moment and speed the hook needs (**Warp to the firing** gets you there). While it waits on the sled the ship stands on a solid shelf under its tail, in ordinary physics, as on the tower pad, so ordinary time warp runs. From the end of the rail the ship flies freely, air and all, and the window forecasts how far from the tip it will be when the tip comes down: up or down, ahead or behind, to the side, and how fast against it. Drag costs a little on the way out of the air, so expect to touch it up with RCS or engines once above it. Within 5 km as the tip comes down, the grapple takes it; **Wave off** stops waiting. On the hook it rides and lets go as on the tower hook.
 3. Each catch costs the hub only the speed the hook adds to what the rail gave: an 8 t fling off the top sinks it about 1.2 km, against 1.6 km on the tower hook.
 
 ## Orbital ring

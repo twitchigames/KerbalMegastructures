@@ -79,6 +79,11 @@ namespace Megastructures
         public double Length { get; private set; }     // nose to tail
         public double Middle { get; private set; }     // centre of the ship, metres ahead of the root part
         public double SledAt { get { return along + Middle; } }
+        /// <summary>How far above the rail the root part rides.</summary>
+        public double Height { get { return height; } }
+        /// <summary>Where along the rail the shelf the waiting ship stands on is: just under its tail.</summary>
+        public double ShelfAt { get { return along + Middle - Length / 2 - ShelfGap; } }
+        public const double ShelfGap = 0.05;
         public const double Start = 40;
         /// <summary>Where the middle of the sled starts. Up a climbing rail, far enough up that a long ship's tail clears the ground.</summary>
         public double startAt = Start;
@@ -170,8 +175,13 @@ namespace Megastructures
 
         public void Untime() { catchFor = null; catchPass = armAt = double.NaN; }
 
-        // Still on the sled before firing: counted as landed and left where it is, so ordinary time warp runs.
-        bool resting; int placed;
+        // Waiting on the sled before firing, the ship stands on a solid shelf under its tail, as on the tower pad, in
+        // ordinary physics, so KSP keeps it and time warp runs as it would on the ground. It is put in place for a few
+        // steps, let go onto the shelf, and counted as landed once it has settled. If it will not stay (it slides off
+        // or topples), it is held in place every step instead, as before the shelf.
+        public bool resting; bool holding; int placed; Vector3d restSpot, lastSpot;
+        public const int PlaceSteps = 10;
+        public const double DriftLimit = 1.0;
 
         /// <summary>The ship's centre of mass, or its root if the game will not say.</summary>
         static Vector3d Com(Vessel v)
@@ -237,7 +247,7 @@ namespace Megastructures
         /// </summary>
         void Carry(Vessel v)
         {
-            Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
+            if (armed || fired || holding || placed <= PlaceSteps) Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
             double ut = Planetarium.GetUniversalTime(), dt = double.IsNaN(lastUT) ? 0 : Math.Max(0, ut - lastUT);
             lastUT = ut;
             if (!armed && catchFor != null && ut >= armAt)
@@ -248,11 +258,24 @@ namespace Megastructures
                 else { armed = true; wait = ut - armAt; dt = 0; }
             }
             if (armed && resting) { TowerLift.MarkFlying(v); resting = false; }
-            if (!armed && !fired)
+            if (!armed && !fired && !holding && ++placed > PlaceSteps)
             {
-                // Waiting on the sled: put it in place for a few steps, then leave it there, landed.
-                if (resting) return;
-                if (++placed > 10 && TowerLift.MarkLanded(v, track.Name)) { resting = true; return; }
+                // Standing on the shelf: leave it to physics, and only check it stays put.
+                Vector3d here = Com(v);
+                if (placed == PlaceSteps + 1) { restSpot = lastSpot = here; return; }
+                if (Phys.Sub(here, restSpot).magnitude > DriftLimit)
+                {
+                    holding = true;
+                    if (resting) { TowerLift.MarkFlying(v); resting = false; }
+                    Debug.Log("[Megastructures] " + v.vesselName + " would not stand on the launch rail's shelf: holding it on the sled instead");
+                }
+                else
+                {
+                    bool still = Phys.Sub(here, lastSpot).magnitude < 0.01;
+                    lastSpot = here;
+                    if (!resting && still && placed > PlaceSteps + 25) resting = TowerLift.MarkLanded(v, track.Name);
+                    return;
+                }
             }
             if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) { fired = true; dt = 0; } }
             double end = track.Path.Length - Middle;           // the root's distance along when the middle of the ship leaves the rail

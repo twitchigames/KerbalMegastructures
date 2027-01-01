@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.23 - 2027-01-01 (test build)
+- **Ships no longer fall off the launch rail's sled.** 0.5.22 stopped holding a waiting ship in place without giving it anything to stand on. Now the sled has a solid shelf just under the ship's tail, square to the rail: the ship is set on it, stands there in ordinary physics like a ship on the tower pad, and counts as landed once it has settled, so time warp runs on rails. The shelf goes when the sled fires. If a ship will not stand on it (it slides or topples more than a metre), the sled holds it in place every step instead, as before, and KSP.log says so.
+
 ## 0.5.22 - 2027-01-01 (test build)
 - **No more explosions on release.** The cable cutter (0.5.19) was cutting the ship the hook had just let go, since it leaves from the tip, right in the cable's path. The ship just let go is now left alone for two minutes while it gets clear.
 - **Ordinary time warp on the launch rail's sled.** A ship waiting on the sled now counts as landed, as on the tower pad, so Warp to the firing uses full warp instead of physics warp. It is flying again the moment the sled locks to fire.
