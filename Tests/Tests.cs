@@ -628,6 +628,10 @@ static class T {
       place(t0); Skyhooks.Sweep(h,t0); bool early=cut.parts[0].exploded;
       double t1=t0+0.5; Planetarium.UT=t1; place(t1); Skyhooks.Sweep(h,t1);
       Is("  the cable cuts a part it sweeps through, and not one 5 m clear of its plane",!early&&cut.parts[0].exploded&&!safe.parts[0].exploded);
+      var frs=Ship(K,0,0,3,null); frs.loaded=true; frs.parts[0].partInfo=new AvailablePart{title="test tank"}; Planetarium.UT=t0; Skyhooks.Freed(frs,h);
+      Action<double> place2=(tt)=>{ Vector3d hb=h.HubAt(tt); Vector3d spot=hub0+cdir*100000+ahead*300; frs.transform.position=(Vector3)(hb+Phys.Sub(spot,hub0)); frs.parts[0].transform.position=frs.transform.position; };
+      place2(t0); Skyhooks.Sweep(h,t0); Planetarium.UT=t1; place2(t1); Skyhooks.Sweep(h,t1);
+      Is("  but not the ship it has just let go, leaving from the tip",!frs.parts[0].exploded); FlightGlobals.V.Remove(frs);
       FlightGlobals.V.Remove(cut); FlightGlobals.V.Remove(safe); Planetarium.UT=0; }
     double pass=h.NextPass(5000); Planetarium.UT=pass; var rv=Ship(K,ht.lat,ht.lon,10,null); rv.transform.position=top; double hc0=m.Stat("hookCatches");
     rv.parts[0].GroundContact=true; var hride=HookRide.Grab(rv,h); Is("  the catch clears any ground-contact mark left from the pad, once",!rv.parts[0].GroundContact); Is("  the grapple takes the ship: on the hook, counted, nothing spent yet",rv.GetComponent<HookRide>()==hride&&m.Stat("hookCatches")==hc0+1&&h.sunk==0&&!rv.Landed&&hride.aim=="Now");
@@ -669,25 +673,33 @@ static class T {
         Near("  its hub half an orbit from the tower hook's (deg)",ang,180,0.5); }
       rh.core=rh.power=rh.reel=100; rh.cable=rh.CableNeed; rh.spun=true; m.hooks.Add(rh);
       Is("  found as the tower's rail hook, not its pad hook",Skyhooks.RailOver(ht)==rh&&Skyhooks.Over(ht)==h);
-      // thrown off the rail at the planned moment, it coasts up and meets the tip
+      // thrown off the rail at the planned moment, it flies up freely; the window forecasts how close the tip will pass
       double rpass=rh.NextPass(20000), exitUT=rpass-rh.coast; Planetarium.UT=exitUT;
       Vector3d ex=K.GetWorldSurfacePosition(ht.lat,elon,re-K.Radius), upE=Phys.Norm(Phys.Sub(ex,Phys.Centre(K))), eaE=Phys.Norm(Phys.Sub(K.GetWorldSurfacePosition(ht.lat,elon+1e-4,re-K.Radius),ex));
-      var cvs=Ship(K,ht.lat,elon,8,null); cvs.Landed=false; cvs.transform.position=ex;
-      var coast=RailCoast.Start(cvs,rh,rpass,ex,upE*(rh.railSpeed*dup)+eaE*(rh.railSpeed*dea+gr));
-      Near("  thrown on time, it is at the tip as the tip comes down (m)",coast.Miss(rpass),0,50);
-      Near("  moving with it (m/s)",Phys.Sub(coast.Velocity(rpass),rh.TipVelocity(rpass)).magnitude,0,3);
-      Is("  half way up, the tip is still far off",coast.Miss(exitUT+rh.coast/2)>10000);
-      Planetarium.UT=exitUT+10; Call(coast,"FixedUpdate"); Is("  held on rails along the arc meanwhile",cvs.GetComponent<RailCoast>()==coast&&OrbitPhysicsManager.held>0);
-      double rc0=m.Stat("railCatches"), hc1=m.Stat("hookCatches"); Planetarium.UT=rpass-0.4; Call(coast,"FixedUpdate"); var rride=cvs.GetComponent<HookRide>();
-      Is("  the grapple takes it, counted as a rail catch",rride!=null&&cvs.GetComponent<RailCoast>()==null&&m.Stat("railCatches")==rc0+1&&m.Stat("hookCatches")==hc1);
-      Near("  charged only for the speed it adds: caught moving at (m/s)",rride.caughtAt.magnitude,coast.Velocity(rpass-0.4).magnitude,1);
+      var cvs=Ship(K,ht.lat,elon,8,null); cvs.Landed=false; cvs.transform.position=ex; Vector3d exv=upE*(rh.railSpeed*dup)+eaE*(rh.railSpeed*dea+gr); cvs.O.vel=Phys.Swap(exv);
+      var coast=RailCoast.Start(cvs,rh,rpass); double fm,fa,fh,fs,fv;
+      Is("  forecast from the end of the rail: it passes right by the tip, moving with it",coast.Forecast(exitUT,out fm,out fa,out fh,out fs,out fv)&&fm<50&&fv<3);
+      Console.WriteLine("     forecast at the rail's end: "+fm.ToString("F1")+" m off, "+fv.ToString("F2")+" m/s against the tip");
+      cvs.O.vel=Phys.Swap(exv*0.99); coast.Forecast(exitUT,out fm,out fa,out fh,out fs,out fv);
+      Is("  1% slow off the rail: forecast to pass low and behind, kilometres off",fm>1000&&fa<0&&fh<0);
+      Console.WriteLine("     1% slow: "+(fm/1000).ToString("F1")+" km off ("+(fa/1000).ToString("F1")+" up, "+(fh/1000).ToString("F1")+" along, "+(fs/1000).ToString("F2")+" side)");
+      Planetarium.UT=exitUT+10; OrbitPhysicsManager.held=0; Call(coast,"FixedUpdate"); Is("  flies freely meanwhile: not held on rails, still waiting",cvs.GetComponent<RailCoast>()==coast&&OrbitPhysicsManager.held==0);
+      Vector3d catchVel=rh.TipVelocity(rpass)+new Vector3d(5,0,0); cvs.O.vel=Phys.Swap(catchVel);
+      double rc0=m.Stat("railCatches"), hc1=m.Stat("hookCatches"); Planetarium.UT=rpass-0.4; cvs.transform.position=(Vector3)(rh.TipAt(rpass-0.4)+upE*800); Call(coast,"FixedUpdate"); var rride=cvs.GetComponent<HookRide>();
+      Is("  within reach as the tip comes down: the grapple takes it, counted as a rail catch",rride!=null&&cvs.GetComponent<RailCoast>()==null&&m.Stat("railCatches")==rc0+1&&m.Stat("hookCatches")==hc1);
+      Near("  charged only for the speed it adds: caught moving at (m/s)",rride.caughtAt.magnitude,catchVel.magnitude,0.01);
       double railSink=rh.SinkFor(8,rride.caughtAt,rh.NextTop(rpass)), padSink=h.SinkFor(8,h.TipVelocity(h.NextPass(rpass)),h.NextTop(h.NextPass(rpass)));
       Console.WriteLine("     8 t flung off the top: rail hook sinks "+(railSink/1000).ToString("F2")+" km, tower hook "+(padSink/1000).ToString("F2")+" km");
       Is("  a fling off the top costs the rail hook less than the tower hook",railSink<padSink);
+      { var mv=Ship(K,ht.lat,elon,8,null); mv.Landed=false; var mc=RailCoast.Start(mv,rh,rpass); Planetarium.UT=rpass+RailCoast.After+0.5; mv.transform.position=(Vector3)(rh.TipAt(Planetarium.UT)+upE*10000); Call(mc,"FixedUpdate");
+        Is("  10 km off when the tip goes by: no catch, it flies on",mv.GetComponent<RailCoast>()==null&&mv.GetComponent<HookRide>()==null); FlightGlobals.V.Remove(mv); }
       UnityEngine.Object.Destroy(rride); var rn=new ConfigNode(); m.OnSave(rn); var rm=new MegaScenario(); rm.OnLoad(rn); typeof(MegaScenario).GetProperty("Instance").GetSetMethod(true).Invoke(null,new object[]{m});
       var rl2=rm.hooks.Find(x=>x.rail); Is("  saved and loaded",rl2!=null&&Math.Abs(rl2.railSpeed-rh.railSpeed)<1e-6&&Math.Abs(rl2.coast-rh.coast)<1e-6&&Math.Abs(rl2.lon-rh.lon)<1e-9);
       // on the sled: timed so the ship leaves the rail one coast before the pass
       var rsv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=30000; var sr=RailRide.Load(rsv,ht.Crook); sr.TimeFor(rh);
+      { var lv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=29000; var lr=RailRide.Load(lv,ht.Crook); lv.Landed=false; for(int i=0;i<12;i++){ Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); }
+        Is("  waiting on the sled: counted as landed, so ordinary time warp runs",lv.Landed);
+        lr.Fire(500); Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); Is("  and flying again once the sled locks to fire",!lv.Landed); lr.Stop(); FlightGlobals.V.Remove(lv); }
       Is("  firing for the catch: set for a pass far enough ahead",sr.catchFor==rh&&sr.armAt>30000&&Math.Abs(sr.armAt+RailRide.DoorSeconds+0.3+sr.ClearSeconds(rh.railSpeed)+rh.coast-sr.catchPass)<1e-6);
       double tt=sr.armAt-0.01; double left=-1; for(int i=0;i<20000&&rsv.GetComponent<RailRide>()!=null;i++){ Planetarium.UT=tt; Call(sr,"FixedUpdate"); tt+=0.02; }
       var sc2=rsv.GetComponent<RailCoast>(); if(sc2!=null) left=sc2.pass-Planetarium.UT;

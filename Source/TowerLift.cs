@@ -154,14 +154,35 @@ namespace Megastructures
         void Rest(Vessel v)
         {
             if (restBroken) return;
+            if (MarkLanded(v, site.name)) resting = true; else restBroken = true;
+        }
+
+        /// <summary>Counts a ship held still on a structure as landed there, so KSP lets time warp run on rails. False if the game would not take it.</summary>
+        public static bool MarkLanded(Vessel v, string where)
+        {
             try
             {
                 foreach (Part p in v.parts) { Late.Set(p, "GroundContact", true); break; }
-                v.Landed = true; v.Splashed = false; v.landedAt = site.name;
+                v.Landed = true; v.Splashed = false; v.landedAt = where;
                 Phys.Situation(v, "LANDED");
-                resting = true;
+                return true;
             }
-            catch (Exception e) { restBroken = true; Debug.LogError("[Megastructures] Could not count the ship as landed on the tower: " + e.Message); }
+            catch (Exception e) { Debug.LogError("[Megastructures] Could not count the ship as landed on " + where + ": " + e.Message); return false; }
+        }
+
+        /// <summary>Moving again: flying, and moved along its orbit when on rails.</summary>
+        public static void MarkFlying(Vessel v)
+        {
+            try
+            {
+                Unstick(v);
+                v.Landed = false; v.landedAt = string.Empty;
+                Phys.Situation(v, "FLYING");
+                object driver = Late.Get(v, "orbitDriver");
+                Type mode = driver == null ? null : driver.GetType().GetNestedType("UpdateMode");
+                if (mode != null) Late.Call(driver, "SetOrbitMode", Enum.Parse(mode, "UPDATE"));
+            }
+            catch (Exception e) { Debug.LogException(e); }
         }
 
         /// <summary>No part touching the ground or held as stuck in it, for ships saved by the builds that set it.</summary>

@@ -15,7 +15,7 @@ namespace Megastructures
         public static double TowerPrice = 150000, StationPrice = 100000;
         public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static double HookLength = 200000, HookCoreTonnes = 10, HookPowerTonnes = 5, HookReelTonnes = 5, HookCableTonnes = 10, HookSpinSeconds = 7200, HookSlotKm = 10, HookReachKm = 2.5, HookReachSpeed = 10;
-        public static double HookBudget = 200, HookLowKm = 5, HookStopKm = 10, HookBoostKmPerTonne = 1, HookPrice = 200000, HookRailMaxSpeed = 1500, HookRailReachKm = 3;
+        public static double HookBudget = 200, HookLowKm = 5, HookStopKm = 10, HookBoostKmPerTonne = 1, HookPrice = 200000, HookRailMaxSpeed = 1500, HookRailReachKm = 5;
         public static int Crew = 2;
         public static bool Test;
         static bool read;

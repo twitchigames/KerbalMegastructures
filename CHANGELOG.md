@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.22 - 2027-01-01 (test build)
+- **No more explosions on release.** The cable cutter (0.5.19) was cutting the ship the hook had just let go, since it leaves from the tip, right in the cable's path. The ship just let go is now left alone for two minutes while it gets clear.
+- **Ordinary time warp on the launch rail's sled.** A ship waiting on the sled now counts as landed, as on the tower pad, so Warp to the firing uses full warp instead of physics warp. It is flying again the moment the sled locks to fire.
+- **Rail catch in free flight.** Off the rail the ship is no longer held on its arc: it flies freely, with air and SAS, and the window forecasts how far from the tip it will pass when the tip comes down (above or below, ahead or behind, to the side) and how fast against it, so you can steer in. The grapple takes it within 5 km (skyhookRailReachKm, was 3).
+- **The yoke's pins sink into the hull** when they close, so they are seen to hold it. They are sized to the hull at their own level, across the pins, not to the widest part of the ship.
+
 ## 0.5.21 - 2026-12-31 (test build)
 - **Rail skyhook.** A second hook for a tower with a launch rail, in the tower hook's orbit half an orbit behind it. Load a ship onto the launch rail and press **FIRE FOR THE CATCH**: the rail fires by itself at the moment and speed the hook needs (1,290 m/s at Kerbin, past the rail's usual limit). The ship is held on its arc as it coasts up, and the tip takes it at the top, 108 km up, moving level with it. **Wave off** lets it fly on instead. The hook pays only for the speed it adds to what the rail gave, so its hub sinks less per throw; its cable is shorter (about 6 t). Plan it from Start something here; in career it comes with a side contract once a ship has ridden the skyhook and the tower has its launch rail.
 - New settings: skyhookRailMaxSpeed, skyhookRailReachKm.

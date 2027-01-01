@@ -87,7 +87,7 @@ namespace Megastructures
             MegaScenario.Count("crookThrows");
             if (m != null) { m.crookLaunched = v.id.ToString(); m.MaxStat("maxCrook", speed); }
             Skyhook h = RailCoast.HookOf(v);
-            if (h != null) Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s. Hands off: " + h.name + "'s tip is coming down for you.");
+            if (h != null) Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s. Coasting up to " + h.name + "'s tip: the window shows how close you will pass.");
             else Ui.Say("Off the launch rail at " + speed.ToString("N0") + " m/s, " + Phys.Km(v.altitude) + " up. Engines!");
         }
 

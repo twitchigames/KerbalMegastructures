@@ -4,19 +4,18 @@ using UnityEngine;
 namespace Megastructures
 {
     /// <summary>
-    /// A ship thrown off the launch rail for a rail skyhook. From the end of the rail to the catch it is held on rails
-    /// and moved along its arc as if there were no air, as the sled carried it through the air before, so the tip finds
-    /// it where it was told to look. As the tip comes down to the top of the arc its grapple takes the ship. If the ship
-    /// is too far from the tip then, it is let go to fly on as an ordinary throw.
+    /// A ship thrown off the launch rail for a rail skyhook, on its way up to the tip. It flies freely, air and all, and
+    /// the window forecasts from where it is and how it moves how far from the tip it will be when the tip comes down,
+    /// so it can be steered in. As the tip comes down, if the ship is within reach, the grapple takes it; if not, it flies on.
     /// </summary>
     public class RailCoast : MonoBehaviour
     {
         public static RailCoast Current;
         public Skyhook hook;
         public double pass;                      // when the tip comes down for it
-        double t0, lat, lon, re, vr, vh;
+        public const double After = 3;           // seconds past the pass the grapple still reaches for it
 
-        /// <summary>The rail skyhook this ship is coasting up to, or null.</summary>
+        /// <summary>The rail skyhook this ship is flying up to, or null.</summary>
         public static Skyhook HookOf(Vessel v)
         {
             if (v == null) return null;
@@ -24,50 +23,58 @@ namespace Megastructures
             return c == null ? null : c.hook;
         }
 
-        /// <summary>Starts the coast from the end of the rail: com and vel are the ship's centre of mass and velocity as it leaves.</summary>
-        public static RailCoast Start(Vessel v, Skyhook h, double pass, Vector3d com, Vector3d vel)
+        public static RailCoast Start(Vessel v, Skyhook h, double pass)
         {
             RailCoast c = v.gameObject.AddComponent<RailCoast>();
             c.hook = h; c.pass = pass; Current = c;
-            c.t0 = Planetarium.GetUniversalTime();
-            CelestialBody b = h.Body;
-            Vector3d rel = Phys.Sub(com, Phys.Centre(b));
-            c.re = rel.magnitude;
-            Vector3d up = rel * (1.0 / c.re);
-            c.vr = Vector3d.Dot(vel, up); c.vh = Phys.Sub(vel, up * c.vr).magnitude;
-            TowerSite t = h.Tower;
-            double r, u, e, g;
-            if (t != null) Skyhook.RailExit(t, out r, out u, out e, out g, out c.lon); else c.lon = h.lon;
-            c.lat = h.lat;
-            Debug.Log("[Megastructures] Thrown for " + h.name + ": " + c.vr.ToString("F1") + " m/s up, " + c.vh.ToString("F1") + " m/s along, catch in " + (pass - c.t0).ToString("F1") + " s");
+            Debug.Log("[Megastructures] Thrown for " + h.name + ", catch in " + (pass - Planetarium.GetUniversalTime()).ToString("F1") + " s");
             return c;
         }
 
-        /// <summary>Where the ship is on its arc at ut, and its velocity there as the game reckons it.</summary>
-        public Vector3d At(double ut)
+        Vessel V { get { return gameObject.GetComponent<Vessel>(); } }
+
+        /// <summary>How far the ship is from the tip now.</summary>
+        public double Gap(double ut) { Vessel v = V; return v == null ? double.NaN : Phys.Sub(HookRide.Com(v), hook.TipAt(ut)).magnitude; }
+
+        /// <summary>
+        /// Where the ship will be against the tip at the pass if it coasts from here with no air: how far off in all,
+        /// how far above the tip (below if negative), ahead of it along its way (behind if negative), and to the side;
+        /// and how fast it will be moving against the tip. False if it cannot tell (escaping, or past the pass).
+        /// </summary>
+        public bool Forecast(double ut, out double miss, out double above, out double ahead, out double side, out double speed)
         {
-            CelestialBody b = hook.Body;
+            miss = above = ahead = side = speed = double.NaN;
+            Vessel v = V; double dt = pass - ut;
+            if (v == null || dt < 0) return false;
+            CelestialBody b = hook.Body; Vector3d c = Phys.Centre(b);
+            Vector3d rel = Phys.Sub(HookRide.Com(v), c), vel = Phys.OrbitVel(v.orbit, ut);
+            double re = rel.magnitude; Vector3d up = rel * (1.0 / re);
+            double vr = Vector3d.Dot(vel, up); Vector3d hv = Phys.Sub(vel, up * vr); double vh = hv.magnitude;
+            if (vh < 1) return false;
+            Vector3d hd = hv * (1.0 / vh);
             double rho, swept, ur, uh;
-            SkyMath.Arc(Phys.Mu(b), re, vr, vh, ut - t0, out rho, out swept, out ur, out uh);
-            double east = swept - Phys.Omega(b) * (ut - t0);
-            return b.GetWorldSurfacePosition(lat, lon + east * 180 / Math.PI / Math.Max(0.2, Math.Cos(lat * Math.PI / 180)), rho - b.Radius);
+            if (!SkyMath.Arc(Phys.Mu(b), re, vr, vh, dt, out rho, out swept, out ur, out uh)) return false;
+            // Where it will be, turned back by the ground's turn meanwhile, to compare with the tip in the ground's terms.
+            Vector3d there = (up * Math.Cos(swept) + hd * Math.Sin(swept)) * rho;
+            // The axis the ground turns about, taken so that a positive turn carries the ground east.
+            Vector3d axis = Phys.Norm(Phys.Cross(Phys.Sub(b.GetWorldSurfacePosition(0, 0, 0), c), Phys.Sub(b.GetWorldSurfacePosition(0, 90, 0), c)));
+            there = Turn(there, axis, -Phys.Omega(b) * dt);
+            Vector3d tip = Phys.Sub(hook.TipAt(pass), c), d = Phys.Sub(there, tip);
+            Vector3d tu = Phys.Norm(tip), te = Phys.Norm(Phys.Cross(axis, tu));
+            miss = d.magnitude; above = Vector3d.Dot(d, tu); ahead = Vector3d.Dot(d, te); side = Phys.Sub(d, tu * above + te * ahead).magnitude;
+            double tipSpeed = hook.radius * hook.n - hook.length * (hook.spin + hook.n);
+            speed = Math.Sqrt(ur * ur + (uh - tipSpeed) * (uh - tipSpeed));
+            return true;
         }
 
-        public Vector3d Velocity(double ut)
+        static Vector3d Turn(Vector3d p, Vector3d k, double a)
         {
-            Vector3d a = At(ut - 0.05), c = At(ut + 0.05);
-            return Phys.Sub(c, a) * 10.0 + hook.Body.getRFrmVel(At(ut));
+            double co = Math.Cos(a), si = Math.Sin(a);
+            return p * co + Phys.Cross(k, p) * si + k * (Vector3d.Dot(k, p) * (1 - co));
         }
 
-        /// <summary>How far the ship is from the tip at ut.</summary>
-        public double Miss(double ut) { return Phys.Sub(At(ut), hook.TipAt(ut)).magnitude; }
-
-        /// <summary>Lets the ship go to fly on by itself, with no catch.</summary>
-        public void WaveOff(string why)
-        {
-            Ui.Say(why);
-            Finish();
-        }
+        /// <summary>Stops waiting for the catch: the ship flies on by itself.</summary>
+        public void WaveOff(string why) { Ui.Say(why); Finish(); }
 
         void Finish() { if (Current == this) Current = null; Destroy(this); }
         void OnDestroy() { if (Current == this) Current = null; }
@@ -80,21 +87,19 @@ namespace Megastructures
 
         void Step()
         {
-            Vessel v = gameObject.GetComponent<Vessel>();
+            Vessel v = V;
             if (v == null || hook == null || hook.Body != v.mainBody) { Finish(); return; }
-            Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
             double ut = Planetarium.GetUniversalTime();
-            Vector3d at = At(ut), vel = Velocity(ut);
-            if (ut >= pass - Skyhooks.Early)
+            if (ut < pass - Skyhooks.Early) return;
+            double gap = Gap(ut);
+            if (gap <= Cfg.HookRailReachKm * 1000 && hook.Spinning && !hook.TooLow)
             {
-                double miss = Phys.Sub(at, hook.TipAt(ut)).magnitude;
-                Phys.Move(v, at, vel);
+                Vector3d vel = Phys.OrbitVel(v.orbit, ut);
                 Finish();
-                if (miss <= Cfg.HookRailReachKm * 1000 && hook.Spinning && !hook.TooLow) HookRide.Grab(v, hook, vel);
-                else Ui.Say("The tip came down " + Phys.Km(miss) + " away: no catch. Flying on.");
+                HookRide.Grab(v, hook, vel);
                 return;
             }
-            Phys.Move(v, at, vel);
+            if (ut > pass + After) { Finish(); Ui.Say("The tip went by " + Phys.Km(gap) + " away: no catch. Flying on."); }
         }
     }
 }

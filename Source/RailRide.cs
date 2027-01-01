@@ -170,6 +170,9 @@ namespace Megastructures
 
         public void Untime() { catchFor = null; catchPass = armAt = double.NaN; }
 
+        // Still on the sled before firing: counted as landed and left where it is, so ordinary time warp runs.
+        bool resting; int placed;
+
         /// <summary>The ship's centre of mass, or its root if the game will not say.</summary>
         static Vector3d Com(Vessel v)
         {
@@ -179,7 +182,11 @@ namespace Megastructures
 
 
         /// <summary>Takes the ship off the sled. The sled is free for another ship at once.</summary>
-        public void Stop() { if (Current == this) Current = null; Destroy(this); }
+        public void Stop()
+        {
+            if (resting) { Vessel v = gameObject.GetComponent<Vessel>(); if (v != null) TowerLift.MarkFlying(v); resting = false; }
+            if (Current == this) Current = null; Destroy(this);
+        }
 
         void OnDestroy() { if (Current == this) Current = null; }
 
@@ -240,6 +247,13 @@ namespace Megastructures
                 if (ut - armAt > 1 || Convert.ToDouble(rate) > 1.01) { TimeFor(catchFor); Ui.Say("Missed the moment to fire: set for the next pass, in " + Math.Floor((armAt - ut) / 60) + " min."); }
                 else { armed = true; wait = ut - armAt; dt = 0; }
             }
+            if (armed && resting) { TowerLift.MarkFlying(v); resting = false; }
+            if (!armed && !fired)
+            {
+                // Waiting on the sled: put it in place for a few steps, then leave it there, landed.
+                if (resting) return;
+                if (++placed > 10 && TowerLift.MarkLanded(v, track.Name)) { resting = true; return; }
+            }
             if (armed && !fired) { wait += dt; if (wait > DoorSeconds + 0.3) { fired = true; dt = 0; } }
             double end = track.Path.Length - Middle;           // the root's distance along when the middle of the ship leaves the rail
             if (fired)
@@ -261,7 +275,7 @@ namespace Megastructures
             Late.Call(v, "SetRotation", Quaternion.LookRotation((Vector3)(nrm * -1.0), (Vector3)dir) * offset);
             if (fired && along >= end)
             {
-                if (catchFor != null) RailCoast.Start(v, catchFor, catchPass, at + com, dir * now + v.mainBody.getRFrmVel(at));
+                if (catchFor != null) RailCoast.Start(v, catchFor, catchPass);
                 track.Cleared(v, now);
                 Destroy(this);
             }

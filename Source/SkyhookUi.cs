@@ -215,10 +215,20 @@ namespace Megastructures
         {
             Skyhook h = c.hook; double ut = Planetarium.GetUniversalTime();
             Head(h.name, Sky);
-            Big("Catch in " + Clock(c.pass - ut));
-            Row("Tip", Phys.Km(c.Miss(ut)) + " away");
-            Note("Hands off: the ship is held on its arc until the grapple takes it.");
-            if (GUILayout.Button("Wave off: no catch")) Do("Waving off", () => c.WaveOff("Waved off. Flying on: engines!"));
+            Big(ut < c.pass ? "Catch in " + Clock(c.pass - ut) : "Reaching for you");
+            Row("Tip", Phys.Km(c.Gap(ut)) + " away");
+            double miss, above, ahead, side, speed;
+            if (c.Forecast(ut, out miss, out above, out ahead, out side, out speed))
+            {
+                double reach = Cfg.HookRailReachKm * 1000;
+                Row("At the catch", Phys.Km(miss) + " off", miss <= reach ? Leaf : Rust);
+                Row("   up / down", Phys.Km(Math.Abs(above)) + (above >= 0 ? " above the tip" : " below the tip"));
+                Row("   along", Phys.Km(Math.Abs(ahead)) + (ahead >= 0 ? " ahead" : " behind"));
+                Row("   to the side", Phys.Km(side));
+                Row("Against the tip", speed.ToString("N0") + " m/s");
+                Note(v.altitude < h.Body.atmosphereDepth ? "The forecast leaves out the air, which slows you a little until you are out of it." : "Within " + Phys.Km(reach) + " the grapple takes you. Steer with RCS or engines to close it.");
+            }
+            if (GUILayout.Button("Wave off: no catch")) Do("Waving off", () => c.WaveOff("Waved off. Flying on."));
         }
 
         /// <summary>The ride on the hook's tip.</summary>

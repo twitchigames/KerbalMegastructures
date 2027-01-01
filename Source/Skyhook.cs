@@ -175,7 +175,7 @@ namespace Megastructures
         public double spinStart = -1, sunk;              // when spinning up began; how far the hub has sunk, metres
         public bool spun;
         // For drawing only, not saved: when the claw last caught and let go, the last boost, and the ship it is sized to.
-        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawAlong = 3, clawTop = 3, clawRadius = 1.5;
+        public double grabUT = double.NaN, releaseUT = double.NaN, boostUT = double.NaN, clawAlong = 3, clawTop = 3, clawRadius = 1.5, clawHull = double.NaN;
 
         public string Name { get { return name; } }
         public double Lat { get { return lat; } }
@@ -601,7 +601,7 @@ namespace Megastructures
             r.KeepShape(v);
             r.tonnes = v.GetTotalMass(); r.caughtAt = arrived ?? h.TipVelocity(ut);
             double top, radius; HookModels.Measure(v, com, up, out top, out radius);
-            h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
+            h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.clawHull = HookModels.Hull(v, com, up, HookModels.PinAxis(h, ut)); h.grabUT = ut;
             r.aim = DefaultAim(v, h);
             MegaScenario.Count(arrived != null ? "railCatches" : "hookCatches");
             v.Landed = false; v.landedAt = string.Empty;
@@ -672,6 +672,7 @@ namespace Megastructures
             double strayed = RestoreShape(v);
             Debug.Log("[Megastructures] Ship's shape on letting go: worst part " + strayed.ToString("F2") + " m from where it was when caught; put back.");
             ReleaseSettle.Start(v);
+            Skyhooks.Freed(v, hook);
             Finish();
             CelestialBody b = hook.Body;
             Ui.Say("Let go. " + (esc ? "On the way out of " + b.bodyName + "'s pull." : "Apoapsis " + Phys.Km(ap - b.Radius) + ", periapsis " + Phys.Km(pe - b.Radius) + "."));
@@ -787,6 +788,12 @@ namespace Megastructures
         /// near the plane and within the cable's reach is checked: if the cable swung past it since the last frame, the
         /// part goes. Ships getting near the swept disc are warned once.
         /// </summary>
+        // The ship just let go leaves from the tip, in the cable's plane: the cable is not to cut it on its way out.
+        static Vessel freed; static Skyhook freedFrom; static double freedUntil;
+        public const double FreedSeconds = 120;
+        public static void Freed(Vessel v, Skyhook h) { freed = v; freedFrom = h; freedUntil = Planetarium.GetUniversalTime() + FreedSeconds; }
+        static bool JustFreed(Vessel v, Skyhook h, double ut) { return v == freed && h == freedFrom && ut < freedUntil; }
+
         public static void Sweep(Skyhook h, double ut)
         {
             CelestialBody b = h.Body;
@@ -800,7 +807,7 @@ namespace Megastructures
             Vessel riding = HookRide.Current != null && HookRide.Current.hook == h ? HookRide.Current.GetComponent<Vessel>() : null;
             foreach (Vessel v in FlightGlobals.Vessels)
             {
-                if (v == null || !v.loaded || v == riding || Waiting(v) == h || RailCoast.HookOf(v) == h || v.vesselName == HubMarker.Name(h)) continue;
+                if (v == null || !v.loaded || v == riding || Waiting(v) == h || RailCoast.HookOf(v) == h || JustFreed(v, h, ut) || v.vesselName == HubMarker.Name(h)) continue;
                 Vector3d rel = Phys.Sub((Vector3d)v.transform.position, hub);
                 double off = Math.Abs(Vector3d.Dot(rel, axis)), r = Phys.Sub(rel, axis * Vector3d.Dot(rel, axis)).magnitude;
                 if (off < WarnKm * 1000 && r < h.length + WarnKm * 1000 && warned.Add(v.id))
