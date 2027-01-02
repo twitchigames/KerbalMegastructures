@@ -964,9 +964,28 @@ namespace Megastructures
         bool still; string what = "Off the skyhook";
         public const int Steps = 1, MaxWait = 600;
 
+        /// <summary>
+        /// KSP keeps a ship's own parts from hitting each other (designs overlap parts all the time). In 0.5.41 that was
+        /// lost while a ship rode the hook: on release two radial canisters met, pushed apart and tore off their
+        /// decouplers. This asks KSP to set it up again for every loaded ship. True if KSP took the call.
+        /// </summary>
+        public static bool OwnPartsApart(string why)
+        {
+            try
+            {
+                Type t = typeof(Vessel).Assembly.GetType("CollisionManager");
+                if (t == null) return false;
+                Late.CallStatic(t, "UpdateAllColliders");
+                Debug.Log("[Megastructures] " + why + ": the ship's own parts set not to hit each other again.");
+                return true;
+            }
+            catch (Exception e) { Debug.Log("[Megastructures] Could not set the ship's own parts apart (" + why + "): " + e.Message); return false; }
+        }
+
         /// <summary>still: the ship is to be at rest on the ground under it (the tower's pad), not moving on as the root part is.</summary>
         public static void Start(Vessel v, bool still = false, string what = "Off the skyhook")
         {
+            OwnPartsApart(what + ", before physics");
             ReleaseSettle old = v.GetComponent<ReleaseSettle>();
             if (old != null) Destroy(old);
             ReleaseSettle s = v.gameObject.AddComponent<ReleaseSettle>();
@@ -982,6 +1001,7 @@ namespace Megastructures
                 if ((bool)Late.Get(v, "packed")) return;                 // still on rails: wait for physics
                 Rigidbody root = v.GetComponent<Rigidbody>();
                 if (root == null) { Destroy(this); return; }
+                if (steps == 0) OwnPartsApart(what + ", physics step 0");
                 Vector3 vel = root.velocity;
                 if (still) vel = (Vector3)Phys.Sub((Vector3d)vel, v.srf_velocity);                // at rest on the ground under it
                 double worst = 0, spin = 0;

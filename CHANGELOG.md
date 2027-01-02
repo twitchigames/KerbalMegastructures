@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.42
+
+- Fixed: a ship let go by the skyhook could break up as physics started. KSP's flight log showed two of the ship's own radial canisters colliding with each other. KSP normally stops a ship's parts hitting one another, and that had been lost while the ship rode the hook. Now, when a ship comes off the hook or arrives on the pad, the mod asks KSP to set that up again, once before physics starts and once on the first physics step. Both show in the log.
+
 ## 0.5.41 - 2027-01-02 (test build)
 - Confirmed in game: after 0.5.40 a ship moved across from the sled rides to the pad and stays whole. The pad watch logging from 0.5.39 is taken out again. The one-line arrival note and the one-step settle on the pad stay, as a safety net.
 
