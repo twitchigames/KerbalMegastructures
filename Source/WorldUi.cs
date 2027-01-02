@@ -120,6 +120,7 @@ namespace Megastructures
         static CelestialBody StageWorld(int step)
         {
             if (step == Stage.Survey || step == Stage.Station || step == Stage.FirstThrow) return Survey.Target;
+            if (step == Stage.MagnetSurvey || step == Stage.MagnetWorks || step == Stage.MagnetCrew) return Survey.MagnetTarget ?? Home;
             return Home;
         }
 
@@ -277,7 +278,9 @@ namespace Megastructures
         bool StationSurveyOn(CelestialBody b)
         {
             if (b == stationWorld) return true;
-            return MegaScenario.Career && M.Reached(Stage.Survey) && b == Survey.Target && (M.Working(Stage.Survey) || M.OnOffer(Stage.Survey));
+            if (!MegaScenario.Career) return false;
+            int st = MegaScenario.SurveyStage(b);
+            return M.Reached(st) && (b == Survey.Target || Survey.MagnetWorld(b)) && (M.Working(st) || M.OnOffer(st));
         }
 
         bool BaseSurveyOn(CelestialBody b)
@@ -313,7 +316,7 @@ namespace Megastructures
             if (surface && !b.atmosphere && Survey.CanHost(b))
             {
                 int n = M.sites.FindAll(x => x.Body == b).Count;
-                if (!career || b == Survey.Target && M.Done(Stage.Station) && n > 0)
+                if (!career || (b == Survey.Target && M.Done(Stage.Station) || Survey.MagnetWorld(b) && M.Done(Stage.MagnetCrew)) && n > 0)
                 {
                     labels.Add(stationWorld == b ? "Hide the launch station survey" : (n > 0 ? "Plan another launch station" : "Plan a launch station") + (career ? Price(Cfg.StationPrice) : ""));
                     acts.Add(() => { stationWorld = stationWorld == w ? null : w; looking = null; if (M.Desk != null) M.Desk.ShowSurvey = stationWorld != null; });

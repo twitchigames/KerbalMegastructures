@@ -13,7 +13,7 @@ namespace Megastructures
         public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, AirSpeed = 250, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
         public static double TowerTop = 20000, TowerTonnesPerKm = 2.5, TowerFootTonnes = 8, TowerPowerTonnes = 4, TowerMinKm = 12, TowerMaxKm = 150, LiftSpeed = 250, CrookTonnes = 20, CrookMaxSpeed = 1200;
         public static double TowerPrice = 150000, StationPrice = 100000;
-        public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
+        public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MagnetRate = 5, MagnetCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static double HookLength = 200000, HookCoreTonnes = 10, HookPowerTonnes = 5, HookReelTonnes = 5, HookCableTonnes = 10, HookSpinSeconds = 7200, HookSlotKm = 10, HookReachKm = 2.5, HookReachSpeed = 10;
         public static double HookBudget = 200, HookLowKm = 5, HookStopKm = 10, HookBoostKmPerTonne = 1, HookPrice = 200000, HookRailMaxSpeed = 1500, HookRailReachKm = 5;
         public static int Crew = 2;
@@ -33,7 +33,7 @@ namespace Megastructures
                 Take(n, "climbSpeed", ref ClimbSpeed); Take(n, "climbSpeedInAir", ref AirSpeed); Take(n, "climbAcceleration", ref ClimbAccel); Take(n, "climbMaxWarp", ref MaxWarp);
                 Take(n, "counterweightLongitudeTolerance", ref SlotLon); Take(n, "counterweightAltitudeTolerance", ref SlotAlt); Take(n, "cableLoweringSeconds", ref DeploySeconds);
                 double km = BaseFromKsc / 1000; Take(n, "elevatorBaseMinKmFromSpaceCenter", ref km); BaseFromKsc = km * 1000;
-                Take(n, "elevatorCableTonnes", ref CableTonnes); Take(n, "cablePerSixHours", ref CableRate); Take(n, "cableStockMax", ref CableCap);
+                Take(n, "elevatorCableTonnes", ref CableTonnes); Take(n, "cablePerSixHours", ref CableRate); Take(n, "cableStockMax", ref CableCap); Take(n, "magnetsPerSixHours", ref MagnetRate); Take(n, "magnetStockMax", ref MagnetCap);
                 Take(n, "mapStripPerAltitude", ref MapWidth); Take(n, "mapCoverageNeeded", ref MapNeed); Take(n, "lineCoverageNeeded", ref LineNeed);
                 Take(n, "towerTopAltitude", ref TowerTop); Take(n, "towerTonnesPerKm", ref TowerTonnesPerKm); Take(n, "towerFootTonnes", ref TowerFootTonnes);
                 Take(n, "towerPowerTonnes", ref TowerPowerTonnes); Take(n, "towerSiteMinKm", ref TowerMinKm); Take(n, "towerSiteMaxKm", ref TowerMaxKm); Take(n, "towerLiftSpeed", ref LiftSpeed);
@@ -76,7 +76,7 @@ namespace Megastructures
         public double cable, cableAt;
         public double Cable(double ut)
         {
-            if (!Open) return 0;
+            if (!Open || MakesMagnets) return 0;
             if (cableAt <= 0) { cableAt = ut; return cable; }
             return Math.Min(Cfg.CableCap, cable + Math.Max(0, ut - cableAt) * CableRate / 21600);
         }
@@ -90,6 +90,25 @@ namespace Megastructures
             cable = have - t; cableAt = ut;
             return t;
         }
+
+        // ---- Minmus magnets: a station on a magnet world grows magnets instead of cable ----
+        public double magnets, magnetsAt;
+        /// <summary>This station is on a world that grows magnets (Minmus), not cable.</summary>
+        public bool MakesMagnets { get { return Survey.MagnetWorld(Body); } }
+        public double Magnets(double ut)
+        {
+            if (!Open || !MakesMagnets) return 0;
+            if (magnetsAt <= 0) { magnetsAt = ut; return magnets; }
+            return Math.Min(Cfg.MagnetCap, magnets + Math.Max(0, ut - magnetsAt) * Cfg.MagnetRate / 21600);
+        }
+        public double TakeMagnets(double tonnes, double ut)
+        {
+            double have = Magnets(ut), t = Math.Max(0, Math.Min(have, tonnes));
+            magnets = have - t; magnetsAt = ut;
+            return t;
+        }
+        /// <summary>Counts a step of building or using this station, and the same again under a magnet world's own name, for the Minmus contracts.</summary>
+        public void Count(string key) { MegaScenario.CountAt(Body, key); }
 
         // ---- survey coverage: the rail's line is split into strips, each needing to be swept by the scanner ----
         public const int Strips = 24;
@@ -111,7 +130,7 @@ namespace Megastructures
                 double la, lo; ShotMath.Walk(lat, lon, heading, len * (i + 0.5) / Strips / Body.Radius, out la, out lo);
                 if (Phys.GroundDistance(Body, fromLat, fromLon, la, lo) <= reach) { swept[i] = true; fresh++; }
             }
-            if (Swept >= Needed) { scanned = true; MegaScenario.Count("linesMapped"); }
+            if (Swept >= Needed) { scanned = true; Count("linesMapped"); }
             return fresh;
         }
 
@@ -135,7 +154,7 @@ namespace Megastructures
         {
             double t = v.GetTotalMass();
             MegaScenario m = MegaScenario.Instance;
-            m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t); m.AddStat("cableFired", Phys.CableAboard(v));
+            m.AddStat("railShots", 1); m.MaxStat("maxThrow", t); m.MaxStat("maxThrowAway", t); m.AddStat("cableFired", Phys.CableAboard(v)); m.AddStat("magnetsFired", Phys.MagnetsAboard(v)); if (MakesMagnets) m.AddStat("magnetRailShots", 1);
             if (t >= 10) MegaScenario.Count("heavyThrowsAway");
             Ui.Say("Clear of the rail at " + speed.ToString("N0") + " m/s. Safe travels!");
         }
@@ -179,9 +198,9 @@ namespace Megastructures
             Fill(ref core, Cfg.CoreTonnes, ref tonnes);
             Fill(ref power, Cfg.PowerTonnes, ref tonnes);
             Fill(ref track, Cfg.RailTonnes, ref tonnes);
-            if (!c && CoreDone) MegaScenario.Count("coresBuilt");
-            if (!p && PowerDone) MegaScenario.Count("powerBuilt");
-            if (!t && TrackDone) MegaScenario.Count("railsBuilt");
+            if (!c && CoreDone) Count("coresBuilt");
+            if (!p && PowerDone) Count("powerBuilt");
+            if (!t && TrackDone) Count("railsBuilt");
             return start - tonnes;
         }
         /// <summary>One line on what the station is waiting for.</summary>
@@ -205,7 +224,7 @@ namespace Megastructures
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
-            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt); put("cable", cable); put("cableAt", cableAt);
+            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt); put("cable", cable); put("cableAt", cableAt); put("magnets", magnets); put("magnetsAt", magnetsAt);
             foreach (string w in staff) n.AddValue("staff", w);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
             n.AddValue("swept", string.Concat(Array.ConvertAll(swept, b => b ? "1" : "0")));
@@ -217,7 +236,7 @@ namespace Megastructures
             RailSite s = new RailSite { name = n.GetValue("name") ?? "Site", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
             s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
-            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt"); s.cable = get("cable"); s.cableAt = get("cableAt");
+            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt"); s.cable = get("cable"); s.cableAt = get("cableAt"); s.magnets = get("magnets"); s.magnetsAt = get("magnetsAt");
             s.staff.AddRange(n.GetValues("staff"));
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
             string w = n.GetValue("swept") ?? "";
@@ -339,6 +358,29 @@ namespace Megastructures
         }
 
         /// <summary>Rails need solid ground, no air to burn up in, and a world big enough to lay several kilometres of track on.</summary>
+        /// <summary>
+        /// Worlds that grow magnets: the home world's moons other than the survey target (in the stock game, Minmus).
+        /// Any launch station there makes magnets instead of cable.
+        /// </summary>
+        public static bool MagnetWorld(CelestialBody b)
+        {
+            if (b == null || b.referenceBody == null || b.referenceBody == b || !b.referenceBody.isHomeWorld || b.atmosphere) return false;
+            CelestialBody t = Target;
+            return t != null && b != t;
+        }
+
+        /// <summary>The world magnets come from, if there is one.</summary>
+        public static CelestialBody MagnetTarget
+        {
+            get
+            {
+                CelestialBody best = null;
+                foreach (CelestialBody b in FlightGlobals.Bodies)
+                    if (MagnetWorld(b) && b.pqsController != null && (best == null || b.orbit.semiMajorAxis < best.orbit.semiMajorAxis)) best = b;
+                return best;
+            }
+        }
+
         public static bool CanHost(CelestialBody b) { return b != null && b.pqsController != null && !b.atmosphere && b.Radius >= 50000; }
 
         /// <summary>A station already there: within 5 km, or in the same named crater.</summary>

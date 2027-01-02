@@ -66,13 +66,14 @@ namespace Megastructures
                 case Stage.CrookLine: return Done(Stage.TowerRide);
                 case Stage.BoostLine: return Done(Stage.HookRide) && hooks.Exists(h => h.Spinning && h.Low);
                 case Stage.RailHookLine: return Done(Stage.HookRide) && towers.Exists(t => t.CrookDone && Skyhooks.Over(t) != null);
+                case Stage.MinmusLine: return Survey.MagnetTarget != null && (Cfg.Test || BackFrom(Survey.MagnetTarget));
             }
             return false;
         }
         ConfigNode savedRide; float beaconCheck;            // an elevator ride in progress when the game was saved
         float started, nextCheck;
         bool agencyChecked, agencyBroken;
-        bool granted, lent, staffed, elevStaffed, recruitsBroken; float recruitCheck; float lendCheck;
+        bool granted, lent, staffed, elevStaffed, magnetStaffed, recruitsBroken; float recruitCheck; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons; ElevatorMarkers markers;
         readonly List<ElevatorStation> elevators = new List<ElevatorStation>();
         public SurveyDesk Desk { get { return desk; } }
@@ -139,12 +140,19 @@ namespace Megastructures
         public void MaxStat(string key, double v) { stats[key] = Math.Max(Stat(key), v); }
         /// <summary>Records that something happened, for contract goals.</summary>
         public static void Count(string key, double amount = 1) { if (Instance != null) Instance.AddStat(key, amount); }
+        /// <summary>Counts key, and on a magnet world the same again as "magnet" + Key, so the Minmus contracts count only Minmus.</summary>
+        public static void CountAt(CelestialBody b, string key)
+        {
+            Count(key);
+            if (Survey.MagnetWorld(b)) Count("magnet" + char.ToUpperInvariant(key[0]) + key.Substring(1));
+        }
         static readonly string[] Keys = { "maxThrow", "maxThrowAway", "elevatorUp", "elevatorDown", "ringLift", "ringSling", "railShots",
             "linesMapped", "sitesChosen", "coresBuilt", "powerBuilt", "railsBuilt", "stationsOpened", "heavyThrowsAway",
             "elevatorsBuilt", "elevatorRidesUp", "elevatorRidesDown", "ringsBuilt", "ringLifts", "ringSlings500",
             "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
             "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits",
-            "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts", "railHookHubs", "railHooksSpun", "railCatches" };
+            "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts", "railHookHubs", "railHooksSpun", "railCatches",
+            "magnetLinesMapped", "magnetSitesChosen", "magnetCoresBuilt", "magnetPowerBuilt", "magnetRailsBuilt", "magnetStationsOpened", "magnetMagnetsLoaded", "magnetsLoaded", "magnetsFired", "magnetRailShots" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
@@ -162,7 +170,7 @@ namespace Megastructures
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
             Safe("rings", () => { foreach (Structure s in structures) s.Save(node.AddNode(s.kind)); });
-            Safe("workers", () => { foreach (string w in workers) node.AddValue("worker", w); if (staffed) node.AddValue("staffed", 1); if (elevStaffed) node.AddValue("elevStaffed", 1); });
+            Safe("workers", () => { foreach (string w in workers) node.AddValue("worker", w); if (staffed) node.AddValue("staffed", 1); if (elevStaffed) node.AddValue("elevStaffed", 1); if (magnetStaffed) node.AddValue("magnetStaffed", 1); });
             Safe("elevator bases", () => { foreach (ElevatorBase b in bases) b.Save(node.AddNode("ELEVATOR_BASE")); foreach (ElevatorBase b in baseCandidates) b.Save(node.AddNode("BASE_CANDIDATE")); });
             Safe("maps", () => { foreach (WorldMap w in maps.Values) w.Save(node.AddNode("MAP")); });
             Safe("cable", () => { foreach (KeyValuePair<string, double> kv in wound) { ConfigNode c = node.AddNode("CABLE"); c.AddValue("vessel", kv.Key); c.AddValue("tonnes", kv.Value.ToString("R", CultureInfo.InvariantCulture)); } });
@@ -217,7 +225,7 @@ namespace Megastructures
             launchTower = node.GetValue("launchTower") ?? "";
             savedLift = node.GetNode("LIFT");
             candidates.Clear(); sites.Clear(); workers.Clear(); bases.Clear(); baseCandidates.Clear();
-            workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed");
+            workers.AddRange(node.GetValues("worker")); staffed = node.HasValue("staffed"); elevStaffed = node.HasValue("elevStaffed"); magnetStaffed = node.HasValue("magnetStaffed");
             foreach (ConfigNode n in node.GetNodes("ELEVATOR_BASE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) bases.Add(b); }
             foreach (ConfigNode n in node.GetNodes("BASE_CANDIDATE")) { ElevatorBase b = ElevatorBase.Load(n); if (b != null) baseCandidates.Add(b); }
             savedRide = node.GetNode("RIDE");
@@ -359,7 +367,7 @@ namespace Megastructures
             if (Career && !lent && Time.realtimeSinceStartup > started + 3 && Time.realtimeSinceStartup > lendCheck)
             {
                 lendCheck = Time.realtimeSinceStartup + 1;
-                try { if (Working(Stage.Survey) || Working(Stage.Prospect)) { Grant(Phys.ScannerPart, true); lent = true; } }
+                try { if (Working(Stage.Survey) || Working(Stage.Prospect) || Working(Stage.MagnetSurvey)) { Grant(Phys.ScannerPart, true); lent = true; } }
                 catch (Exception e) { Debug.LogException(e); lent = true; }
             }
             if (Career && !agencyChecked && Time.realtimeSinceStartup > started + 4) { agencyChecked = true; CheckAgencies(); }    // once per scene
@@ -373,6 +381,13 @@ namespace Megastructures
             {
                 elevStaffed = true;
                 try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " climber operators have joined. Fly them to the elevator base as passengers."); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+            // Two more with the magnet works crew contract.
+            if (Career && !magnetStaffed && Time.realtimeSinceStartup > started + 3 && Working(Stage.MagnetCrew) && !Done(Stage.MagnetCrew))
+            {
+                magnetStaffed = true;
+                try { if (Workers.Hire(Cfg.Crew).Count > 0) Ui.Say(Cfg.Crew + " station workers have joined for the magnet works. Fly them to Minmus as passengers."); }
                 catch (Exception e) { Debug.LogException(e); }
             }
             // The first two workers come with the commissioning contract.
@@ -578,9 +593,12 @@ namespace Megastructures
         }
 
         /// <summary>True once a ship has come home from orbit of, or a landing on, the survey target.</summary>
-        public static bool BackFromMoon()
+        public static bool BackFromMoon() { return BackFrom(Survey.Target); }
+
+        /// <summary>True once a ship has come home from orbit of, or a landing on, this world.</summary>
+        public static bool BackFrom(CelestialBody b)
         {
-            ProgressTracking t = ProgressTracking.Instance; CelestialBody b = Survey.Target;
+            ProgressTracking t = ProgressTracking.Instance;
             if (t == null || b == null || t.celestialBodyNodes == null) return false;
             foreach (KSPAchievements.CelestialBodySubtree n in t.celestialBodyNodes)
                 if (n.Body == b) return n.returnFromOrbit != null && n.returnFromOrbit.IsComplete || n.returnFromSurface != null && n.returnFromSurface.IsComplete;
@@ -619,7 +637,9 @@ namespace Megastructures
         }
 
         /// <summary>Whether survey markers and the survey panel should be up: before the first station, while surveying for another, or during the survey contract.</summary>
-        public bool SurveyOpen { get { return desk != null && desk.ShowSurvey || Career && Reached(Stage.Survey) && Working(Stage.Survey); } }
+        public bool SurveyOpen { get { return desk != null && desk.ShowSurvey || Career && (Reached(Stage.Survey) && Working(Stage.Survey) || Reached(Stage.MagnetSurvey) && Working(Stage.MagnetSurvey)); } }
+        /// <summary>The contract step that surveys launch sites on this world: the Mun's, or Minmus's for the magnet works.</summary>
+        public static int SurveyStage(CelestialBody b) { return Survey.MagnetWorld(b) ? Stage.MagnetSurvey : Stage.Survey; }
 
         /// <summary>Is this step's contract offered or accepted, and not yet done?</summary>
         public bool OnOffer(int step)

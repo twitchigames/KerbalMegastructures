@@ -271,6 +271,16 @@ def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbo
     for a in ring(8): b.box((.61,0,e+.06),(.04,.08,.1),'dark',a)
     for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
     return b,[(r,-e,e)]
+def magnetcask():   # MM-2 magnet cask, 1.25 m across: a dark can of stacked magnet plates with violet glowing seams, orange braces, and the same size 1 docking port on top
+    r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'dark',28)
+    for z in(-.78,-.39,0,.39,.78): b.side(r*1.008,r*1.008,z-.15,z+.15,'magnet',28); b.side(r*1.014,r*1.014,z+.15,z+.195,'violet',28)
+    b.side(r*1.01,r*1.01,-1.08,-1.0,'hazard',28); b.side(r*1.01,r*1.01,1.0,1.08,'hazard',28); b.drum(r,r*.96,e-.1,e,'metal','grey',caps=1)
+    t=e+.16; b.drum(.6,.6,e,t-.04,'grey','grey',n=32,caps=0); b.drum(.6,.57,t-.04,t,'metal','metal',n=32,caps=0); b.disc(.57,t,'metal',True,32,.44)
+    b.side(.44,.44,t,t-.06,'dark',32); b.disc(.44,t-.06,'dark',True,32,.2); b.drum(.2,.18,t-.06,t-.02,'grey','grey',n=20,caps=1); b.torus(.5,.022,t+.005,'violet',40,6)
+    for a in ring(3,math.pi/6): b.box((.52,0,t+.01),(.1,.06,.04),'hazard',a)
+    for a in ring(8): b.box((.61,0,e+.06),(.04,.08,.1),'dark',a)
+    for a in ring(4,math.pi/4): b.box((r*1.02,0,0),(r*.07,r*.16,2.1),'orange',a)
+    return b,[(r,-e,e)]
 def beacon():   # the counterweight slot beacon: a small white body with a glowing ring and lamps, easy to spot with the lights on
     b=B(); b.drum(.35,.35,-.3,.3,'white','grey',n=20,caps=3); b.torus(.42,.06,0,'glow',28,8); b.drum(.08,.08,.3,.6,'metal','lamp',n=10,caps=1); b.drum(.08,.08,-.6,-.3,'metal','lamp',n=10,caps=2)
     for a in ring(4): b.box((.36,0,0),(.04,.18,.5),'orange',a)

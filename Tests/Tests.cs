@@ -430,6 +430,26 @@ static class T {
     Planetarium.UT=0; double cpe=Phys.LowestSafe(K)+25000, csp=Forecast.SpeedForHome(st0,cpe,Cfg.MaxSpeed); var cf=Forecast.Make(st0,csp); Console.WriteLine("     catch-orbit shot: "+csp.ToString("F0")+" m/s gives Kerbin "+Phys.Km(cf.homePe-K.Radius)+" by "+Phys.Km(cf.homeAp-K.Radius));
     Is("  aimed into a Kerbin orbit above the air, to be caught",csp>0&&cf.escapes&&cf.homePe>Phys.LowestSafe(K)&&cf.homePe<cpe+5000&&cf.homeAp<K.sphereOfInfluence);
     casks=new List<Part>(cc.parts); Is("  the base does not want cable: it goes on the counterweight",MegaCanister.Dock(cc)==null); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
+  // ---- Minmus magnets: any station on Minmus grows magnets instead of cable, into magnet casks ----
+  { var Minmus=new CelestialBody{bodyName="Minmus",Radius=60000,rotationPeriod=40400,sphereOfInfluence=2247428,GeeASL=.05,Mu=1.7658e9,pqsController=new PQS(),parent=K}; Minmus.Ob=new Orbit(.1,0,47000000,0,0,0,0,K); FlightGlobals.B.Add(Minmus);
+    Is("Minmus grows magnets",Survey.MagnetWorld(Minmus)); Is("the Mun does not",!Survey.MagnetWorld(Mun)); Is("Kerbin does not",!Survey.MagnetWorld(K)); Is("Minmus is the magnet target",Survey.MagnetTarget==Minmus);
+    var mws=new RailSite{name="Great Flats",body="Minmus",lat=1,lon=20,core=100,power=100,track=100,crewed=true}; m.sites.Add(mws);
+    Planetarium.UT=1000; Near("  no magnets the moment a store starts",mws.Magnets(1000),0,1e-9); Planetarium.UT=1000+21600; Near("  5 t after six hours",mws.Magnets(Planetarium.UT),Cfg.MagnetRate,1e-6); Near("  and no cable there",mws.Cable(Planetarium.UT),0,1e-9);
+    Near("  a Mun station grows no magnets",st0.Magnets(Planetarium.UT),0,1e-9);
+    double ml0=m.Stat("magnetMagnetsLoaded"), ms0=m.Stat("magnetSitesChosen"), ls0=m.Stat("sitesChosen");
+    MegaScenario.CountAt(Minmus,"sitesChosen"); Is("  counting on Minmus counts for the Minmus contracts too",m.Stat("magnetSitesChosen")==ms0+1&&m.Stat("sitesChosen")==ls0+1);
+    MegaScenario.CountAt(Mun,"sitesChosen"); Is("  counting on the Mun does not",m.Stat("magnetSitesChosen")==ms0+1);
+    var mc=Ship(Minmus,mws.lat,mws.lon+.01,8,Phys.CablePart); mc.parts[0].Resources.cable=new PartResource{amount=0,maxAmount=200}; FlightGlobals.A=mc;
+    Func<string> screen=()=>{ var msw=new System.IO.StringWriter(); var mow=Console.Out; GUILayout.Show=true; Console.SetOut(msw); Call(ui,"DrawTest"); Console.SetOut(mow); GUILayout.Show=false; return msw.ToString(); };
+    string scr=screen(); Is("  the works shows magnets in store",scr.Contains("Magnets in store"));
+    Is("  cable casks get no magnets",!scr.Contains("[Load magnets into the casks")&&scr.Contains("Magnets go in magnet casks"));
+    var mp=new Part{partInfo=new AvailablePart{name=Phys.MagnetPart}}; mp.Resources.magnets=new PartResource{amount=0,maxAmount=200}; mc.parts.Add(mp);
+    press("Load magnets into the casks"); Near("  the magnet cask is filled",Phys.MagnetsAboard(mc),2,1e-6); Near("  store down by 2 t",mws.Magnets(Planetarium.UT),Cfg.MagnetRate-2,1e-6); Near("  none went in the cable cask",Phys.CableAboard(mc),0,1e-9);
+    Is("  loading counts for the crew contract",m.Stat("magnetMagnetsLoaded")==ml0+1);
+    string mgk; double mgn; Is("  the Minmus goals count Minmus",Goals.Counts("minmussite",out mgk,out mgn)&&mgk=="magnetSitesChosen"&&Goals.Counts("magnetsloaded",out mgk,out mgn)&&mgk=="magnetMagnetsLoaded");
+    Is("  three contracts in the Minmus line",Stage.Lines[Stage.MinmusLine].Length==3&&Stage.All[Stage.MagnetWorks].unlocks[0]==Phys.MagnetPart);
+    Is("  Minmus has its own survey step",MegaScenario.SurveyStage(Minmus)==Stage.MagnetSurvey&&MegaScenario.SurveyStage(Mun)==Stage.Survey);
+    m.sites.RemoveAll(x=>ReferenceEquals(x,mws)); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,mc)); FlightGlobals.B.RemoveAll(x=>ReferenceEquals(x,Minmus)); Planetarium.UT=0; FlightGlobals.A=tr; }
   { var sb=new ElevatorBase{name="Shortcut test",body="Kerbin",lat=0,lon=60}; m.bases.Add(sb); var sv2=Ship(K,0,60.003,5,null); FlightGlobals.A=sv2; bool was=Cfg.Test; Cfg.Test=true; press("Shortcut: deliver all the base parts now"); Cfg.Test=was;
     Is("the build shortcut builds the base and nothing else",sb.PartsDone&&!sb.deployed&&!sb.Deploying&&!sb.crewed&&!sb.Open); m.bases.Remove(sb); FlightGlobals.V.Remove(sv2); FlightGlobals.A=tr; }
   tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);
@@ -544,6 +564,9 @@ static class T {
     Call(lm,"OfferNext"); var o1=offered();
     Is("a new career: prospecting and the Mun survey on offer together, nothing else",o1.Contains(Stage.Prospect)&&o1.Contains(Stage.Survey)&&o1.Count==2);
     Call(lm,"OfferNext"); Is("  one contract per line, not offered twice",offered().Count==2);
+    { var mn2=new CelestialBody{bodyName="Minmus",Radius=60000,Mu=1.7658e9,pqsController=new PQS(),parent=K}; mn2.Ob=new Orbit(.1,0,47000000,0,0,0,0,K); FlightGlobals.B.Add(mn2);
+      Call(lm,"OfferNext"); var om=offered(); Is("  with a Minmus (test mode): the magnet works survey on offer too, in its own line",om.Contains(Stage.MagnetSurvey)&&om.Count==3);
+      cs.Contracts.RemoveAll(c=>c is MegaContract&&((MegaContract)c).StageIndex==Stage.MagnetSurvey); FlightGlobals.B.RemoveAll(x=>ReferenceEquals(x,mn2)); }
     cs.Contracts.Clear(); for(int i=Stage.Survey;i<=Stage.ElevRide;i++) lm.done.Add(i); Call(lm,"OfferNext"); var o2=offered();
     Is("  Mun line done, tower line untouched: the ring survey and prospecting on offer",o2.Contains(Stage.RingStudy)&&o2.Contains(Stage.Prospect)&&!o2.Contains(Stage.TowerCrook));
     var ln=new ConfigNode(); lm.OnSave(ln); var lm2=new MegaScenario(); lm2.OnLoad(ln); Is("  steps done are saved by line",lm2.Done(Stage.ElevRide)&&!lm2.Done(Stage.TowerSite)&&lm2.stage==Stage.TowerSite);

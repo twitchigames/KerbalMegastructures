@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.0
+
+The Minmus magnet works, the first part of 0.6.x. The launch loop comes next.
+
+- Any launch station on Minmus is a magnet works. It is surveyed, built and crewed like the Mun station, and once open it grows magnet crystal instead of Munar cable: 5 t every six hours, up to 20 t in store (`magnetsPerSixHours` and `magnetStockMax` in Settings.cfg). The world that grows magnets is the home world's moon that isn't the survey target, so in the stock game that's Minmus.
+- New part: the MM-2 magnet cask (Utility tab). It holds 2 t of the new Minmus Magnets resource and is the same size as the cable cask, with the same docking port, but dark with violet seams. Load it at the works with **Load magnets into the casks**. Cable casks don't take magnets.
+- New contract line, opened by coming home from Minmus and independent of the others:
+  - **Pole position:** survey a site on Minmus.
+  - **Attractive offer:** deliver the works. Unlocks the magnet cask.
+  - **Pull together:** two station workers, hired with the contract, move in, then load the first magnets.
+  - The Minmus contracts count only what happens on Minmus.
+- The magnets have no use yet. The launch loop will take them.
+
 ## 0.5.48
 
 - Fixed: the climber at the top of a space elevator could be boarded from up to 50 km away, so a ship that had flown off could still be loaded back on. Boarding now needs the ship within 500 m of the climber's dock, moving under 5 m/s against it.

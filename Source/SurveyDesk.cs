@@ -52,6 +52,10 @@ namespace Megastructures
                 // In career the crater search starts by itself once enough of the Mun is mapped from orbit.
                 if (MegaScenario.Career && M.Reached(Stage.Survey) && !M.candidates.Exists(c => c.Body == Survey.Target) && !Searching && !CameUpEmpty && M.Working(Stage.Survey)
                     && Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed) Begin(Survey.Target);
+                // And Minmus's, for the magnet works.
+                CelestialBody mb = Survey.MagnetTarget;
+                if (MegaScenario.Career && mb != null && M.Reached(Stage.MagnetSurvey) && !M.candidates.Exists(c => c.Body == mb) && !Searching && !CameUpEmpty && M.Working(Stage.MagnetSurvey)
+                    && Survey.MapCoverage(mb) >= Cfg.MapNeed) Begin(mb);
                 Passes();
                 Waypoints();
             }
@@ -145,7 +149,7 @@ namespace Megastructures
                 return;
             }
             s.strip = Cfg.ScanSwath;
-            if (!M.Working(Stage.Survey)) { s.status = "Waiting for the survey contract"; return; }
+            if (!M.Working(MegaScenario.SurveyStage(v.mainBody))) { s.status = "Waiting for the survey contract"; return; }
             s.status = "Scanning: close survey, fly along a marked line";
             foreach (RailSite c in M.candidates)
             {

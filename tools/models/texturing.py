@@ -66,7 +66,7 @@ class B:
 rng=np.random.default_rng(11); NZ=rng.normal(size=(1024,1024)); LO=sum(gaussian_filter(NZ,sg,mode='wrap')*sg*k for sg,k in((3,.3),(12,.6),(45,1.2))); LO/=LO.std()
 STREAK=gaussian_filter(rng.normal(size=(1024,1024)),(60,1.6),mode='wrap'); STREAK/=STREAK.std(); FINE=gaussian_filter(NZ,.8,mode='wrap'); FINE/=FINE.std()
 def tilen(a,h,w,o): return np.roll(a,(o[0],o[1]),(0,1))[np.ix_(np.arange(h)%1024,np.arange(w)%1024)]
-BASE=dict(white=(203,200,192),grey=(118,120,122),dark=(58,60,64),metal=(150,150,148),black=(30,31,34),orange=(186,104,44),hazard=(205,160,40),copper=(150,92,56),glow=(150,215,255),window=(196,193,185),solar=(24,32,62),foil=(188,142,62),radiator=(214,212,206),concrete=(128,124,116),cable=(46,48,54),grille=(84,86,90),red=(160,48,40),lamp=(255,226,170))
+BASE=dict(white=(203,200,192),grey=(118,120,122),dark=(58,60,64),metal=(150,150,148),black=(30,31,34),orange=(186,104,44),hazard=(205,160,40),copper=(150,92,56),glow=(150,215,255),window=(196,193,185),solar=(24,32,62),foil=(188,142,62),radiator=(214,212,206),concrete=(128,124,116),cable=(46,48,54),grille=(84,86,90),red=(160,48,40),lamp=(255,226,170),magnet=(62,56,74),violet=(196,128,255))
 def paint(mat,w,h,W,H,seed):
     o=((seed*97)%1024,(seed*331)%1024); X,Y=np.meshgrid((np.arange(w)+.5)/w*W,(np.arange(h)+.5)/h*H); px=W/w
     lo,fi,st=tilen(LO,h,w,o),tilen(FINE,h,w,o),tilen(STREAK,h,w,o); ht=np.zeros((h,w)); c=np.ones((h,w,3))*np.array(BASE[mat],float); gl=np.full((h,w),.22); em=np.zeros((h,w,3)); r=np.random.default_rng(seed)
@@ -85,14 +85,15 @@ def paint(mat,w,h,W,H,seed):
     if mat=='hazard': k=((X+Y)%.44)<.22; c[k]=(38,38,40)
     if mat=='copper': g=(np.sin(Y*2*math.pi/.05)+1)/2 if px<.02 else 0; c*=(.8+.25*np.asarray(g))[...,None] if px<.02 else 1; ht+=np.asarray(g)*1.2; gl[:]=.5
     if mat=='cable': g=(np.sin(Y*2*math.pi/.07)+1)/2; c*=(.65+.5*g)[...,None]; ht+=g*1.5
+    if mat=='magnet': g=(np.sin(Y*2*math.pi/.11)+1)/2; c*=(.75+.35*g)[...,None]; ht+=g*1.2; gl[:]=.6
     if mat=='grille': g=((Y%.12)<.06); c[g]*=.4; ht-=g*1.5
     if mat=='radiator': g=lines(X,.25,.02); c*=(1-.25*g)[...,None]; ht-=g; gl[:]=.4
     if mat=='solar':
         g=np.maximum(lines(X,.32,.008),lines(Y,.32,.008)); c+=g[...,None]*np.array((70,76,90)); f=np.maximum(lines(X,W,.05,0),lines(Y,H,.05,0)); c=np.where((f>.5)[...,None],np.array((150,150,150)),c); gl[:]=.75; c*=(1+.12*np.sin(np.floor(X/.32)*7.1+np.floor(Y/.32)*3.7))[...,None]
     if mat=='foil': ht+=tilen(gaussian_filter(np.abs(LO),2),h,w,o)*2.2; gl[:]=.7; c*=(1+.18*np.sign(fi)*np.abs(lo).clip(0,1))[...,None]
-    if mat in('glow','lamp'): em[:]=c*.72; c=c*.22; gl[:]=.3
+    if mat in('glow','lamp','violet'): em[:]=c*.72; c=c*.22; gl[:]=.3
     if mat=='metal': gl[:]=.55
-    if mat not in('glow','lamp','solar'):
+    if mat not in('glow','lamp','violet','solar'):
         c*=(1+.045*lo+.02*fi)[...,None]; c*=(1-.05*np.clip(st,0,2.5))[...,None]
         d=np.minimum(np.minimum(X,W-X),np.minimum(Y,H-Y)); wear=np.clip((.035+.02*lo-d)/.02,0,1)*np.clip(fi+.9,0,1)*(min(W,H)>.15); wc=np.array((176,176,174)) if mat not in('concrete',) else np.array((150,146,138)); c=c*(1-.55*wear[...,None])+wc*.55*wear[...,None]; gl+=.25*wear
         ch=np.clip((lo*.7+fi*.5-2.35)*3,0,1)*(mat in('orange','hazard','red','white')); c=c*(1-.6*ch[...,None])+np.array((112,112,114))*.6*ch[...,None]

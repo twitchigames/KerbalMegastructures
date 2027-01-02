@@ -73,7 +73,7 @@ namespace Megastructures
         {
             MegaScenario m = MegaScenario.Instance;
             List<RailSite> w = m.sites.FindAll(s => s.Body == v.mainBody);
-            if (m.Working(Stage.Survey) && m.SurveyOpen) w.AddRange(m.candidates.FindAll(c => c.Body == v.mainBody && !c.scanned));
+            if (m.Working(MegaScenario.SurveyStage(v.mainBody)) && m.SurveyOpen) w.AddRange(m.candidates.FindAll(c => c.Body == v.mainBody && !c.scanned));
             return w.FindAll(s => Away(v, s) < See);
         }
 

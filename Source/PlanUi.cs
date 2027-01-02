@@ -70,6 +70,9 @@ namespace Megastructures
             if (step == Stage.Survey) return 0;
             if (step == Stage.Station) return 1;
             if (step == Stage.FirstThrow) return 2;
+            if (step == Stage.MagnetSurvey) return 0;
+            if (step == Stage.MagnetWorks) return 1;
+            if (step == Stage.MagnetCrew) return 2;
             return step <= Stage.ElevBase ? 4 : 5;
         }
 

@@ -29,6 +29,8 @@ namespace Megastructures
         public const int HookBoost = 17;
         /// <summary>Side step after the skyhook ride, once the tower has its launch rail: a second hook that catches ships off the rail.</summary>
         public const int HookRail = 18;
+        /// <summary>The Minmus line, opened by coming home from Minmus: survey, deliver and crew a launch station there, which grows magnets.</summary>
+        public const int MagnetSurvey = 19, MagnetWorks = 20, MagnetCrew = 21;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -41,8 +43,9 @@ namespace Megastructures
             new[] { RingStudy, Ring },
             new[] { TowerCrook },
             new[] { HookBoost },
-            new[] { HookRail } };
-        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5;
+            new[] { HookRail },
+            new[] { MagnetSurvey, MagnetWorks, MagnetCrew } };
+        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5, MinmusLine = 6;
 
         public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
 
@@ -169,6 +172,26 @@ namespace Megastructures
                 done = "Rail to hook without touching an engine. The tower crew have asked whether anything still needs a rocket.",
                 advance = 50000, funds = 200000, science = 40, reputation = 25,
                 goals = new[] { "railhookhub", "railhookspun", "railcatch" }, unlocks = new string[0] },
+
+            // ---- the Minmus line: the magnet works ----
+            new Stage { title = "Pole position: survey a magnet works on Minmus", prestige = "Significant",
+                synopsis = "Map Minmus from orbit, scan three rail lines up close, then pick one for a launch station.",
+                description = "Now that you have been to Minmus and back, the engineers would like to know why every compass on the ship pointed at it the whole way. The answer is in the ice: Minmus grows magnet crystal, slowly, the way the Mun grows cable. A launch station there would farm it, and its rail could fire it home. The launch loop we are dreaming of will need hundreds of tonnes. Take the survey scanner to Minmus, map about half of it from orbit, then fly low along the lines it marks and choose a site. Minmus is kind to rails: it is flat, and it barely pulls.",
+                done = "Site chosen. The flats have never looked so useful.",
+                advance = 30000, funds = 90000, science = 30, reputation = 10,
+                goals = new[] { "mapminmus", "minmussurvey3", "minmussite" }, unlocks = new[] { Phys.ScannerPart, Phys.BigCanister, Phys.SmallCanister } },
+            new Stage { title = "Attractive offer: deliver the magnet works", prestige = "Significant",
+                synopsis = "Land " + (Cfg.CoreTonnes + Cfg.PowerTonnes + Cfg.RailTonnes) + " t of station parts at the Minmus site: the core, the power plant and the rail.",
+                description = "Same shed, different moon. Load station parts into canisters, land inside the circle around the Minmus site and unload: the core first, then the power plant, then the rail. Landing on Minmus is gentle; stopping on it can take a while.",
+                done = "The works is built. Magnet casks are now available: cable casks would only stick to each other.",
+                advance = 70000, funds = 260000, science = 35, reputation = 30,
+                goals = new[] { "minmuscore", "minmuspower", "minmustrack" }, unlocks = new[] { Phys.MagnetPart } },
+            new Stage { title = "Pull together: crew the works and make magnets", prestige = "Significant",
+                synopsis = "Fly two station workers to the magnet works to live there, then load its first magnets into a magnet cask.",
+                description = "Two more station workers have signed up, on the condition that they are issued plastic cutlery. Fly them to Minmus as passengers, land inside the circle and commission the works, and they will move in and start growing magnets. When there is some in store, land a ship with a magnet cask and load it. Where the magnets go next is a question for the launch loop.",
+                done = "The first magnets are in a cask. Every loose bolt within a kilometre is now in the cask too.",
+                advance = 50000, funds = 200000, science = 40, reputation = 25,
+                goals = new[] { "minmuscrewed", "magnetsloaded" }, unlocks = new string[0] },
         };
     }
 
@@ -325,6 +348,14 @@ namespace Megastructures
                 case "railhookhub": return "Plan a rail skyhook and unload " + (Cfg.HookCoreTonnes + Cfg.HookPowerTonnes + Cfg.HookReelTonnes) + " t of station parts in its slot";
                 case "railhookspun": return "Wind on its cable, lower the tip and spin it up";
                 case "railcatch": return "Fire a ship off the launch rail for the catch, and let the rail skyhook take it";
+                case "mapminmus": return "Map " + (Cfg.MapNeed * 100).ToString("F0") + "% of Minmus from orbit with the survey scanner";
+                case "minmussurvey3": return "Map three possible launch sites on Minmus up close with a survey scanner";
+                case "minmussite": return "Choose a launch site on Minmus in the Megastructures window";
+                case "minmuscore": return "Unload " + Cfg.CoreTonnes + " t of station parts for the core";
+                case "minmuspower": return "Unload " + Cfg.PowerTonnes + " t of station parts for the power plant";
+                case "minmustrack": return "Unload " + Cfg.RailTonnes + " t of station parts for the rail";
+                case "minmuscrewed": return "Commission the magnet works: fly " + Cfg.Crew + " station workers there to move in";
+                case "magnetsloaded": return "Load magnets from the works into a magnet cask";
             }
             return g;
         }
@@ -374,6 +405,13 @@ namespace Megastructures
                 case "railhookhub": key = "railHookHubs"; return true;
                 case "railhookspun": key = "railHooksSpun"; return true;
                 case "railcatch": key = "railCatches"; return true;
+                case "minmussurvey3": key = "magnetLinesMapped"; need = 3; return true;
+                case "minmussite": key = "magnetSitesChosen"; return true;
+                case "minmuscore": key = "magnetCoresBuilt"; return true;
+                case "minmuspower": key = "magnetPowerBuilt"; return true;
+                case "minmustrack": key = "magnetRailsBuilt"; return true;
+                case "minmuscrewed": key = "magnetStationsOpened"; return true;
+                case "magnetsloaded": key = "magnetMagnetsLoaded"; return true;
             }
             key = null; return false;
         }
@@ -388,6 +426,7 @@ namespace Megastructures
                 return m.Stat(key) - start >= need - 1e-9;
             }
             if (g == "mapmun") return Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed - 1e-9;
+            if (g == "mapminmus") { CelestialBody mb = Survey.MagnetTarget; return mb != null && Survey.MapCoverage(mb) >= Cfg.MapNeed - 1e-9; }
             if (g == "mapksc") return Survey.KscCoverage() >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;
             Vessel v = FlightGlobals.ActiveVessel;

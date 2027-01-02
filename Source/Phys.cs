@@ -84,7 +84,7 @@ namespace Megastructures
 
         public static bool HasPart(Vessel v, string name) { return FindPart(v, name, null) != 0; }
 
-        public const string Parts = "StationParts", Cable = "MunarCable", CablePart = "megaCableCask";
+        public const string Parts = "StationParts", Cable = "MunarCable", CablePart = "megaCableCask", Magnets = "MinmusMagnets", MagnetPart = "megaMagnetCask";
         public const double PartsDensity = 0.01;   // tonnes a unit, as in Resources.cfg
 
         public static double PartsAboard(Vessel v)
@@ -93,6 +93,36 @@ namespace Megastructures
             foreach (Part p in v.parts) { PartResource r = p.Resources[Parts]; if (r != null) t += r.amount * PartsDensity; }
             return t;
         }
+
+        /// <summary>Tonnes of a cask resource (cable or magnets) aboard.</summary>
+        public static double Aboard(Vessel v, string res)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) { PartResource r = p.Resources[res]; if (r != null) t += r.amount * PartsDensity; }
+            return t;
+        }
+        /// <summary>Room for more of a cask resource in this ship's casks, in tonnes.</summary>
+        public static double Room(Vessel v, string res)
+        {
+            double t = 0;
+            foreach (Part p in v.parts) { PartResource r = p.Resources[res]; if (r != null) t += (r.maxAmount - r.amount) * PartsDensity; }
+            return t;
+        }
+        /// <summary>Fills the ship's casks with up to this much of a cask resource. Returns the tonnes loaded.</summary>
+        public static double Load(Vessel v, string res, double tonnes)
+        {
+            double done = 0;
+            foreach (Part p in v.parts)
+            {
+                PartResource r = p.Resources[res];
+                if (r == null) continue;
+                double add = Math.Min(r.maxAmount - r.amount, (tonnes - done) / PartsDensity);
+                if (add <= 0) continue;
+                r.amount += add; done += add * PartsDensity;
+            }
+            return done;
+        }
+        public static double MagnetsAboard(Vessel v) { return Aboard(v, Magnets); }
 
         public static double CableAboard(Vessel v)
         {

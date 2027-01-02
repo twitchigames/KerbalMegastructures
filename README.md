@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.5.48
+For Kerbal Space Program 1.12. Current version: 0.6.0
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -15,7 +15,7 @@ The mod comes with a Kerbal Megastructures flag, which you can pick in the flag 
 Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
-Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 13: the station, the skyhook, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (14 and 15) starts once the elevator is done.
+Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 13: the station, the skyhook, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (14 and 15) starts once the elevator is done. The Minmus line (M1 to M3: the magnet works) starts once you have come home from Minmus orbit or a landing, and waits for nothing else.
 
 | # | Do this | Unlocks |
 |---|---|---|
@@ -34,6 +34,9 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 | 13 | Fly two climber operators to the base, then ride up and back down | |
 | 14 | Lift 100 t in total by elevator; put 30 t in low circular equatorial orbit | Ring segment |
 | 15 | Complete a ring, lift a ship to it, sling a ship off it at 500 m/s or more | |
+| M1 | Map half of Minmus from orbit, scan three lines up close, and choose a site | Survey scanner (on accepting) |
+| M2 | Deliver 20 t of station parts to the Minmus site: core, power plant and rail | Magnet cask |
+| M3 | Fly two station workers to the works, then load its first magnets into a magnet cask | |
 
 **Boosting the skyhook:** each catch lowers its hub. Once it has sunk 5 km, Mission Control offers a contract to raise it with propellant, as often as it sinks.
 
@@ -79,6 +82,9 @@ Your first goes on the Mun. In career it must stand on the near side, within 15Â
 **Shortcuts:** in sandbox and science the window has extra buttons to map a world at once, set your ship down at a site, build the whole station at once, or remove it. Get into orbit there first (the Alt+F12 cheat menu will do it). To have them in career for testing, set `testMode = 1` in `Settings.cfg`. That also offers the first contract without a trip to the Mun.
 
 Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
+
+## Minmus magnet works
+Any launch station on Minmus is a magnet works: it is surveyed, built and crewed exactly as above, and once open it grows magnet crystal instead of Munar cable, 5 t every six hours, up to 20 t in store. Land a ship with **MM-2 magnet casks** (Utility tab) inside the circle and press **Load magnets into the casks**. Cable casks do not take magnets, and magnet casks do not take cable. Its rail fires ships and casks like any other. For now the magnets have nothing to go into: the launch loop, next, is what they are for.
 
 ## Portable mass driver
 1. Get a driver onto the ground and charged. It stores 40,000 EC; extra batteries on the same ship count.
@@ -138,7 +144,7 @@ A second hook for a tower with a launch rail. It shares the tower hook's orbit, 
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-Mass catchers, the Minmus magnet works and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
+Mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.

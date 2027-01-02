@@ -58,9 +58,10 @@ namespace Megastructures
             if (t == null) return;
             List<RailSite> list = M.candidates.FindAll(c => c.Body == t);
             Head("Launch site survey: " + t.bodyName);
-            if (!M.Working(Stage.Survey))
+            int stage = MegaScenario.SurveyStage(t);
+            if (!M.Working(stage))
             {
-                bool offered = !MegaScenario.Career || M.Done(Stage.Survey) || Cfg.Test || MegaScenario.BackFromMoon();
+                bool offered = !MegaScenario.Career || M.Done(stage) || Cfg.Test || MegaScenario.BackFrom(t);
                 NextLine(offered ? "accept the survey contract in Mission Control to begin." : "the survey contract comes once you have been to " + t.bodyName + " and back: orbit it or land on it, then come home.");
                 return;
             }
@@ -85,7 +86,7 @@ namespace Megastructures
             else
             {
                 double lo, hi; Mapping.Band(t, out lo, out hi);
-                if (cov < Cfg.MapNeed) Note("Map " + patch + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.stage == Stage.Survey ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
+                if (cov < Cfg.MapNeed) Note("Map " + patch + " from orbit first: the survey scanner, switched on between " + Phys.Km(lo) + " and " + Phys.Km(hi) + " up. An inclined orbit covers the most. Time warp is fine. Only mapped ground is searched" + (MegaScenario.Career && M.Working(stage) && !M.Done(stage) ? ", and the search starts by itself at " + (Cfg.MapNeed * 100).ToString("F0") + "%." : "."));
                 if (cov > 0 && GUILayout.Button(list.Count == 0 ? "Search the mapped ground of " + t.bodyName : "Search again, with " + (cov * 100).ToString("F0") + "% mapped")) Do("Search", () => M.Desk.Begin(t));
                 if (list.Count == 0 && cov > 0) Line("No sites yet.");
             }
@@ -94,7 +95,7 @@ namespace Megastructures
             // Sandbox and science: no scanner needed to try the sites out.
             List<RailSite> unscanned = list.FindAll(x => !x.scanned);
             if (MegaScenario.Shortcuts && unscanned.Count > 0 && GUILayout.Button("Shortcut: scan " + (unscanned.Count == 1 ? "the marked line" : "all " + unscanned.Count + " marked lines") + " now"))
-                Do("Scan", () => { foreach (RailSite x in unscanned) { x.scanned = true; MegaScenario.Count("linesMapped"); } Say(unscanned.Count == 1 ? unscanned[0].name + " scores " + unscanned[0].score.ToString("F0") + " out of 100" : unscanned.Count + " lines scanned"); });
+                Do("Scan", () => { foreach (RailSite x in unscanned) { x.scanned = true; x.Count("linesMapped"); } Say(unscanned.Count == 1 ? unscanned[0].name + " scores " + unscanned[0].score.ToString("F0") + " out of 100" : unscanned.Count + " lines scanned"); });
             foreach (RailSite s in list)
             {
                 string d = b == s.Body ? Phys.Km(Phys.GroundDistance(b, v.latitude, v.longitude, s.lat, s.lon)) : "";
@@ -139,7 +140,7 @@ namespace Megastructures
             {
                 Graph(s);
                 Line("Fly along the line with the scanner on, within " + Phys.Km(Cfg.ScanSwath) + " either side and below " + Phys.Km(Cfg.ScanCeiling) + ". Several passes are fine, and " + (Cfg.LineNeed * 100).ToString("F0") + "% of it is enough. It starts at " + s.lat.ToString("F1") + "°, " + s.lon.ToString("F1") + "° and runs " + (s.Path.Length / 1000).ToString("F0") + " km on heading " + s.heading.ToString("F0") + "°.");
-                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; MegaScenario.Count("linesMapped"); Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
+                if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: scan it now")) Do("Scan", () => { s.scanned = true; s.Count("linesMapped"); Say(s.name + " scores " + s.score.ToString("F0") + " out of 100"); });
             }
             else
             {
@@ -169,7 +170,7 @@ namespace Megastructures
             // In career, a station after the first on a world is bought; the first comes from a contract.
             if (MegaScenario.Career && M.sites.Exists(x => x.body == s.body) && !Workers.Pay(Cfg.StationPrice)) { Say("Not enough funds: a launch station costs " + Cfg.StationPrice.ToString("N0") + "."); return; }
             RailSite fine = Survey.Refine(s);
-            fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); MegaScenario.Count("sitesChosen");
+            fine.scanned = true; M.sites.Add(fine); M.candidates.Remove(s); fine.Count("sitesChosen");
             M.candidates.RemoveAll(c => Survey.Neighbour(c) != null);      // nothing else left in that crater graphed = null; looking = null;
             stationWorld = null; if (M.Desk != null) M.Desk.ShowSurvey = false;      // job done: take the survey markers down
             Say(s.name + " it is! Survey markers cleared, station site marked.");
@@ -228,7 +229,7 @@ namespace Megastructures
             Divider();
             if (MegaScenario.Shortcuts)
             {
-                if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; MegaScenario.Count("stationsOpened"); Say("Station complete. That was quick."); });
+                if (GUILayout.Button("Shortcut: build it all now")) Do("Building", () => { s.Deliver(1000); s.crewed = true; s.Count("stationsOpened"); Say("Station complete. That was quick."); });
             }
             if (!here) return;
             double t = Phys.PartsAboard(v);
@@ -243,7 +244,7 @@ namespace Megastructures
                 if (!MegaScenario.Career)
                 {
                     if (v.GetCrewCount() < Cfg.Crew) Line("Land a ship with at least " + Cfg.Crew + " Kerbals aboard to commission the station.");
-                    else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; MegaScenario.Count("stationsOpened"); Say("The station is open for launches!"); });
+                    else if (GUILayout.Button("Commission the station")) Do("Commissioning", () => { s.crewed = true; s.Count("stationsOpened"); Say("The station is open for launches!"); });
                     return;
                 }
                 Workers.Tidy();
@@ -257,15 +258,16 @@ namespace Megastructures
                     Do("Commissioning", () =>
                     {
                         List<string> moved = Workers.MoveIn(v, Cfg.Crew);
-                        s.crewed = true; s.staff.AddRange(moved); MegaScenario.Count("stationsOpened");
+                        s.crewed = true; s.staff.AddRange(moved); s.Count("stationsOpened");
                         Say(string.Join(" and ", moved.ToArray()) + " have moved in. The station is open for launches!");
                     });
             }
         }
 
-        // ---- Munar cable ----
+        // ---- what the station makes: Munar cable, or Minmus magnets on a magnet world ----
         void CablePanel(Vessel v, RailSite s, bool here)
         {
+            if (s.MakesMagnets) { MagnetPanel(v, s, here); return; }
             double ut = Planetarium.GetUniversalTime(), have = s.Cable(ut);
             Row("Munar cable in store", have.ToString("F1") + " of " + Cfg.CableCap + " t", have >= Cfg.CableCap - 0.05 ? Leaf : Text);
             double rate = s.CableRate;
@@ -274,17 +276,31 @@ namespace Megastructures
             LoadCableButton(v, s);
         }
 
+        void MagnetPanel(Vessel v, RailSite s, bool here)
+        {
+            double ut = Planetarium.GetUniversalTime(), have = s.Magnets(ut);
+            Row("Magnets in store", have.ToString("F1") + " of " + Cfg.MagnetCap + " t", have >= Cfg.MagnetCap - 0.05 ? Leaf : Text);
+            if (have < Cfg.MagnetCap - 0.05) Note("Grown at " + Cfg.MagnetRate.ToString("0.#") + " t every six hours, for the launch loop to come. Carry them in magnet casks.");
+            if (!here) return;
+            LoadCableButton(v, s);
+        }
+
+        /// <summary>Loads the station's cable, or its magnets, into the ship's casks of that kind.</summary>
         void LoadCableButton(Vessel v, RailSite s)
         {
-            double room = Phys.CableRoom(v), have = s.Cable(Planetarium.GetUniversalTime());
-            if (room < 0.01) { if (Phys.HasPart(v, Phys.CablePart)) Note("This ship's cable casks are full."); return; }
-            if (have < 0.01) { Line("No cable in store yet."); return; }
-            if (GUILayout.Button("Load cable into the casks (" + Math.Min(room, have).ToString("F1") + " t)"))
-                Do("Loading cable", () =>
+            bool mag = s.MakesMagnets;
+            string res = mag ? Phys.Magnets : Phys.Cable, cask = mag ? Phys.MagnetPart : Phys.CablePart, what = mag ? "magnets" : "cable";
+            double ut0 = Planetarium.GetUniversalTime(), room = Phys.Room(v, res), have = mag ? s.Magnets(ut0) : s.Cable(ut0);
+            if (room < 0.01) { if (Phys.HasPart(v, cask)) Note("This ship's " + what + " casks are full."); else if (mag && Phys.HasPart(v, Phys.CablePart)) Note("Magnets go in magnet casks, not cable casks."); return; }
+            if (have < 0.01) { Line("No " + what + " in store yet."); return; }
+            if (GUILayout.Button("Load " + what + " into the casks (" + Math.Min(room, have).ToString("F1") + " t)"))
+                Do("Loading " + what, () =>
                 {
-                    double ut = Planetarium.GetUniversalTime(), t = s.TakeCable(Math.Min(Phys.CableRoom(v), s.Cable(ut)), ut);
-                    Phys.LoadCable(v, t);
-                    Say(t.ToString("F1") + " t of cable loaded. Fire it into Kerbin orbit, then catch it.");
+                    double ut = Planetarium.GetUniversalTime(), r = Phys.Room(v, res);
+                    double t = mag ? s.TakeMagnets(Math.Min(r, s.Magnets(ut)), ut) : s.TakeCable(Math.Min(r, s.Cable(ut)), ut);
+                    Phys.Load(v, res, t);
+                    if (mag) s.Count("magnetsLoaded");
+                    Say(t.ToString("F1") + " t of " + what + " loaded." + (mag ? "" : " Fire it into Kerbin orbit, then catch it."));
                 });
         }
 
