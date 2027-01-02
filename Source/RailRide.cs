@@ -175,6 +175,23 @@ namespace Megastructures
 
         public void Untime() { catchFor = null; catchPass = armAt = double.NaN; }
 
+        // ---- leaving the sled ----
+        /// <summary>
+        /// Takes the ship off the sled, then does then (put it on the lift, or set it down). A ship that has stood on the
+        /// shelf in ordinary physics is first taken back onto rails and held on the sled, as a ship was before the shelf,
+        /// for a few steps, and only then handed on. Handed on straight from the shelf, it came apart the next time KSP
+        /// let it go, wherever that was (0.5.39's log: on the pad it jumped 480 m in one step a moment after, then flew off
+        /// at 3 km/s). A ship going up the rail already goes onto rails first this way, and is fine.
+        /// </summary>
+        public void Leave(Action then)
+        {
+            leaving = then;
+            if (placed <= PlaceSteps || holding) { Action a = then; leaving = null; Stop(true); a(); }
+        }
+        Action leaving; int leftSteps;
+        public const int LeaveSteps = 10;
+        public bool Leaving { get { return leaving != null; } }
+
         // Waiting on the sled before firing, the ship stands on a solid shelf under its tail, as on the tower pad, in
         // ordinary physics, so KSP keeps it and time warp runs as it would on the ground. It is put in place for a few
         // steps, let go onto the shelf, and counted as landed once it has settled. If it will not stay (it slides off
@@ -263,6 +280,18 @@ namespace Megastructures
                 object rate = Late.GetStatic(typeof(TimeWarp), "CurrentRate");
                 if (ut - armAt > 1 || Convert.ToDouble(rate) > 1.01) { TimeFor(catchFor); Ui.Say("Missed the moment to fire: set for the next pass, in " + Math.Floor((armAt - ut) / 60) + " min."); }
                 else { armed = true; wait = ut - armAt; dt = 0; }
+            }
+            if (leaving != null)
+            {
+                // Back onto rails, as for the ride up, and held on the sled for a few steps before it is handed on.
+                if (leftSteps == 0)
+                {
+                    if (resting) { TowerLift.MarkFlying(v); resting = false; }
+                    Late.Call(v, "GoOnRails");
+                }
+                Late.CallStatic(typeof(OrbitPhysicsManager), "HoldVesselUnpack", 5);
+                if (++leftSteps > LeaveSteps) { Action a = leaving; leaving = null; Stop(true); a(); return; }
+                holding = true;          // placed on the sled every step below, like a ship held there
             }
             if (armed && !packedToFire)
             {

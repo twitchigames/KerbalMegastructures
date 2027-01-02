@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.40 - 2027-01-02 (test build)
+- **Leaving the sled no longer wrecks the ship.** 0.5.39's log showed a ship that had stood on the sled's shelf coming apart the next time KSP let it go, wherever it had been taken: on the pad it jumped 480 m in one step a moment after, then flew off at 3 km/s; set down on the ground it blew up the same way. A ship going up the rail, which first goes back onto rails on the sled, was fine. So Move across to the lift and Get off now do the same: the ship goes back onto rails, is held on the sled for a few steps as it was before the shelf existed, and only then is handed on. The pad watch and pad settle from 0.5.38 and 0.5.39 stay in for now.
+
 ## 0.5.39 - 2027-01-02 (diagnostic build)
 - For three seconds after a ship reaches the pad, KSP.log gets a line for any physics step in which the ship or any of its parts jumps by more than a metre, with what KSP thinks of the ship at that moment. For the ship moved across from the sled that comes apart at the top: 0.5.38 showed it arrives whole and at rest, so something moves it after.
 

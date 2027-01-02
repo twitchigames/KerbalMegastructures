@@ -742,6 +742,13 @@ static class T {
       { var hv2=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=28000; var hr2=RailRide.Load(hv2,ht.Crook); for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(hr2,"FixedUpdate"); }
         int sets=hv2.orbitDriver.Sets; hr2.Stop(true);
         Is("  moved across to the lift from the shelf: handed over as it stands, not told to follow its orbit",hr2.resting==false&&hv2.orbitDriver.Sets==sets);
+        var hv4=Ship(K,ht.lat,ht.lon,8,null); var hr4=RailRide.Load(hv4,ht.Crook); for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(hr4,"FixedUpdate"); }
+        int rails4=hv4.rails; bool handed=false; hr4.Leave(()=>handed=true);
+        Is("  leaving the sled from the shelf: not handed on at once",!handed&&hr4.Leaving);
+        Planetarium.UT+=0.02; Call(hr4,"FixedUpdate"); Is("  first back onto rails, flying again",hv4.rails==rails4+1&&!hv4.Landed);
+        for(int i=0;i<RailRide.LeaveSteps+2&&!handed;i++){ Planetarium.UT+=0.02; Call(hr4,"FixedUpdate"); }
+        Is("  held on the sled a few steps, then handed on and off the sled",handed&&hv4.GetComponent<RailRide>()==null||handed&&!hr4.Leaving);
+        FlightGlobals.V.Remove(hv4);
         var hv3=Ship(K,ht.lat,ht.lon,8,null); var hr3=RailRide.Load(hv3,ht.Crook); for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(hr3,"FixedUpdate"); } int sets3=hv3.orbitDriver.Sets; hr3.Stop();
         Is("  (got off the sled any other way, it is marked flying as before)",hv3.orbitDriver.Sets==sets3+1&&!hv3.Landed);
         FlightGlobals.V.Remove(hv2); FlightGlobals.V.Remove(hv3); }
