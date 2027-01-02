@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.43
+
+- 0.5.42's fix did not work: KSP took the call, and two of the ship's own canisters still collided 0.08 s after the hook let go. Now the mod goes to Unity directly: every collider on each part of the ship is set to ignore every collider on the ship's other parts. This runs when a ship comes off the hook or arrives on the pad, once before physics starts and once on the first physics step.
+- The log says how many pairs of parts were not already kept apart. If that is 0, KSP's rules were in place and the parts really moved into each other. If it is above 0, the rules had been lost on the hook.
+
 ## 0.5.42
 
 - Fixed: a ship let go by the skyhook could break up as physics started. KSP's flight log showed two of the ship's own radial canisters colliding with each other. KSP normally stops a ship's parts hitting one another, and that had been lost while the ship rode the hook. Now, when a ship comes off the hook or arrives on the pad, the mod asks KSP to set that up again, once before physics starts and once on the first physics step. Both show in the log.

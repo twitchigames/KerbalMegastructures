@@ -965,18 +965,43 @@ namespace Megastructures
         public const int Steps = 1, MaxWait = 600;
 
         /// <summary>
-        /// KSP keeps a ship's own parts from hitting each other (designs overlap parts all the time). In 0.5.41 that was
-        /// lost while a ship rode the hook: on release two radial canisters met, pushed apart and tore off their
-        /// decouplers. This asks KSP to set it up again for every loaded ship. True if KSP took the call.
+        /// KSP keeps a ship's own parts from hitting each other (designs overlap parts all the time). Ships let go by the
+        /// hook broke up as two of their own canisters met. 0.5.42 asked KSP's CollisionManager to set this up again and
+        /// that did not help, so this goes to Unity directly: every collider on one part is set to ignore every collider
+        /// on the ship's other parts. It logs how many pairs were not already kept apart, to show whether KSP's rules
+        /// had been lost. True if it ran.
         /// </summary>
-        public static bool OwnPartsApart(string why)
+        public static bool OwnPartsApart(Vessel v, string why)
         {
             try
             {
-                Type t = typeof(Vessel).Assembly.GetType("CollisionManager");
-                if (t == null) return false;
-                Late.CallStatic(t, "UpdateAllColliders");
-                Debug.Log("[Megastructures] " + why + ": the ship's own parts set not to hit each other again.");
+                Type t = typeof(Rigidbody).Assembly.GetType("UnityEngine.Physics");
+                System.Reflection.MethodInfo set = t == null ? null : t.GetMethod("IgnoreCollision", new[] { typeof(Collider), typeof(Collider), typeof(bool) });
+                System.Reflection.MethodInfo get = t == null ? null : t.GetMethod("GetIgnoreCollision", new[] { typeof(Collider), typeof(Collider) });
+                if (set == null) { Debug.Log("[Megastructures] Could not set the ship's own parts apart (" + why + "): no IgnoreCollision."); return false; }
+                List<Collider> all = new List<Collider>(); List<Part> owner = new List<Part>();
+                foreach (Part p in v.parts)
+                {
+                    if (p == null) continue;
+                    Collider[] cs = p.GetComponentsInChildren<Collider>();
+                    if (cs == null) continue;
+                    foreach (Collider c in cs)
+                        if (c != null && c.enabled && c.gameObject.activeInHierarchy) { all.Add(c); owner.Add(p); }
+                }
+                int pairs = 0, open = 0; string first = null;
+                for (int i = 0; i < all.Count; i++)
+                    for (int j = i + 1; j < all.Count; j++)
+                    {
+                        if (owner[i] == owner[j]) continue;
+                        pairs++;
+                        bool ignored = get == null || (bool)get.Invoke(null, new object[] { all[i], all[j] });
+                        if (ignored) continue;
+                        open++;
+                        if (first == null) first = owner[i].partInfo.title + " and " + owner[j].partInfo.title;
+                        set.Invoke(null, new object[] { all[i], all[j], true });
+                    }
+                Debug.Log("[Megastructures] " + why + ": " + all.Count + " colliders on " + v.parts.Count + " parts; " + open + " of " + pairs + " pairs between parts could hit each other"
+                    + (first != null ? " (first: " + first + ")" : "") + (open > 0 ? "; now set not to." : "; all already kept apart by KSP."));
                 return true;
             }
             catch (Exception e) { Debug.Log("[Megastructures] Could not set the ship's own parts apart (" + why + "): " + e.Message); return false; }
@@ -985,7 +1010,7 @@ namespace Megastructures
         /// <summary>still: the ship is to be at rest on the ground under it (the tower's pad), not moving on as the root part is.</summary>
         public static void Start(Vessel v, bool still = false, string what = "Off the skyhook")
         {
-            OwnPartsApart(what + ", before physics");
+            OwnPartsApart(v, what + ", before physics");
             ReleaseSettle old = v.GetComponent<ReleaseSettle>();
             if (old != null) Destroy(old);
             ReleaseSettle s = v.gameObject.AddComponent<ReleaseSettle>();
@@ -1001,7 +1026,7 @@ namespace Megastructures
                 if ((bool)Late.Get(v, "packed")) return;                 // still on rails: wait for physics
                 Rigidbody root = v.GetComponent<Rigidbody>();
                 if (root == null) { Destroy(this); return; }
-                if (steps == 0) OwnPartsApart(what + ", physics step 0");
+                if (steps == 0) OwnPartsApart(v, what + ", physics step 0");
                 Vector3 vel = root.velocity;
                 if (still) vel = (Vector3)Phys.Sub((Vector3d)vel, v.srf_velocity);                // at rest on the ground under it
                 double worst = 0, spin = 0;
