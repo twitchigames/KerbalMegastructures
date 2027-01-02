@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.39 - 2027-01-02 (diagnostic build)
+- For three seconds after a ship reaches the pad, KSP.log gets a line for any physics step in which the ship or any of its parts jumps by more than a metre, with what KSP thinks of the ship at that moment. For the ship moved across from the sled that comes apart at the top: 0.5.38 showed it arrives whole and at rest, so something moves it after.
+
 ## 0.5.38 - 2027-01-02 (test build)
 - **Settling on the pad.** 0.5.37's log showed a ship moved across from the sled arriving at the pad in the right place (0.14 m above the deck) and in one piece, then flying apart the moment KSP took it back into physics, its parts moving at thousands of m/s. Now, on that first physics step on the pad, every part is set at rest over the ground and any part left pinned in place is let go, as after a skyhook release. KSP.log says how far apart the parts' speeds were and how fast the ship was moving over the ground, which tells us the cause if this is not enough.
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Megastructures
@@ -180,6 +181,7 @@ namespace Megastructures
                 Debug.Log("[Megastructures] Lift at the pad: ship's underside " + low.ToString("F2") + " m above the deck, packed " + Late.Get(v, "packed") + ", " + v.parts.Count + " parts, " + ((Vector3d)v.srf_velocity).magnitude.ToString("F2") + " m/s over the ground");
                 // When KSP takes the ship back into physics on the pad, every part starts at rest there, and no part is left pinned.
                 ReleaseSettle.Start(v, true, "On the pad");
+                PadWatch.Start(v, site);
             }
             catch (Exception) { }
             Ui.Say("On the pad, " + Phys.Km(r - B.Radius) + " up. The clamps let go when your engines can lift the ship: stage when ready.");
@@ -372,6 +374,47 @@ namespace Megastructures
             int best = 0;
             if (rates != null) for (int i = 0; i < rates.Length && i < now; i++) if (rates[i] <= allowed + 0.5) best = i;
             Late.CallStatic(typeof(TimeWarp), "SetRate", best, true, false);
+        }
+    }
+
+    /// <summary>
+    /// For a few seconds after a ship reaches the pad, writes to KSP.log any step in which the ship, or any part of it,
+    /// jumps by more than a metre against the pad, and what KSP thinks of it then. To find what moves a ship that
+    /// arrives whole and at rest and then comes apart.
+    /// </summary>
+    public class PadWatch : MonoBehaviour
+    {
+        TowerSite site; int step; Vector3d lastRoot; Dictionary<uint, Vector3d> last = new Dictionary<uint, Vector3d>();
+        public const int Steps = 150;
+
+        public static void Start(Vessel v, TowerSite s)
+        {
+            PadWatch old = v.GetComponent<PadWatch>(); if (old != null) Destroy(old);
+            PadWatch w = v.gameObject.AddComponent<PadWatch>(); w.site = s;
+        }
+
+        void FixedUpdate()
+        {
+            try
+            {
+                Vessel v = gameObject.GetComponent<Vessel>();
+                if (v == null || site == null || ++step > Steps) { Destroy(this); return; }
+                CelestialBody b = site.Body;
+                Vector3d pad = b.GetWorldSurfacePosition(site.lat, site.lon, TowerLift.TopDeck(site) - b.Radius);
+                Vector3d root = Phys.Sub((Vector3d)v.transform.position, pad);
+                double worst = 0; string who = "";
+                foreach (Part p in v.parts)
+                {
+                    Vector3d at = Phys.Sub((Vector3d)p.transform.position, pad), was;
+                    if (last.TryGetValue(p.flightID, out was)) { double d = Phys.Sub(at, was).magnitude; if (d > worst) { worst = d; who = p.name; } }
+                    last[p.flightID] = at;
+                }
+                double jump = step == 1 ? 0 : Phys.Sub(root, lastRoot).magnitude;
+                lastRoot = root;
+                if (step == 1 || jump > 1 || worst > 1)
+                    Debug.Log("[Megastructures] Pad watch, step " + step + ": root " + root.magnitude.ToString("F2") + " m from the pad centre, moved " + jump.ToString("F2") + " m; most moved part " + who + " " + worst.ToString("F2") + " m; packed " + Late.Get(v, "packed") + ", " + Late.Get(v, "situation") + ", landed " + v.Landed + ", lat " + v.latitude.ToString("F6") + " lon " + v.longitude.ToString("F6") + " alt " + v.altitude.ToString("F1"));
+            }
+            catch (Exception e) { Debug.LogException(e); Destroy(this); }
         }
     }
 }
