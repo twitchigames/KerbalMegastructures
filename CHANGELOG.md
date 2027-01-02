@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.37 - 2027-01-02 (test build)
+- **Moving across from the sled to the lift no longer breaks the ship at the top.** Taking the ship off the sled marked it flying, which also told KSP to move it along its orbit while it still stood in physics on the shelf; the lift then carried it up in that state, and it came apart when KSP took it back at the pad. Moving across now hands the ship to the lift as it stands, exactly as a ship picked up from the ground.
+- The lift writes one line to KSP.log on reaching the pad: how far the ship's underside is above the deck, and whether it is on rails.
+
 ## 0.5.36 - 2027-01-01 (test build)
 - **No gap under the ship on the lift.** A ship rides 15 cm above the lift's deck height (the spare its underside is measured with); the deck is now drawn up to meet it, as it was before 0.5.34.
 

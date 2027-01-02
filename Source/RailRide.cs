@@ -192,9 +192,16 @@ namespace Megastructures
 
 
         /// <summary>Takes the ship off the sled. The sled is free for another ship at once.</summary>
-        public void Stop()
+        /// <summary>
+        /// Takes the ship off the sled. handover: straight onto the lift, which picks it up as it stands, in ordinary
+        /// physics on the shelf, just as it picks up a ship from the ground; nothing is changed about it first. (Marking
+        /// it flying first told KSP to move it along its orbit while it still stood in physics, and a ship moved across
+        /// that way came apart when the lift let KSP have it back at the top.)
+        /// </summary>
+        public void Stop(bool handover = false)
         {
-            if (resting) { Vessel v = gameObject.GetComponent<Vessel>(); if (v != null) TowerLift.MarkFlying(v); resting = false; }
+            if (resting && !handover) { Vessel v = gameObject.GetComponent<Vessel>(); if (v != null) TowerLift.MarkFlying(v); }
+            resting = false;
             if (Current == this) Current = null; Destroy(this);
         }
 

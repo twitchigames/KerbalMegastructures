@@ -172,6 +172,14 @@ namespace Megastructures
             if (down) { phase = Phase.Arrived; Ui.Say("Ground floor. Unload when ready."); return; }
             phase = Phase.Clamped; holdAlt = double.NaN;
             MegaScenario.Count("towerRidesUp");
+            try
+            {
+                // One line for the log, to tell at once if a ship ever arrives buried in the deck or bent.
+                Vessel v = V; Vector3d com = HookRide.Com(v);
+                double low = Vector3d.Dot(Phys.Sub(com, Phys.Centre(B)), Up()) + Phys.Underside(v, Up(), com) + Spare - r;
+                Debug.Log("[Megastructures] Lift at the pad: ship's underside " + low.ToString("F2") + " m above the deck, packed " + Late.Get(v, "packed") + ", " + v.parts.Count + " parts");
+            }
+            catch (Exception) { }
             Ui.Say("On the pad, " + Phys.Km(r - B.Radius) + " up. The clamps let go when your engines can lift the ship: stage when ready.");
         }
 

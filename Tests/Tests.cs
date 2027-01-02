@@ -739,6 +739,12 @@ static class T {
       var rl2=rm.hooks.Find(x=>x.rail); Is("  saved and loaded",rl2!=null&&Math.Abs(rl2.railSpeed-rh.railSpeed)<1e-6&&Math.Abs(rl2.coast-rh.coast)<1e-6&&Math.Abs(rl2.lon-rh.lon)<1e-9);
       // on the sled: timed so the ship leaves the rail one coast before the pass
       var rsv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=30000; var sr=RailRide.Load(rsv,ht.Crook); sr.TimeFor(rh);
+      { var hv2=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=28000; var hr2=RailRide.Load(hv2,ht.Crook); for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(hr2,"FixedUpdate"); }
+        int sets=hv2.orbitDriver.Sets; hr2.Stop(true);
+        Is("  moved across to the lift from the shelf: handed over as it stands, not told to follow its orbit",hr2.resting==false&&hv2.orbitDriver.Sets==sets);
+        var hv3=Ship(K,ht.lat,ht.lon,8,null); var hr3=RailRide.Load(hv3,ht.Crook); for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(hr3,"FixedUpdate"); } int sets3=hv3.orbitDriver.Sets; hr3.Stop();
+        Is("  (got off the sled any other way, it is marked flying as before)",hv3.orbitDriver.Sets==sets3+1&&!hv3.Landed);
+        FlightGlobals.V.Remove(hv2); FlightGlobals.V.Remove(hv3); }
       { var lv=Ship(K,ht.lat,ht.lon,8,null); Planetarium.UT=29000; var lr=RailRide.Load(lv,ht.Crook); lv.Landed=false; for(int i=0;i<40;i++){ Planetarium.UT+=0.02; Call(lr,"FixedUpdate"); }
         Is("  waiting on the sled: counted as landed, so ordinary time warp runs",lv.Landed);
         { Vector3d p0=Orbit.Last.pos, keep=lv.transform.position; lv.transform.position=(Vector3)(keep+new Vector3d(0,3,0)); Orbit.Last=null; Planetarium.UT+=0.02; Call(lr,"FixedUpdate");
