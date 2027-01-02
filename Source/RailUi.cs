@@ -305,19 +305,24 @@ namespace Megastructures
             if (sp <= 0) return;
             CelestialBody h = s.Body.referenceBody;
             Note("Fire a cask: the station packs what is in store and fires it into a long orbit round " + h.bodyName + ", " + Phys.Km(CaskShot.CatchPe(s) - h.Radius) + " up at its low point. Go and dock with it there. Or land a ship with your own casks and load them here.");
+            if (GUILayout.Button("Alarm at each cask's low point: " + (s.alarm ? "on" : "off"))) s.alarm = !s.alarm;
             string no = CaskShot.Problem(s, ut);
             if (no != null) { Line(no); return; }
             GUILayout.BeginHorizontal();
             for (int i = 0; i < CaskShot.Tonnes.Length; i++)
             {
                 int size = i;
-                double t = Math.Min(CaskShot.Tonnes[i], have);
-                if (GUILayout.Button("Fire " + CaskShot.Mk[i] + " (" + t.ToString("F1") + " t)"))
+                double t = Math.Min(CaskShot.Tonnes[i], have), price = CaskShot.Price(s.MakesMagnets, i);
+                bool can = Afford(price);
+                bool was = GUI.enabled; GUI.enabled = was && can;
+                if (GUILayout.Button("Fire " + CaskShot.Mk[i] + " (" + t.ToString("F1") + " t" + (price > 0 ? ", " + price.ToString("N0") + " funds" : "") + ")") && can)
                     Do("Firing a cask", () =>
                     {
                         string name = CaskShot.Fire(s, size, sp);
-                        Say(name == null ? "The cask could not be fired." : name + " is away. It reaches " + h.bodyName + " orbit in a few days: find it in the Tracking Station and dock with it.");
+                        double when = CaskShot.LastArrival - Planetarium.GetUniversalTime();
+                        Say(name == null ? "The cask could not be fired." : name + " is away. It reaches its low point round " + h.bodyName + (double.IsNaN(when) ? " in a few days" : " in " + Phys.Duration(when)) + (s.alarm ? "; an alarm is set." : ": find it in the Tracking Station and dock with it."));
                     });
+                GUI.enabled = was;
                 if (i < CaskShot.Tonnes.Length - 1 && have <= CaskShot.Tonnes[i] + 0.05) break;     // a bigger cask would carry no more
             }
             GUILayout.EndHorizontal();

@@ -87,7 +87,10 @@ namespace Megastructures
         }
 
         /// <summary>Takes funds for hiring. The reason given to KSP is looked up by name, as it differs between versions.</summary>
-        public static bool Pay(double amount)
+        public static bool Pay(double amount) { return Pay(amount, "CrewRecruited"); }
+
+        /// <summary>Takes funds, giving KSP the named reason if this version has it.</summary>
+        public static bool Pay(double amount, string reason)
         {
             Funding f = Funding.Instance;
             if (f == null) return true;
@@ -97,7 +100,7 @@ namespace Megastructures
                 ParameterInfo[] ps = m.GetParameters();
                 if (m.Name != "AddFunds" || ps.Length != 2 || !ps[1].ParameterType.IsEnum) continue;
                 Type reasons = ps[1].ParameterType;
-                object why = Enum.IsDefined(reasons, "CrewRecruited") ? Enum.Parse(reasons, "CrewRecruited") : Enum.ToObject(reasons, 0);
+                object why = Enum.IsDefined(reasons, reason) ? Enum.Parse(reasons, reason) : Enum.IsDefined(reasons, "CrewRecruited") ? Enum.Parse(reasons, "CrewRecruited") : Enum.ToObject(reasons, 0);
                 m.Invoke(f, new object[] { -amount, why });
                 return true;
             }

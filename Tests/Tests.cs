@@ -432,7 +432,10 @@ static class T {
     { // the station fires its own cask, from anywhere: packed from the store, on its way to the catch orbit
       Planetarium.UT=5e6; st0.readyAt=0; double have0=st0.Cable(Planetarium.UT); var far=Ship(Mun,st0.lat+20,st0.lon,8,null); FlightGlobals.A=far; int sp0=Game.Spawned;
       double csp2=CaskShot.Speed(st0); Is("  a cask speed for the catch orbit",csp2>0&&Math.Abs(csp2-Forecast.SpeedForHome(st0,CaskShot.CatchPe(st0),Cfg.MaxSpeed))<1e-6);
+      double f0=Funding.Instance==null?0:Funding.Instance.Funds; bool car=MegaScenario.Career;
       press("Fire Mk2"); Is("  fired from far off: one cask made",Game.Spawned==sp0+1);
+      Is("  career pays for the empty cask, not the goods: "+CaskShot.Price(false,1),!car||Funding.Instance==null||Math.Abs(f0-Funding.Instance.Funds-CaskShot.Price(false,1))<1e-6&&CaskShot.Price(false,1)==9800);
+      Is("  the cask's low point round Kerbin comes a few days later: "+Phys.Duration(CaskShot.LastArrival-Planetarium.UT),CaskShot.LastArrival-Planetarium.UT>21600&&CaskShot.LastArrival-Planetarium.UT<21600*10);
       var cv=FlightGlobals.V[FlightGlobals.V.Count-1]; Is("  it is a Mk2 cable cask: "+cv.vesselName,cv.parts[0].partInfo.name==Phys.CablePart+"2"&&cv.vesselName.Contains("cable cask"));
       var pn=Game.LastNode.GetNode("PART"); var rn=pn==null?null:pn.GetNode("RESOURCE");
       Is("  holding 8 t of cable",rn!=null&&rn.GetValue("name")==Phys.Cable&&Math.Abs(double.Parse(rn.GetValue("amount"),System.Globalization.CultureInfo.InvariantCulture)-800)<1e-6);
@@ -459,6 +462,9 @@ static class T {
     { mws.readyAt=0; Planetarium.UT=1000+4*21600; double mh=mws.Magnets(Planetarium.UT); string mcn=CaskShot.Fire(mws,0,CaskShot.Speed(mws)>0?CaskShot.Speed(mws):300);
       Is("  the works fires a magnet cask: "+mcn,mcn!=null&&mcn.Contains("magnet cask")&&Game.LastNode.GetValue("part")==Phys.MagnetPart); Near("  2 t from the store",mws.Magnets(Planetarium.UT),mh-2,1e-6);
       FlightGlobals.V.RemoveAt(FlightGlobals.V.Count-1); mws.readyAt=0; }
+    { double[] pp={700000,0,0}, vv={0,2246.1*1.2,0}; double tpe=CaskShot.TimeToPe(K.Mu,pp,vv); Near("  at periapsis, the next one is a whole orbit away",tpe,2*Math.PI*Math.Sqrt(Math.Pow(1/(2/700000.0-Math.Pow(2246.1*1.2,2)/K.Mu),3)/K.Mu),1);
+      double[] vo={0,2246.1*2,0}; Is("  no periapsis time on an escape",double.IsNaN(CaskShot.TimeToPe(K.Mu,pp,vo)));
+      Is("  sandbox fires for free",(MegaScenario.Career||CaskShot.Price(true,2)==0)); Is("  Minmus: 2 d 3 h reads right",Phys.Duration(2*21600+3*3600)=="2 d 3 h"); }
     string mgk; double mgn; Is("  the Minmus goals count Minmus",Goals.Counts("minmussite",out mgk,out mgn)&&mgk=="magnetSitesChosen"&&Goals.Counts("magnetsloaded",out mgk,out mgn)&&mgk=="magnetMagnetsLoaded");
     Is("  three contracts in the Minmus line",Stage.Lines[Stage.MinmusLine].Length==3&&Stage.All[Stage.MagnetWorks].unlocks[0]==Phys.MagnetPart);
     Is("  Minmus has its own survey step",MegaScenario.SurveyStage(Minmus)==Stage.MagnetSurvey&&MegaScenario.SurveyStage(Mun)==Stage.Survey);

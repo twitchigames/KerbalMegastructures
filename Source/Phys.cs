@@ -123,6 +123,14 @@ namespace Megastructures
             return done;
         }
         public static double MagnetsAboard(Vessel v) { return Aboard(v, Magnets); }
+        /// <summary>A stretch of game time in Kerbin days (6 hours), hours and minutes: "2 d 3 h", "4 h 10 min".</summary>
+        public static string Duration(double s)
+        {
+            if (double.IsNaN(s) || s < 0) return "?";
+            long m = (long)Math.Round(s / 60), d = m / 360, h = m % 360 / 60, mm = m % 60;
+            if (d > 0) return d + " d " + h + " h";
+            return h > 0 ? h + " h " + mm + " min" : mm + " min";
+        }
         /// <summary>Whether the ship has any cask, of any size, for this resource.</summary>
         public static bool HasCask(Vessel v, string res)
         {

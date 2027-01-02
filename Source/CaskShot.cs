@@ -17,6 +17,23 @@ namespace Megastructures
         public static readonly double[] Tonnes = { 2, 8, 20 };
         public static readonly string[] Mk = { "Mk1", "Mk2", "Mk3" };
 
+        /// <summary>Each size's empty price, as in its part file, in case the part cannot be read.</summary>
+        static readonly double[] Prices = { 3800, 9800, 21000, 4600, 11800, 25000 };
+
+        /// <summary>What a fired cask costs in career: the empty cask, as if bought for the VAB. The goods are the station's own. Free outside career.</summary>
+        public static double Price(bool magnets, int size)
+        {
+            if (!MegaScenario.Career) return 0;
+            try
+            {
+                AvailablePart p = PartLoader.getPartInfoByName(PartFor(magnets, size));
+                object c = p == null ? null : Late.Get(p, "cost");
+                if (c != null) return Convert.ToDouble(c);
+            }
+            catch (Exception) { }
+            return Prices[(magnets ? 3 : 0) + size];
+        }
+
         public static string PartFor(bool magnets, int size)
         {
             string b = magnets ? Phys.MagnetPart : Phys.CablePart;
@@ -55,6 +72,8 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime();
             if (Problem(s, ut) != null || speed <= 0 || s.rail == null || s.rail.Length < 2) return null;
             bool mag = s.MakesMagnets;
+            double price = Price(mag, size);
+            if (price > 0 && !Workers.Pay(price, "VesselRollout")) return null;
             double t = mag ? s.TakeMagnets(Tonnes[size], ut) : s.TakeCable(Tonnes[size], ut);
             if (t < 0.01) return null;
 
@@ -77,12 +96,66 @@ namespace Megastructures
             ConfigNode found = ProtoVessel.CreateDiscoveryNode(Late.E<DiscoveryLevels>("Owned"), Late.E<UntrackedObjectClass>("A"), double.PositiveInfinity, double.PositiveInfinity);
             ConfigNode node = ProtoVessel.CreateVesselNode(name, Late.E<VesselType>("Ship"), orbit, 0, new[] { pn }, found);
             HighLogic.CurrentGame.AddVessel(node);
+            LastArrival = double.NaN;
+            try { LastArrival = Arrival(s, speed, vel, at, ut); } catch (Exception e) { Debug.LogException(e); }
+            if (s.alarm && !double.IsNaN(LastArrival)) Alarm(name, LastArrival, s.Body.referenceBody);
 
             s.readyAt = ut + Cfg.RechargeSeconds;
             s.Count("casksFired");
             if (m != null) m.AddStat(mag ? "magnetsFired" : "cableFired", t);
             Debug.Log("[Megastructures] " + s.name + " fired " + name + " (" + Mk[size] + ", " + t.ToString("F1") + " t) at " + speed.ToString("F0") + " m/s");
             return name;
+        }
+
+        /// <summary>When the last cask fired first passes its low point round the planet above, or NaN.</summary>
+        public static double LastArrival = double.NaN;
+
+        /// <summary>
+        /// When a cask leaving the rail at this state first reaches its low point round the planet above: out of the moon's
+        /// pull (coasted step by step, as the forecast does), then along its orbit round the planet to the low point.
+        /// </summary>
+        static double Arrival(RailSite s, double speed, Vector3d vel, Vector3d at, double ut)
+        {
+            CelestialBody b = s.Body, home = b.referenceBody;
+            Vector3d rel = Phys.Sub(at, Phys.Centre(b));
+            double[] p = { rel.x, rel.y, rel.z }, v = { vel.x, vel.y, vel.z };
+            double t = ShotMath.Escape(Phys.Mu(b), b.sphereOfInfluence, p, v);
+            if (t < 0) return double.NaN;
+            double out0 = ut + t;
+            Vector3d mp = Phys.Sub(b.orbit.getPositionAtUT(out0), Phys.Centre(home)), mv = Phys.OrbitVel(b.orbit, out0);
+            double[] hp = { mp.x + p[0], mp.y + p[1], mp.z + p[2] }, hv = { mv.x + v[0], mv.y + v[1], mv.z + v[2] };
+            double tp = TimeToPe(Phys.Mu(home), hp, hv);
+            return double.IsNaN(tp) ? double.NaN : out0 + tp;
+        }
+
+        /// <summary>Time from this state to the next periapsis, by Kepler. NaN if it is not on a closed orbit.</summary>
+        public static double TimeToPe(double mu, double[] p, double[] v)
+        {
+            double r = ShotMath.Len(p), s2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], rv = p[0] * v[0] + p[1] * v[1] + p[2] * v[2];
+            double a = 1 / (2 / r - s2 / mu);
+            if (a <= 0) return double.NaN;
+            double ec = 1 - r / a, es = rv / Math.Sqrt(mu * a), e = Math.Sqrt(ec * ec + es * es);
+            double E = Math.Atan2(es, ec), M = E - e * Math.Sin(E), n = Math.Sqrt(mu / (a * a * a));
+            M = (M % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+            return (2 * Math.PI - M) / n;
+        }
+
+        /// <summary>A stock KSP alarm, found by name: the Alarm Clock arrived in 1.12 and is not in every build. False if it could not be set.</summary>
+        public static bool Alarm(string cask, double ut, CelestialBody home)
+        {
+            try
+            {
+                Type raw = Type.GetType("AlarmTypeRaw, Assembly-CSharp"), sc = Type.GetType("AlarmClockScenario, Assembly-CSharp");
+                if (raw == null || sc == null) { Debug.Log("[Megastructures] No stock Alarm Clock: no alarm for " + cask); return false; }
+                object a = Activator.CreateInstance(raw);
+                Late.Set(a, "title", cask + " at its low point");
+                Late.Set(a, "description", cask + " passes the low point of its orbit round " + home.bodyName + ": the easiest place to meet it and dock.");
+                Late.Set(a, "ut", ut);
+                Late.CallStatic(sc, "AddAlarm", a);
+                Debug.Log("[Megastructures] Alarm set for " + cask + " at UT " + ut.ToString("F0"));
+                return true;
+            }
+            catch (Exception e) { Debug.Log("[Megastructures] Could not set an alarm for " + cask + ": " + e.Message); return false; }
         }
 
         /// <summary>Sets the cask's goods in its part node: the RESOURCE node KSP made from the part, or a new one.</summary>

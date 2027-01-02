@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.6.1
+For Kerbal Space Program 1.12. Current version: 0.6.2
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -87,7 +87,7 @@ Numbers such as tonnages, top speed and recharge time are in `Settings.cfg`.
 Any launch station on Minmus is a magnet works: it is surveyed, built and crewed exactly as above, and once open it grows magnet crystal instead of Munar cable, 5 t every six hours, up to 20 t in store. It fires its magnets off in casks as the Mun station fires cable (see Casks). Cable casks do not take magnets, and magnet casks do not take cable. Its rail fires ships and casks like any other. For now the magnets have nothing to go into: the launch loop, next, is what they are for.
 
 ## Casks
-A station sends its goods, Munar cable or Minmus magnets, in casks it packs and fires itself. In its box, from anywhere, press **Fire Mk1**, **Fire Mk2** or **Fire Mk3**. The station packs up to 2 t, 8 t or 20 t from its store, and fires the cask off its rail into a long orbit round Kerbin: its low point 25 km above the air, its high point out near the moon it came from. It takes a few days to get there. Then it is an ordinary vessel: find it in the Tracking Station, fly up to it and dock with it (Mk1 has a size 1 docking port, Mk2 and Mk3 a size 2) or grab it with a claw. It stays in that orbit until you do, but the Mun or Minmus may pull it about when they pass, or take it back. After each shot the rail recharges for 5 minutes.
+A station sends its goods, Munar cable or Minmus magnets, in casks it packs and fires itself. In its box, from anywhere, press **Fire Mk1**, **Fire Mk2** or **Fire Mk3**. The station packs up to 2 t, 8 t or 20 t from its store, and fires the cask off its rail into a long orbit round Kerbin: its low point 25 km above the air, its high point out near the moon it came from. It takes a few days to get there. Then it is an ordinary vessel: find it in the Tracking Station, fly up to it and dock with it (Mk1 has a size 1 docking port, Mk2 and Mk3 a size 2) or grab it with a claw. It stays in that orbit until you do, but the Mun or Minmus may pull it about when they pass, or take it back. After each shot the rail recharges for 5 minutes. In career a cask costs its empty price, as in the VAB (Mk1 3,800, Mk2 9,800, Mk3 21,000 for cable; a little more for magnets); the goods are free. **Alarm at each cask's low point** sets a stock KSP alarm for each cask the station fires, at its first pass through the low point round Kerbin, the easiest place to meet it. On or off per station.
 
 The same casks are in the VAB (Utility tab) for flying the goods yourself: land a ship with empty casks inside the station's circle and press **Load cable into the casks** (or magnets).
 

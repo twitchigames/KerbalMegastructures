@@ -93,6 +93,8 @@ namespace Megastructures
 
         // ---- Minmus magnets: a station on a magnet world grows magnets instead of cable ----
         public double magnets, magnetsAt;
+        /// <summary>Set a KSP alarm for each cask this station fires, at its first low point round the planet above.</summary>
+        public bool alarm;
         /// <summary>This station is on a world that grows magnets (Minmus), not cable.</summary>
         public bool MakesMagnets { get { return Survey.MagnetWorld(Body); } }
         public double Magnets(double ut)
@@ -224,7 +226,7 @@ namespace Megastructures
             n.AddValue("name", name); n.AddValue("body", body);
             Action<string, double> put = (k, v) => n.AddValue(k, v.ToString("R", c));
             put("lat", lat); put("lon", lon); put("heading", heading); put("step", step); put("angle", angle); put("tallest", tallest); put("dip", dip); put("score", score);
-            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt); put("cable", cable); put("cableAt", cableAt); put("magnets", magnets); put("magnetsAt", magnetsAt);
+            put("core", core); put("power", power); put("track", track); put("readyAt", readyAt); put("cable", cable); put("cableAt", cableAt); put("magnets", magnets); put("magnetsAt", magnetsAt); put("alarm", alarm ? 1 : 0);
             foreach (string w in staff) n.AddValue("staff", w);
             put("scanned", scanned ? 1 : 0); put("crewed", crewed ? 1 : 0);
             n.AddValue("swept", string.Concat(Array.ConvertAll(swept, b => b ? "1" : "0")));
@@ -236,7 +238,7 @@ namespace Megastructures
             RailSite s = new RailSite { name = n.GetValue("name") ?? "Site", body = n.GetValue("body") ?? "" };
             Func<string, double> get = k => Structure.Num(n, k);
             s.lat = get("lat"); s.lon = get("lon"); s.heading = get("heading"); s.step = get("step"); s.angle = get("angle"); s.tallest = get("tallest"); s.dip = get("dip"); s.score = get("score");
-            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt"); s.cable = get("cable"); s.cableAt = get("cableAt"); s.magnets = get("magnets"); s.magnetsAt = get("magnetsAt");
+            s.core = get("core"); s.power = get("power"); s.track = get("track"); s.readyAt = get("readyAt"); s.cable = get("cable"); s.cableAt = get("cableAt"); s.magnets = get("magnets"); s.magnetsAt = get("magnetsAt"); s.alarm = get("alarm") > 0;
             s.staff.AddRange(n.GetValues("staff"));
             s.scanned = get("scanned") > 0; s.crewed = get("crewed") > 0;
             string w = n.GetValue("swept") ?? "";

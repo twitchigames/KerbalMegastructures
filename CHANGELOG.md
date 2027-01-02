@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+
+- Fired casks cost their empty price in career, as if bought for the VAB. Cable casks cost 3,800 for Mk1, 9,800 for Mk2 and 21,000 for Mk3; magnet casks cost 4,600, 11,800 and 25,000. The goods are free, and so is firing outside career. The price shows on each Fire button, which is greyed out when you can't afford it.
+- Optional alarm, per station: **Alarm at each cask's low point**. It sets a stock KSP Alarm Clock alarm for each cask fired, at its first pass through the low point round Kerbin. The message after firing says how long that is, in Kerbin days (about 2 d from the Mun).
+
 ## 0.6.1
 
 - Stations fire their own casks. In a Mun station's or magnet works' box, from anywhere, **Fire Mk1**, **Fire Mk2** or **Fire Mk3** packs up to 2 t, 8 t or 20 t from the store into a cask and fires it off the rail into the catch orbit round Kerbin (low point 25 km above the air). From then on it is an ordinary vessel to find, fly to and dock with. It stays in orbit, where the moon it came from can pull it about or take it back. The rail recharges after each shot.
