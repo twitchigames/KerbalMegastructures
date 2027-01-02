@@ -15,15 +15,17 @@ namespace Megastructures
     {
         public LaunchLoop Site;
         public const double ShowWithin = 250000, ChunkKm = 10, Step = 250, StayEvery = 5000, StaySpread = 1500;
-        const float SheathW = 9, RotorW = 3.5f, StayW = 1.4f;
-        static readonly Color SheathColour = new Color(0.78f, 0.79f, 0.8f, 1), RotorColour = new Color(0.78f, 0.5f, 1f, 0.95f), StayColour = new Color(0.55f, 0.56f, 0.58f, 0.85f);
+        /// <summary>The sheath is a tube this many metres across, of braided steel; the stay cables are braided too, thinner.</summary>
+        public const double SheathRadius = 3, StayRadius = 0.35, BraidTile = 2.4, SlotHalf = 0.35;
+        const int Sides = 14, StaySides = 6;
+        static readonly Color RotorGlow = new Color(0.75f, 0.45f, 1f, 1);
 
-        class Chunk { public GameObject go; public Mesh mesh; public double from, to, midAlong; public double la, lo; }
+        class Chunk { public GameObject go, glow; public Mesh mesh, glowMesh; public double from, to, midAlong; public double la, lo; }
         readonly List<Chunk> chunks = new List<Chunk>();
         GameObject westRoot, eastRoot;
         readonly Dictionary<string, GameObject> pieces = new Dictionary<string, GameObject>();
         double builtRise = -1; bool builtSpin; LaunchLoop built; double[] ground; int errors;
-        static Material mat;
+        Material mat; static Material glowMat; static Texture2D braid;
 
         void OnDestroy() { Clear(); }
 
@@ -34,6 +36,8 @@ namespace Megastructures
             if (westRoot != null) Destroy(westRoot);
             if (eastRoot != null) Destroy(eastRoot);
             westRoot = eastRoot = null; pieces.Clear(); builtRise = -1; built = null; ground = null;
+            if (mat != null) Destroy(mat);
+            mat = null;
         }
 
         void LateUpdate()
@@ -47,10 +51,54 @@ namespace Megastructures
             }
         }
 
-        static Material Mat()
+        /// <summary>Braided steel, lit by the sun: KSP's own specular shader.</summary>
+        Material Mat()
         {
-            if (mat == null) mat = new Material(Visuals.LineShader());
+            if (mat != null) return mat;
+            Shader sh = null;
+            foreach (string n in new[] { "KSP/Specular", "KSP/Diffuse" }) if (sh == null) sh = Shader.Find(n);
+            mat = new Material(sh ?? Visuals.LineShader());
+            mat.mainTexture = Braid();
+            try { Late.Call(mat, "SetColor", "_SpecColor", new Color(0.75f, 0.75f, 0.78f, 1)); Late.Call(mat, "SetFloat", "_Shininess", 0.35f); } catch (Exception) { }
             return mat;
+        }
+
+        /// <summary>The rotor seen through the slot along the top of the sheath: an unlit violet glow, in the vertex colours.</summary>
+        static Material GlowMat()
+        {
+            if (glowMat == null) glowMat = new Material(Visuals.LineShader());
+            return glowMat;
+        }
+
+        /// <summary>How bright braided steel is at a point of one tile: u along, v around, both 0 to 1.</summary>
+        public static double BraidShade(double u, double v)
+        {
+            // Two helices of flat strands, one winding each way, crossing over and under in turn, as on a braided hose.
+            const int Carriers = 8;        // strands each way round the tube, per tile
+            double a = (u + v) * Carriers, b = (u - v) * Carriers;
+            double fa = a - Math.Floor(a), fb = b - Math.Floor(b);
+            int ia = (int)Math.Floor(a), ib = (int)Math.Floor(b);
+            bool aOver = ((ia + ib) & 1) == 0;
+            // Across a strand: four fine wires, rounded, with a dark gap at each edge.
+            Func<double, double> strand = f => { double e = Math.Min(f, 1 - f); double edge = Math.Min(1, e / 0.08); double wire = 0.82 + 0.18 * Math.Cos(f * Math.PI * 8); return edge * wire; };
+            double sa = strand(fa), sb = strand(fb);
+            return aOver ? Math.Max(sa, sb * 0.55) : Math.Max(sb, sa * 0.55);
+        }
+
+        static Texture2D Braid()
+        {
+            if (braid != null) return braid;
+            const int N = 256;
+            braid = new Texture2D(N, N, TextureFormat.RGBA32, true);
+            for (int x = 0; x < N; x++)
+                for (int y = 0; y < N; y++)
+                {
+                    float l = (float)(0.22 + 0.78 * BraidShade(x / (double)N, y / (double)N));
+                    braid.SetPixel(x, y, new Color(0.66f * l, 0.68f * l, 0.71f * l, 1));
+                }
+            braid.wrapMode = TextureWrapMode.Repeat; braid.filterMode = FilterMode.Trilinear;
+            braid.Apply();
+            return braid;
         }
 
         /// <summary>The ground frame at a point of the line: origin at sea level, east along the line, up, north.</summary>
@@ -100,6 +148,8 @@ namespace Megastructures
             {
                 Chunk c = new Chunk(); c.go = new GameObject("MegaLoopTrack"); c.go.layer = 15;
                 c.mesh = new Mesh(); c.go.AddComponent<MeshFilter>().sharedMesh = c.mesh; c.go.AddComponent<MeshRenderer>().material = Mat();
+                c.glow = new GameObject("MegaLoopRotor"); c.glow.layer = 15; c.glow.transform.SetParent(c.go.transform); c.glow.transform.localPosition = new Vector3(0, 0, 0); c.glow.transform.localRotation = Quaternion.identity;
+                c.glowMesh = new Mesh(); c.glow.AddComponent<MeshFilter>().sharedMesh = c.glowMesh; c.glow.AddComponent<MeshRenderer>().material = GlowMat();
                 chunks.Add(c);
             }
             for (int k = 0; k < count; k++)
@@ -122,15 +172,19 @@ namespace Megastructures
                     double g = ground[i];
                     return g + rise * (s.Profile(along, gw, ge) - g) + 2;
                 };
-                List<Vector3> verts = new List<Vector3>(); List<Color> cols = new List<Color>(); List<int> tris = new List<int>();
-                // The sheath: a cross of two strips, so it shows from the side and from above alike.
+                List<Vector3> verts = new List<Vector3>(), norms = new List<Vector3>(); List<Vector2> uvs = new List<Vector2>(); List<int> tris = new List<int>();
+                // The sheath: a braided steel tube along the line, lying on the ground until the rotor lifts it.
                 List<double> at = new List<double>();
                 for (double a = c.from; a < c.to; a += Step) at.Add(a);
                 at.Add(c.to);
-                Strip(verts, cols, tris, at, a => local(a, hAt(a), 0), a => Phys.Sub(local(a, hAt(a), SheathW / 2), local(a, hAt(a), 0)), a => Phys.Sub(local(a, hAt(a) + SheathW / 2, 0), local(a, hAt(a), 0)), SheathColour);
-                // The rotor, showing through the sheath's slots once it spins.
-                if (s.Spinning)
-                    Strip(verts, cols, tris, at, a => local(a, hAt(a) + SheathW * 0.55, 0), a => Phys.Sub(local(a, hAt(a), RotorW / 2), local(a, hAt(a), 0)), a => Phys.Sub(local(a, hAt(a) + RotorW / 2, 0), local(a, hAt(a), 0)), RotorColour);
+                List<Vector3d> centre = new List<Vector3d>(), sideV = new List<Vector3d>(), upw = new List<Vector3d>();
+                foreach (double a in at)
+                {
+                    double h = hAt(a) + SheathRadius;
+                    Vector3d m0 = local(a, h, 0);
+                    centre.Add(m0); sideV.Add(Phys.Norm(Phys.Sub(local(a, h, 1), m0))); upw.Add(Phys.Norm(Phys.Sub(local(a, h + 1, 0), m0)));
+                }
+                Tube(verts, norms, uvs, tris, centre, sideV, upw, at, SheathRadius, Sides);
                 // Stay cables, in pairs spreading out to the ground on either side, once the track is off the ground.
                 if (rise > 0.05)
                     for (double a = Math.Ceiling(c.from / StayEvery) * StayEvery; a < c.to; a += StayEvery)
@@ -138,48 +192,58 @@ namespace Megastructures
                         double h = hAt(a);
                         int i = Math.Max(0, Math.Min(samples - 1, (int)Math.Round(a / Step)));
                         if (h - ground[i] < 500) continue;
-                        for (int side = -1; side <= 1; side += 2)
+                        for (int sd = -1; sd <= 1; sd += 2)
                         {
-                            double aa = a, sd = side;
-                            Vector3d top = local(aa, h, 0), foot = local(aa, ground[i], sd * StaySpread * rise);
-                            Line(verts, cols, tris, top, foot, StayW, StayColour);
+                            Vector3d top = local(a, h, sd * SheathRadius * 0.8), foot = local(a, ground[i], sd * StaySpread * rise);
+                            Vector3d d = Phys.Norm(Phys.Sub(foot, top)), x = Phys.Norm(Phys.Cross(d, Phys.Sub(local(a + 1, h, 0), local(a, h, 0)))), y = Phys.Cross(d, x);
+                            double len = Phys.Sub(foot, top).magnitude;
+                            Tube(verts, norms, uvs, tris, new List<Vector3d> { top, foot }, new List<Vector3d> { x, x }, new List<Vector3d> { y, y }, new List<double> { 0, len }, StayRadius, StaySides);
                         }
                     }
                 c.mesh.Clear();
-                c.mesh.vertices = verts.ToArray(); c.mesh.colors = cols.ToArray(); c.mesh.triangles = tris.ToArray();
+                c.mesh.vertices = verts.ToArray(); c.mesh.uv = uvs.ToArray(); c.mesh.triangles = tris.ToArray();
+                try { Late.Set(c.mesh, "normals", norms.ToArray()); } catch (Exception) { }
                 c.mesh.RecalculateBounds();
+                // The slot along the top: a thin strip just proud of the sheath, glowing violet while the rotor spins.
+                List<Vector3> gv = new List<Vector3>(); List<Color> gc = new List<Color>(); List<int> gt = new List<int>();
+                for (int g = 0; g < at.Count; g++)
+                {
+                    Vector3d top = centre[g] + upw[g] * (SheathRadius + 0.05);
+                    gv.Add((Vector3)Phys.Sub(top, sideV[g] * SlotHalf)); gv.Add((Vector3)(top + sideV[g] * SlotHalf));
+                    gc.Add(RotorGlow); gc.Add(RotorGlow);
+                    if (g > 0) { int q = (g - 1) * 2; gt.AddRange(new[] { q, q + 2, q + 3, q, q + 3, q + 1, q, q + 3, q + 2, q, q + 1, q + 3 }); }
+                }
+                c.glowMesh.Clear(); c.glowMesh.vertices = gv.ToArray(); c.glowMesh.colors = gc.ToArray(); c.glowMesh.triangles = gt.ToArray(); c.glowMesh.RecalculateBounds();
+                c.glow.SetActive(s.Spinning);
             }
         }
 
-        /// <summary>A cross of two strips along a run of points: across gives half the flat strip's width, upward half the upright one's.</summary>
-        static void Strip(List<Vector3> verts, List<Color> cols, List<int> tris, List<double> at, Func<double, Vector3d> mid, Func<double, Vector3d> across, Func<double, Vector3d> upward, Color col)
+        /// <summary>
+        /// A round tube along a run of points: at each, a ring of sides round the centre, in the plane of side and up.
+        /// The texture runs along it every BraidTile metres, and round it as many times as keeps the braid square.
+        /// </summary>
+        static void Tube(List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris, List<Vector3d> centre, List<Vector3d> side, List<Vector3d> up, List<double> along, double r, int n)
         {
             int start = verts.Count;
-            foreach (double a in at)
+            int around = Math.Max(1, (int)Math.Round(2 * Math.PI * r / BraidTile));      // the braid keeps its shape: as many tiles round as fit
+            for (int k = 0; k < centre.Count; k++)
             {
-                Vector3d m = mid(a), x = across(a), y = upward(a);
-                verts.Add((Vector3)Phys.Sub(m, x)); verts.Add((Vector3)(m + x)); verts.Add((Vector3)Phys.Sub(m, y)); verts.Add((Vector3)(m + y));
-                for (int j = 0; j < 4; j++) cols.Add(col);
-            }
-            for (int k = 0; k + 1 < at.Count; k++)
-                for (int j = 0; j < 4; j += 2)
+                float u = (float)((along[k] - along[0]) / BraidTile);
+                for (int j = 0; j <= n; j++)
                 {
-                    int a0 = start + k * 4 + j, a1 = a0 + 1, b0 = a0 + 4, b1 = b0 + 1;
-                    tris.AddRange(new[] { a0, a1, b1, a0, b1, b0, a0, b1, a1, a0, b0, b1 });     // both sides
+                    double ang = 2 * Math.PI * j / n;
+                    Vector3d d = up[k] * Math.Cos(ang) + side[k] * Math.Sin(ang);
+                    verts.Add((Vector3)(centre[k] + d * r)); norms.Add((Vector3)d);
+                    uvs.Add(new Vector2 { x = u, y = (float)j * around / n });
                 }
-        }
-
-        /// <summary>A straight cable: a cross of two strips from one point to another.</summary>
-        static void Line(List<Vector3> verts, List<Color> cols, List<int> tris, Vector3d a, Vector3d b, float w, Color col)
-        {
-            Vector3d d = Phys.Sub(b, a);
-            Vector3d x = Phys.Cross(d, new Vector3d(0, 0, 1)); if (x.magnitude < 1e-3) x = Phys.Cross(d, new Vector3d(1, 0, 0));
-            x = Phys.Norm(x) * (w / 2.0); Vector3d y = Phys.Norm(Phys.Cross(d, x)) * (w / 2.0);
-            int s = verts.Count;
-            verts.Add((Vector3)Phys.Sub(a, x)); verts.Add((Vector3)(a + x)); verts.Add((Vector3)Phys.Sub(b, x)); verts.Add((Vector3)(b + x));
-            verts.Add((Vector3)Phys.Sub(a, y)); verts.Add((Vector3)(a + y)); verts.Add((Vector3)Phys.Sub(b, y)); verts.Add((Vector3)(b + y));
-            for (int j = 0; j < 8; j++) cols.Add(col);
-            for (int j = 0; j < 8; j += 4) tris.AddRange(new[] { s + j, s + j + 1, s + j + 3, s + j, s + j + 3, s + j + 2, s + j, s + j + 3, s + j + 1, s + j, s + j + 2, s + j + 3 });
+            }
+            int ring = n + 1;
+            for (int k = 0; k + 1 < centre.Count; k++)
+                for (int j = 0; j < n; j++)
+                {
+                    int a0 = start + k * ring + j, a1 = a0 + 1, b0 = a0 + ring, b1 = b0 + 1;
+                    tris.AddRange(new[] { a0, b0, b1, a0, b1, a1 });
+                }
         }
 
         /// <summary>The end stations: a marker always, and each building as its parts come in.</summary>

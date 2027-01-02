@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.4
+
+- The launch loop's sheath looked like a flat grey line. Now it's a round tube 6 m across, of braided steel, lit by the sun with KSP's own specular shader. The braid is two helices of flat wire strands crossing over and under, as on a braided hose, drawn procedurally and kept square round the tube. The stay cables are braided steel too.
+- Once the rotor spins, a thin slot along the top of the sheath glows violet where the rotor shows through.
+
 ## 0.6.3
 
 The launch loop, part one: building it. Riding it comes in the next build.
