@@ -996,7 +996,7 @@ namespace Megastructures
     {
         int steps, waited;
         bool still; string what = "Off the skyhook";
-        public const int Steps = 1, MaxWait = 600;
+        public const int Steps = 3, MaxWait = 600;
 
         /// <summary>
         /// KSP keeps a ship's own parts from hitting each other (designs overlap parts all the time). Ships let go by the
@@ -1051,6 +1051,37 @@ namespace Megastructures
             s.still = still; s.what = what;
         }
 
+        /// <summary>The velocity a part of this ship should have in Unity's world: its orbital velocity less Krakensbane's.</summary>
+        static bool Want(Vessel v, out Vector3d want)
+        {
+            want = new Vector3d(0, 0, 0);
+            try
+            {
+                object o = Late.Get(v, "obt_velocity");
+                if (!(o is Vector3d)) return false;
+                want = Phys.Sub((Vector3d)o, Frame());
+                if (FlightGlobalsRotating()) want = Phys.Sub(want, Phys.Sub((Vector3d)o, (Vector3d)v.srf_velocity)) ;   // in a rotating frame, over the ground
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        static bool FlightGlobalsRotating() { try { return (bool)Late.GetStatic(typeof(FlightGlobals), "RefFrameIsRotating"); } catch (Exception) { return false; } }
+
+        static Vector3d Frame()
+        {
+            try
+            {
+                Type k = Type.GetType("Krakensbane, Assembly-CSharp");
+                object f = k == null ? null : Late.CallStatic(k, "GetFrameVelocity");
+                if (f is Vector3d) return (Vector3d)f;
+            }
+            catch (Exception) { }
+            return new Vector3d(0, 0, 0);
+        }
+
+        public static double FrameSpeed() { return Frame().magnitude; }
+
         void FixedUpdate()
         {
             try
@@ -1063,6 +1094,27 @@ namespace Megastructures
                 if (steps == 0) OwnPartsApart(v, what + ", physics step 0");
                 Vector3 vel = root.velocity;
                 if (still) vel = (Vector3)Phys.Sub((Vector3d)vel, v.srf_velocity);                // at rest on the ground under it
+                else
+                {
+                    // Off the hook: every part moves as KSP says the ship moves in its orbit, less the speed KSP is moving
+                    // the world at (Krakensbane). The root part alone can be in the other frame as physics starts.
+                    Vector3d want;
+                    if (Want(v, out want))
+                    {
+                        int noBody = 0, far = 0; double spread = 0;
+                        foreach (Part p in v.parts)
+                        {
+                            Rigidbody r = p == null ? null : p.GetComponent<Rigidbody>();
+                            if (r == null) { noBody++; continue; }
+                            double d = Phys.Sub((Vector3d)r.velocity, want).magnitude;
+                            spread = Math.Max(spread, d); if (d > 50) far++;
+                        }
+                        Debug.Log("[Megastructures] " + what + ", physics step " + steps + ": root part moving " + Phys.Sub((Vector3d)root.velocity, want).magnitude.ToString("F1")
+                            + " m/s off the ship's orbit; worst part " + spread.ToString("F1") + " m/s off, " + far + " parts over 50 m/s off, " + noBody + " parts with no body yet; world moving at "
+                            + FrameSpeed().ToString("F1") + " m/s. All set to the orbit.");
+                        vel = (Vector3)want;
+                    }
+                }
                 double worst = 0, spin = 0;
                 foreach (Part p in v.parts)
                 {
@@ -1121,16 +1173,20 @@ namespace Megastructures
                 }
                 else if (steps <= ShapeSteps)
                 {
-                    double worst = 0; string who = null; int gone = 0;
+                    double worst = 0, fast = 0; string who = null, quick = null; int gone = 0;
+                    Rigidbody rb = v.GetComponent<Rigidbody>();
                     for (int i = 0; i < parts.Count; i++)
                     {
                         Part p = parts[i];
                         if (p == null || p.vessel != v) { gone++; continue; }
                         double d = Phys.Sub((Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position)), at[i]).magnitude;
                         if (d > worst) { worst = d; who = p.partInfo.title; }
+                        Rigidbody pr = p.GetComponent<Rigidbody>();
+                        if (pr != null && rb != null) { double f = Phys.Sub((Vector3d)pr.velocity, (Vector3d)rb.velocity).magnitude; if (f > fast) { fast = f; quick = p.partInfo.title; } }
                     }
                     Debug.Log("[Megastructures] Let go, step " + steps + ": worst part moved " + (worst * 100).ToString("F1") + " cm from where it started" + (who != null ? " (" + who + ")" : "")
-                        + (gone > 0 ? "; " + gone + " parts no longer on the ship" : "") + ".");
+                        + "; fastest part " + fast.ToString("F1") + " m/s against the root" + (quick != null ? " (" + quick + ")" : "")
+                        + "; world moving at " + ReleaseSettle.FrameSpeed().ToString("F1") + " m/s" + (gone > 0 ? "; " + gone + " parts no longer on the ship" : "") + ".");
                 }
                 if (++steps > Steps) Finish();
             }

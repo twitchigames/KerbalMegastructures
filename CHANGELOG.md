@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.46
+
+- 0.5.45's watch found the break-up. In the first physics step after the hook let go, the ship tore apart before anything touched: a canister still on the ship had moved 200 m from the root part, and 15 parts had come off. That is about orbital speed between parts. The likely cause is a frame mix-up: above 750 m/s KSP moves the world past the ship (Krakensbane), and the release settle set every part to the root part's velocity, which may not be in the same frame. On the pad nothing moves fast, so the two agree, which is why the pad was always fine.
+- Off the hook, every part is now set to the ship's orbital velocity less the speed KSP is moving the world at, for the first 3 physics steps. The log says how far the root part and the worst part were from that, how many parts had no physics body yet, and how fast KSP was moving the world.
+- The release watch also logs the fastest part against the root on each of the first 12 steps.
+
 ## 0.5.45
 
 - 0.5.44 ruled out the KSP packing bug. The caught shape was exactly the built shape (0.00 m, 0.0 degrees), yet the ship still broke up on release. The canister pairs were also among the pairs set not to hit each other. So the usual causes are ruled out, and KSPCommunityFixes would not help here.
