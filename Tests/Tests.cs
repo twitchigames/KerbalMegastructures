@@ -469,6 +469,31 @@ static class T {
     Is("  three contracts in the Minmus line",Stage.Lines[Stage.MinmusLine].Length==3&&Stage.All[Stage.MagnetWorks].unlocks[0]==Phys.MagnetPart);
     Is("  Minmus has its own survey step",MegaScenario.SurveyStage(Minmus)==Stage.MagnetSurvey&&MegaScenario.SurveyStage(Mun)==Stage.Survey);
     m.sites.RemoveAll(x=>ReferenceEquals(x,mws)); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,mc)); FlightGlobals.B.RemoveAll(x=>ReferenceEquals(x,Minmus)); Planetarium.UT=0; FlightGlobals.A=tr; }
+  // ---- launch loop: a line east along the equator, two stations, a rotor of magnets, spun up until the track stands above the air ----
+  { var ll=Loops.FindLines(K); Is("loop lines found near the Space Center: "+ll.Count,ll.Count==3&&ll.TrueForAll(x=>Phys.GroundDistance(K,x.lat,x.lon,Elevators.KscLat,Elevators.KscLon)<=Loops.FromKsc+1000&&x.lat==0));
+    var lp=new LaunchLoop{name="Test loop",body="Kerbin",lat=0,lon=ll[0].lon}; m.loops.Add(lp);
+    Near("  the track stands 5 km above the air",lp.Height,75000,1e-6); Near("  the whole line is two ramps and the track",lp.Span,(2*LaunchLoop.RampKm+Cfg.LoopTrackKm)*1000,1e-6);
+    Near("  profile: on the ground at the west station",lp.Profile(0,70,0),70,1e-6); Near("  up at the top in the middle",lp.Profile(lp.Span/2,70,0),75000,1e-6); Near("  halfway up the west ramp",lp.Profile(lp.TrackStart/2,0,0),37500,1e-6); Near("  down at the east station",lp.Profile(lp.Span,70,12),12,1e-6);
+    Is("  the east station is east along the equator",Math.Abs(lp.East.Lat)<1e-6&&lp.East.Lon>lp.West.Lon);
+    double lz_w0=m.Stat("loopWestsBuilt"), lz_p0=m.Stat("loopPowersBuilt"), lz_e0=m.Stat("loopEastsBuilt");
+    Near("  the west station takes its parts and its power plant's",lp.West.Deliver(100),Cfg.LoopWestTonnes+Cfg.LoopPowerTonnes,1e-6); Is("  but not the east's",!lp.EastDone&&lp.West.PartsDone);
+    Near("  the east station takes its own",lp.East.Deliver(100),Cfg.LoopEastTonnes,1e-6); Is("  all counted",m.Stat("loopWestsBuilt")==lz_w0+1&&m.Stat("loopPowersBuilt")==lz_p0+1&&m.Stat("loopEastsBuilt")==lz_e0+1&&lp.PartsDone);
+    var lc=Ship(K,lp.West.Lat,lp.West.Lon+.002,8,Phys.MagnetPart); var lmp=lc.parts[0]; lmp.Resources.magnets=new PartResource{amount=2000,maxAmount=2000}; lc.Landed=true;
+    Is("  a ship with magnets at the west station finds it",MegaCanister.Dock(lc)==(IBuildSite)lp.West);
+    double lz_rf0=m.Stat("loopRotorsFull"); MegaCanister.Unload(lc.parts,lp.West); Near("  20 t of magnets go into the rotor",lp.magnets,20,1e-6);
+    lp.East.DeliverMagnets(1000); Is("  filled at the other end too, and counted full once",lp.RotorFull&&m.Stat("loopRotorsFull")==lz_rf0+1&&lp.magnets==Cfg.LoopMagnets);
+    Is("  full rotor: nowhere wants magnets",MegaCanister.Dock(lc)==null);
+    Planetarium.UT=1000; lp.spinStart=1000; Planetarium.UT=1000+Cfg.LoopSpinSeconds/2; Near("  halfway through spinning up, the track is half risen",lp.Risen(Planetarium.UT),.5,1e-6); Is("  not open yet",!lp.Open&&!Goals.Met("loopup",0));
+    Planetarium.UT=1000+Cfg.LoopSpinSeconds+1; Is("  risen: open, and the contract's goal met",lp.Open&&Goals.Met("loopup",0));
+    var ln2=new ConfigNode(); lp.Save(ln2); var lq=LaunchLoop.Load(ln2); Is("  saved and loaded",lq.name=="Test loop"&&lq.magnets==lp.magnets&&lq.spinStart==1000&&lq.PartsDone&&Math.Abs(lq.lon-lp.lon)<1e-12);
+    { FlightGlobals.A=lc; var lsw=new System.IO.StringWriter(); var low=Console.Out; GUILayout.Show=true; Console.SetOut(lsw); GUILayout.Press="head:Test loop"; Call(ui,"DrawTest"); GUILayout.Press=null; Call(ui,"DrawTest"); Console.SetOut(low); GUILayout.Show=false;
+      Is("  the window shows the open loop",lsw.ToString().Contains("Test loop")&&lsw.ToString().Contains("75 km up")); }
+    { var ld=m.gameObject.AddComponent<LoopDrawer>(); ld.Site=lp; bool fl=HighLogic.LoadedSceneIsFlight; HighLogic.LoadedSceneIsFlight=true; FlightGlobals.A=lc;
+      Call(ld,"LateUpdate"); var ch=(System.Collections.IList)typeof(LoopDrawer).GetField("chunks",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(ld);
+      Is("  drawn in "+ch.Count+" pieces of track",ch.Count==(int)Math.Ceiling(lp.Span/(LoopDrawer.ChunkKm*1000)));
+      UnityEngine.Object.Destroy(ld); HighLogic.LoadedSceneIsFlight=fl; }
+    Is("  three contracts in the loop line, opened by the magnet works",Stage.Lines[Stage.LoopLine].Length==3&&Stage.All[Stage.LoopSpin].goals[1]=="loopup");
+    m.loops.RemoveAll(x=>ReferenceEquals(x,lp)); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,lc)); Planetarium.UT=0; FlightGlobals.A=tr; }
   { var sb=new ElevatorBase{name="Shortcut test",body="Kerbin",lat=0,lon=60}; m.bases.Add(sb); var sv2=Ship(K,0,60.003,5,null); FlightGlobals.A=sv2; bool was=Cfg.Test; Cfg.Test=true; press("Shortcut: deliver all the base parts now"); Cfg.Test=was;
     Is("the build shortcut builds the base and nothing else",sb.PartsDone&&!sb.deployed&&!sb.Deploying&&!sb.crewed&&!sb.Open); m.bases.Remove(sb); FlightGlobals.V.Remove(sv2); FlightGlobals.A=tr; }
   tick(); Is("deliveries done",done()==5); wait(); var es=m.gameObject.GetComponents().Find(x=>x is ElevatorStation) as ElevatorStation; Is("base drawer made",es!=null&&es.Site==eb);

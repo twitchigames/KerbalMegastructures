@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.3
+
+The launch loop, part one: building it. Riding it comes in the next build.
+
+- Confirmed in game: station-fired casks, their prices and the low-point alarm (0.6.1 and 0.6.2).
+- New structure: the launch loop. It runs east along the equator:
+  - A west station on dry ground, with a 40 km ramp up to a level track 5 km above the air (75 km on Kerbin).
+  - 150 km of level track (`loopTrackKm`).
+  - A ramp down to an east station that turns the rotor back. It floats if it's over the sea.
+- **Plan a launch loop** under a world finds lines: flat, dry ground on the equator for the west station, within 100 km of the Space Center on Kerbin.
+- Build it with station parts at both ends: 30 t for the west station and 10 t for its power plant, then 20 t for the east station. Each station gets a beam of light and a landing circle until it's done. Then fill the rotor with 120 t of Minmus magnets at either station. Magnet casks unload there, from the window or by right-clicking.
+- **SPIN UP THE ROTOR**: over 3 game hours the track lifts off the ground and rises into the sky, with stay cables spreading down to the ground. The rotor shows through the sheath as a violet streak. Time warp is fine. All the numbers are in Settings.cfg.
+- New contract line, opened once the magnet works is crewed:
+  - **Loop the loop:** choose a line.
+  - **Two ends make a loop:** build both stations.
+  - **Spin cycle:** fill the rotor and spin it up.
+- Not yet: riding the loop, and drawing it on the map.
+
 ## 0.6.2
 
 - Fired casks cost their empty price in career, as if bought for the VAB. Cable casks cost 3,800 for Mk1, 9,800 for Mk2 and 21,000 for Mk3; magnet casks cost 4,600, 11,800 and 25,000. The goods are free, and so is firing outside career. The price shows on each Fire button, which is greyed out when you can't afford it.

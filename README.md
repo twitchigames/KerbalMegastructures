@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.6.2
+For Kerbal Space Program 1.12. Current version: 0.6.3
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -15,7 +15,7 @@ The mod comes with a Kerbal Megastructures flag, which you can pick in the flag 
 Open the window with the toolbar button or **Alt+M**. In the VAB and SPH it lists what each job needs and checks your ship against it as you build.
 
 ## Career
-Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 13: the station, the skyhook, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (14 and 15) starts once the elevator is done. The Minmus line (M1 to M3: the magnet works) starts once you have come home from Minmus orbit or a landing, and waits for nothing else.
+Contracts come in lines, each with one contract out at a time, and the lines run side by side. The tower line starts with the game: first a prospecting contract (take the survey scanner to orbit and map the ground around the Space Center, which finds the alloy deposits), then the tower contracts. The Mun line (4 to 13: the station, the skyhook, then the elevator) starts once you have come home from Mun orbit or a landing, whether or not the tower is done. The ring line (14 and 15) starts once the elevator is done. The Minmus line (M1 to M3: the magnet works) starts once you have come home from Minmus orbit or a landing, and waits for nothing else. The launch loop line (L1 to L3) starts once the magnet works is crewed.
 
 | # | Do this | Unlocks |
 |---|---|---|
@@ -37,6 +37,9 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 | M1 | Map half of Minmus from orbit, scan three lines up close, and choose a site | Survey scanner (on accepting) |
 | M2 | Deliver 20 t of station parts to the Minmus site: core, power plant and rail | Magnet cask |
 | M3 | Fly two station workers to the works, then load its first magnets into a magnet cask | |
+| L1 | Choose a launch loop line on the equator, its west station within 100 km of the Space Center | |
+| L2 | Deliver 40 t of station parts to the west station (station and power plant) and 20 t to the east station | |
+| L3 | Fill the rotor with 120 t of Minmus magnets and spin it up until the track stands above the air | |
 
 **Boosting the skyhook:** each catch lowers its hub. Once it has sunk 5 km, Mission Control offers a contract to raise it with propellant, as often as it sinks.
 
@@ -90,6 +93,16 @@ Any launch station on Minmus is a magnet works: it is surveyed, built and crewed
 A station sends its goods, Munar cable or Minmus magnets, in casks it packs and fires itself. In its box, from anywhere, press **Fire Mk1**, **Fire Mk2** or **Fire Mk3**. The station packs up to 2 t, 8 t or 20 t from its store, and fires the cask off its rail into a long orbit round Kerbin: its low point 25 km above the air, its high point out near the moon it came from. It takes a few days to get there. Then it is an ordinary vessel: find it in the Tracking Station, fly up to it and dock with it (Mk1 has a size 1 docking port, Mk2 and Mk3 a size 2) or grab it with a claw. It stays in that orbit until you do, but the Mun or Minmus may pull it about when they pass, or take it back. After each shot the rail recharges for 5 minutes. In career a cask costs its empty price, as in the VAB (Mk1 3,800, Mk2 9,800, Mk3 21,000 for cable; a little more for magnets); the goods are free. **Alarm at each cask's low point** sets a stock KSP alarm for each cask the station fires, at its first pass through the low point round Kerbin, the easiest place to meet it. On or off per station.
 
 The same casks are in the VAB (Utility tab) for flying the goods yourself: land a ship with empty casks inside the station's circle and press **Load cable into the casks** (or magnets).
+
+## Launch loop
+A launch loop (Keith Lofstrom's) is an iron rotor of Minmus magnets racing round inside a sheath, faster than it would need to orbit, so that it holds its own sheath up in the sky. It runs east along the equator. From the **west station**, on dry ground, a 40 km ramp climbs to the track, 5 km above the top of the air (75 km on Kerbin). The track runs 150 km level, and a second ramp comes down to the **east station**, which turns the rotor back. Over the sea, the east station floats.
+
+1. **Choose a line.** Press **Plan a launch loop** under a world (in career, the contract's survey). **Find lines** looks for flat, dry ground on the equator for the west station: on Kerbin, within 100 km of the Space Center. Pick one and press **Build the loop here**.
+2. **Build both stations.** Land station parts in canisters inside the circle at each end and unload them: 30 t for the west station and 10 t for its power plant, then 20 t at the east station. Both have a beam of light and a landing circle until they're done.
+3. **Fill the rotor.** Unload 120 t of Minmus magnets at either station: fire casks from a Minmus station, dock with them in orbit and bring them down, or carry them in the VAB's magnet casks.
+4. **Spin it up.** Press **SPIN UP THE ROTOR**. Over the next 3 game hours the whole track lifts off the ground and climbs into the sky, with stay cables spreading down to the ground. Time warp is fine.
+
+Riding it comes next: board at the west station, climb the ramp, and the rotor takes the sled at the crest and throws it along the top at 3 g.
 
 ## Portable mass driver
 1. Get a driver onto the ground and charged. It stores 40,000 EC; extra batteries on the same ship count.
@@ -149,7 +162,7 @@ A second hook for a tower with a launch rail. It shares the tower hook's orbit, 
 4. From the ring you can sling up to 5,000 m/s prograde, or ride down to any longitude on the equator.
 
 ## Still to come
-Mass catchers and launch loops. See [ROADMAP.md](ROADMAP.md) for the career order.
+Riding the launch loop, then mass catchers. See [ROADMAP.md](ROADMAP.md) for the career order.
 
 ## Known limits
 - Ring trips are instant; you do not watch them.

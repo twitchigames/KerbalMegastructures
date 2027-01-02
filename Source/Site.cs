@@ -13,7 +13,7 @@ namespace Megastructures
         public static double AnchorTonnes = 8, GarageTonnes = 6, ElevPowerTonnes = 6, ClimbSpeed = 1000, AirSpeed = 250, ClimbAccel = 5, SlotLon = 1, SlotAlt = 0.01, DeploySeconds = 1200, MaxWarp = 100;
         public static double TowerTop = 20000, TowerTonnesPerKm = 2.5, TowerFootTonnes = 8, TowerPowerTonnes = 4, TowerMinKm = 12, TowerMaxKm = 150, LiftSpeed = 250, CrookTonnes = 20, CrookMaxSpeed = 1200;
         public static double TowerPrice = 150000, StationPrice = 100000;
-        public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MagnetRate = 5, MagnetCap = 20, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
+        public static double BaseFromKsc = 50000, CableTonnes = 10, CableRate = 5, CableCap = 20, MagnetRate = 5, MagnetCap = 20, LoopWestTonnes = 30, LoopPowerTonnes = 10, LoopEastTonnes = 20, LoopMagnets = 120, LoopSpinSeconds = 10800, LoopTrackKm = 150, LoopPrice = 400000, MapWidth = 0.6, MapNeed = 0.5, LineNeed = 0.67;
         public static double HookLength = 200000, HookCoreTonnes = 10, HookPowerTonnes = 5, HookReelTonnes = 5, HookCableTonnes = 10, HookSpinSeconds = 7200, HookSlotKm = 10, HookReachKm = 2.5, HookReachSpeed = 10;
         public static double HookBudget = 200, HookLowKm = 5, HookStopKm = 10, HookBoostKmPerTonne = 1, HookPrice = 200000, HookRailMaxSpeed = 1500, HookRailReachKm = 5;
         public static int Crew = 2;
@@ -33,7 +33,7 @@ namespace Megastructures
                 Take(n, "climbSpeed", ref ClimbSpeed); Take(n, "climbSpeedInAir", ref AirSpeed); Take(n, "climbAcceleration", ref ClimbAccel); Take(n, "climbMaxWarp", ref MaxWarp);
                 Take(n, "counterweightLongitudeTolerance", ref SlotLon); Take(n, "counterweightAltitudeTolerance", ref SlotAlt); Take(n, "cableLoweringSeconds", ref DeploySeconds);
                 double km = BaseFromKsc / 1000; Take(n, "elevatorBaseMinKmFromSpaceCenter", ref km); BaseFromKsc = km * 1000;
-                Take(n, "elevatorCableTonnes", ref CableTonnes); Take(n, "cablePerSixHours", ref CableRate); Take(n, "cableStockMax", ref CableCap); Take(n, "magnetsPerSixHours", ref MagnetRate); Take(n, "magnetStockMax", ref MagnetCap);
+                Take(n, "elevatorCableTonnes", ref CableTonnes); Take(n, "cablePerSixHours", ref CableRate); Take(n, "cableStockMax", ref CableCap); Take(n, "magnetsPerSixHours", ref MagnetRate); Take(n, "magnetStockMax", ref MagnetCap); Take(n, "loopWestTonnes", ref LoopWestTonnes); Take(n, "loopPowerTonnes", ref LoopPowerTonnes); Take(n, "loopEastTonnes", ref LoopEastTonnes); Take(n, "loopRotorMagnets", ref LoopMagnets); Take(n, "loopSpinUpSeconds", ref LoopSpinSeconds); Take(n, "loopTrackKm", ref LoopTrackKm); Take(n, "loopPrice", ref LoopPrice);
                 Take(n, "mapStripPerAltitude", ref MapWidth); Take(n, "mapCoverageNeeded", ref MapNeed); Take(n, "lineCoverageNeeded", ref LineNeed);
                 Take(n, "towerTopAltitude", ref TowerTop); Take(n, "towerTonnesPerKm", ref TowerTonnesPerKm); Take(n, "towerFootTonnes", ref TowerFootTonnes);
                 Take(n, "towerPowerTonnes", ref TowerPowerTonnes); Take(n, "towerSiteMinKm", ref TowerMinKm); Take(n, "towerSiteMaxKm", ref TowerMaxKm); Take(n, "towerLiftSpeed", ref LiftSpeed);

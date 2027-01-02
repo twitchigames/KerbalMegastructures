@@ -228,6 +228,9 @@ namespace Megastructures
             if (here && ring != null && ring.Complete) RideRing(v, b, ring);
             if (ringWorld == b && ring == null && !welding) RingPlan(b);
 
+            foreach (LaunchLoop l in M.loops.FindAll(x => x.Body == b)) LoopPanel(v, b, l);
+            if (LoopSurveyOn(b)) LoopSurveyPanel(b);
+
             if (here) { DriverPanel(v, b); MappingPanel(v, b); }
         }
 
@@ -328,6 +331,7 @@ namespace Megastructures
                 labels.Add(ringWorld == b ? "Hide the orbital ring plan" : "Plan an orbital ring");
                 acts.Add(() => { ringWorld = ringWorld == w ? null : w; }); can.Add(true);
             }
+            LoopStart(b, labels, acts, can);
             HookStart(b, labels, acts, can);
             RailHookStart(b, labels, acts, can);
             if (labels.Count == 0) return;

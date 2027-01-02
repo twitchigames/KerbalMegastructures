@@ -13,7 +13,7 @@ Contracts come in lines, each opened by a trip, and the lines run side by side. 
 | 0.2.x | Coming home from the Mun | **Mun mass driver** (near side, makes cable) | Done |
 | 0.5.x | The Mun station's first throw | **Skyhook**: a spinning tether of Munar cable in low orbit, the tech demonstration for the elevator | First build (0.5.0): hub, cable, catch from the tower top, ride, boost contract |
 | 0.3.x | The skyhook | **Space elevator** | Works, needs a career playthrough and polish |
-| 0.6.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | Magnet works built (0.6.0): any Minmus station grows magnets, magnet casks, three contracts. The launch loop is next |
+| 0.6.x | Coming home from Minmus | **Minmus magnet works** (with its own mass driver), then the **launch loop** | Magnet works built (0.6.0), station-fired casks in three sizes (0.6.1). Launch loop structure (0.6.3): line, two stations, rotor, spin-up. The ride is next |
 | — | The Minmus magnet works | **Mass catcher**: magnets brake what any mass driver fires into a catch; a side line like the launch rail | To come |
 | 0.7.x | The elevator and the loop | **Orbital ring**, any number at different heights | Prototype |
 | — | A finished elevator | **Asteroid at the top**: an upgrade, as the launch rail is for the tower | Later |

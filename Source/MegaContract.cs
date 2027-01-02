@@ -31,6 +31,8 @@ namespace Megastructures
         public const int HookRail = 18;
         /// <summary>The Minmus line, opened by coming home from Minmus: survey, deliver and crew a launch station there, which grows magnets.</summary>
         public const int MagnetSurvey = 19, MagnetWorks = 20, MagnetCrew = 21;
+        /// <summary>The launch loop line, opened once the magnet works is crewed: choose a line, build both stations, fill the rotor and spin it up.</summary>
+        public const int LoopSite = 22, LoopEnds = 23, LoopSpin = 24;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -44,8 +46,9 @@ namespace Megastructures
             new[] { TowerCrook },
             new[] { HookBoost },
             new[] { HookRail },
-            new[] { MagnetSurvey, MagnetWorks, MagnetCrew } };
-        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5, MinmusLine = 6;
+            new[] { MagnetSurvey, MagnetWorks, MagnetCrew },
+            new[] { LoopSite, LoopEnds, LoopSpin } };
+        public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5, MinmusLine = 6, LoopLine = 7;
 
         public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
 
@@ -192,6 +195,26 @@ namespace Megastructures
                 done = "The first magnets are in a cask. Every loose bolt within a kilometre is now in the cask too.",
                 advance = 50000, funds = 200000, science = 40, reputation = 25,
                 goals = new[] { "minmuscrewed", "magnetsloaded" }, unlocks = new string[0] },
+
+            // ---- the launch loop ----
+            new Stage { title = "Loop the loop: choose a line for a launch loop", prestige = "Significant",
+                synopsis = "Choose a line on the equator for a launch loop, its west station within " + Phys.Km(Loops.FromKsc) + " of the Space Center.",
+                description = "With magnets coming off Minmus, the engineers can finally build the thing they keep sketching on napkins. A launch loop is an iron belt, a rotor, racing round inside a sheath faster than it would need to orbit. Spun up, it pushes its own sheath up into the sky and holds it there. A ramp climbs from a station on the ground to a track above the air; ships ride up the ramp, the rotor grabs them at the top and throws them to orbit at a comfortable three gees. It runs east along the equator, starting close to home. Pick the line in the Megastructures window.",
+                done = "Line chosen. Survey pegs now run two hundred kilometres east, most of them into the sea.",
+                advance = 40000, funds = 120000, science = 30, reputation = 15,
+                goals = new[] { "looplinechosen" }, unlocks = new string[0] },
+            new Stage { title = "Two ends make a loop: build both end stations", prestige = "Significant",
+                synopsis = "Deliver " + (Cfg.LoopWestTonnes + Cfg.LoopPowerTonnes) + " t of station parts to the west station and " + Cfg.LoopEastTonnes + " t to the east station.",
+                description = "The west station is where ships board and where the ramp starts: the sled hall, the ramp's foot and a power plant. The east station, at the far end of the line, turns the rotor round and sends it back. Bring station parts in canisters to each and unload them inside the circle. If the east end is out at sea, it floats; land beside it.",
+                done = "Both ends stand. Between them lies a very long, very flat, very expensive hose.",
+                advance = 90000, funds = 320000, science = 40, reputation = 30,
+                goals = new[] { "loopwest", "looppower", "loopeast" }, unlocks = new string[0] },
+            new Stage { title = "Spin cycle: fill the rotor and spin it up", prestige = "Exceptional",
+                synopsis = "Unload " + Cfg.LoopMagnets + " t of Minmus magnets into the rotor at either station, then spin it up until the track stands above the air.",
+                description = "The rotor is made of Minmus magnets, and a lot of them. Fire casks off a Minmus station, dock with them in orbit, bring them down and unload them at either end. When the rotor is full, spin it up. It takes a few hours to come up to speed, and as it does the whole track lifts off the ground and climbs into the sky. You do not have to watch, but you will want to.",
+                done = "The track stands above the air. Somewhere under it, the fish are confused.",
+                advance = 120000, funds = 450000, science = 60, reputation = 40,
+                goals = new[] { "looprotor", "loopup" }, unlocks = new string[0] },
         };
     }
 
@@ -356,6 +379,12 @@ namespace Megastructures
                 case "minmustrack": return "Unload " + Cfg.RailTonnes + " t of station parts for the rail";
                 case "minmuscrewed": return "Commission the magnet works: fly " + Cfg.Crew + " station workers there to move in";
                 case "magnetsloaded": return "Load magnets from the works into a magnet cask";
+                case "looplinechosen": return "Choose a launch loop line in the Megastructures window";
+                case "loopwest": return "Unload " + Cfg.LoopWestTonnes + " t of station parts at the west station";
+                case "looppower": return "Unload " + Cfg.LoopPowerTonnes + " t more there for its power plant";
+                case "loopeast": return "Unload " + Cfg.LoopEastTonnes + " t of station parts at the east station";
+                case "looprotor": return "Unload " + Cfg.LoopMagnets + " t of Minmus magnets into the rotor";
+                case "loopup": return "Spin the rotor up until the track stands above the air";
             }
             return g;
         }
@@ -412,6 +441,11 @@ namespace Megastructures
                 case "minmustrack": key = "magnetRailsBuilt"; return true;
                 case "minmuscrewed": key = "magnetStationsOpened"; return true;
                 case "magnetsloaded": key = "magnetMagnetsLoaded"; return true;
+                case "looplinechosen": key = "loopLinesChosen"; return true;
+                case "loopwest": key = "loopWestsBuilt"; return true;
+                case "looppower": key = "loopPowersBuilt"; return true;
+                case "loopeast": key = "loopEastsBuilt"; return true;
+                case "looprotor": key = "loopRotorsFull"; return true;
             }
             key = null; return false;
         }
@@ -426,6 +460,7 @@ namespace Megastructures
                 return m.Stat(key) - start >= need - 1e-9;
             }
             if (g == "mapmun") return Survey.MapCoverage(Survey.Target) >= Cfg.MapNeed - 1e-9;
+            if (g == "loopup") return m.loops.Exists(l => l.Open);
             if (g == "mapminmus") { CelestialBody mb = Survey.MagnetTarget; return mb != null && Survey.MapCoverage(mb) >= Cfg.MapNeed - 1e-9; }
             if (g == "mapksc") return Survey.KscCoverage() >= Cfg.MapNeed - 1e-9;
             if (!HighLogic.LoadedSceneIsFlight) return false;

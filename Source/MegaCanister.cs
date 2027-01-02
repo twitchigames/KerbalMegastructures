@@ -18,10 +18,12 @@ namespace Megastructures
             foreach (RailSite s in MegaScenario.Instance.sites) all.Add(s);
             foreach (ElevatorBase s in MegaScenario.Instance.bases) all.Add(s);
             foreach (TowerSite s in MegaScenario.Instance.towers) all.Add(s);
-            bool parts = Phys.PartsAboard(v) > 0.001, cable = Phys.CableAboard(v) > 0.001;
+            foreach (LaunchLoop l in MegaScenario.Instance.loops) { all.Add(l.West); all.Add(l.East); }
+            bool parts = Phys.PartsAboard(v) > 0.001, cable = Phys.CableAboard(v) > 0.001, magnets = Phys.MagnetsAboard(v) > 0.001;
             foreach (IBuildSite s in all)
             {
-                if (!(parts && !s.PartsDone || cable && s.WantsCable) || s.Body != v.mainBody) continue;
+                LoopEnd le = s as LoopEnd;
+                if (!(parts && !s.PartsDone || cable && s.WantsCable || magnets && le != null && le.WantsMagnets) || s.Body != v.mainBody) continue;
                 double d = Phys.GroundDistance(s.Body, v.latitude, v.longitude, s.Lat, s.Lon);
                 if (d < near) { near = d; best = s; }
             }
@@ -39,6 +41,14 @@ namespace Megastructures
                 {
                     double used = s.Deliver(r.amount * Phys.PartsDensity);
                     r.amount = Math.Max(0, r.amount - used / Phys.PartsDensity);
+                    total += used;
+                }
+                PartResource mg = p.Resources[Phys.Magnets];
+                LoopEnd le = s as LoopEnd;
+                if (le != null && mg != null && mg.amount > 0)
+                {
+                    double used = le.DeliverMagnets(mg.amount * Phys.PartsDensity);
+                    mg.amount = Math.Max(0, mg.amount - used / Phys.PartsDensity);
                     total += used;
                 }
                 PartResource c = p.Resources[Phys.Cable];
@@ -89,6 +99,7 @@ namespace Megastructures
             {
                 PartResource r = part.Resources[Phys.Parts];
                 if (r == null || r.amount < 0.01) r = part.Resources[Phys.Cable];
+                if (r == null || r.amount < 0.01) r = part.Resources[Phys.Magnets];
                 IBuildSite s = r == null || r.amount < 0.01 ? null : Dock(part.vessel);
                 string label = s == null ? "" : "Unload " + (r.amount * Phys.PartsDensity).ToString("F1") + " t at " + s.Name;
                 if (label != shown) Show(label);

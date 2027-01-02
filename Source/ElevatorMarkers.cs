@@ -16,6 +16,7 @@ namespace Megastructures
         public static ElevatorBase Target;      // the base the counterweight is heading for, chosen in the window
         LineRenderer box, stalk, ring;
         readonly Dictionary<ElevatorBase, LineRenderer[]> beams = new Dictionary<ElevatorBase, LineRenderer[]>();
+        readonly Dictionary<string, LineRenderer[]> loopBeams = new Dictionary<string, LineRenderer[]>();
         readonly Dictionary<TowerSite, LineRenderer[]> towerBeams = new Dictionary<TowerSite, LineRenderer[]>();
         Material mat; int errors;
         string label; Vector3 labelAt; Color labelColour; bool labelOn, hidden;
@@ -42,6 +43,8 @@ namespace Megastructures
             beams.Clear(); labelOn = false;
             foreach (LineRenderer[] b in towerBeams.Values) foreach (LineRenderer l in b) Kill(l);
             towerBeams.Clear();
+            foreach (LineRenderer[] b in loopBeams.Values) foreach (LineRenderer l in b) Kill(l);
+            loopBeams.Clear();
         }
 
         void OnDestroy() { Clear(); }
@@ -75,7 +78,7 @@ namespace Megastructures
             MegaScenario m = MegaScenario.Instance;
             bool flight = HighLogic.LoadedSceneIsFlight;
             Vessel v = flight ? FlightGlobals.ActiveVessel : null;
-            if (m == null || v == null) { if (box != null || beams.Count > 0 || towerBeams.Count > 0) Clear(); return; }
+            if (m == null || v == null) { if (box != null || beams.Count > 0 || towerBeams.Count > 0 || loopBeams.Count > 0) Clear(); return; }
             bool map = (bool)Late.GetStatic(typeof(MapView), "MapIsEnabled");
             // The slot shows on the map whenever a base on this world is waiting for its cable. Flying a counterweight,
             // it also shows in flight, and turns green once you are in it.
@@ -89,6 +92,44 @@ namespace Megastructures
             if (slot != null && !map && pilot) WorldRing(v, slot, c, col);
             Beams(v, map || ElevatorRide.Current != null || RailRide.Current != null);
             TowerBeams(v, map || ElevatorRide.Current != null || RailRide.Current != null || TowerLift.Current != null);
+            LoopBeams(v, map || ElevatorRide.Current != null || RailRide.Current != null || TowerLift.Current != null);
+        }
+
+        /// <summary>A beam of light and the landing circle at each launch loop station that still wants parts or magnets.</summary>
+        void LoopBeams(Vessel v, bool hide)
+        {
+            MegaScenario m = MegaScenario.Instance; CelestialBody b = v.mainBody;
+            Dictionary<string, LoopEnd> want = new Dictionary<string, LoopEnd>();
+            if (!hide && Beacons.On)
+                foreach (LaunchLoop l in m.loops)
+                    if (l.Body == b)
+                        foreach (LoopEnd e in new[] { l.West, l.East })
+                            if ((!e.PartsDone || e.WantsMagnets) && Phys.GroundDistance(b, v.latitude, v.longitude, e.Lat, e.Lon) < See) want[e.Name] = e;
+            foreach (string k in new List<string>(loopBeams.Keys)) if (!want.ContainsKey(k)) { foreach (LineRenderer l in loopBeams[k]) Kill(l); loopBeams.Remove(k); }
+            float pulse = 0.6f + 0.4f * (float)Math.Sin(Time.realtimeSinceStartup * 3);
+            foreach (KeyValuePair<string, LoopEnd> kv in want)
+            {
+                LoopEnd e = kv.Value; double la0 = e.Lat, lo0 = e.Lon;
+                LineRenderer[] set;
+                if (!loopBeams.TryGetValue(kv.Key, out set)) loopBeams[kv.Key] = set = new[] { Make("MegaLoopBeam", 0, 2), Make("MegaLoopCircle", 0, RingPoints + 1) };
+                Vector3d foot = b.GetWorldSurfacePosition(la0, lo0, Phys.Terrain(b, la0, lo0)), up = Phys.Norm(Phys.Sub(foot, Phys.Centre(b)));
+                double seen = Phys.Sub(Phys.Pos(v), foot).magnitude, away = Phys.GroundDistance(b, v.latitude, v.longitude, la0, lo0);
+                Color c = away < Ui.Range ? Green : Amber;
+                Paint(set[0], new Color(c.r, c.g, c.b, c.a * pulse), Math.Max(3, seen * 0.003));
+                set[0].endColor = new Color(c.r, c.g, c.b, 0);
+                set[0].SetPosition(0, foot + up * 40); set[0].SetPosition(1, foot + up * Math.Max(3000, seen * 0.35));
+                for (int i = 0; i <= RingPoints; i++)
+                {
+                    double la, lo; ShotMath.Walk(la0, lo0, i * 360.0 / RingPoints, Ui.Range / b.Radius, out la, out lo);
+                    set[1].SetPosition(i, b.GetWorldSurfacePosition(la, lo, Phys.Terrain(b, la, lo) + 20));
+                }
+                Paint(set[1], c, Math.Max(5, Math.Min(80, seen * 0.0035)));
+                if (!labelOn && !(v.LandedOrSplashed && away < Ui.Range))
+                {
+                    Camera cam = FlightCam();
+                    if (cam != null) Place(cam.WorldToScreenPoint(foot + up * 60), 1, "<b>" + e.Name + "</b>\n" + Beacons.Far(v, foot) + (away < Ui.Range ? "\n" + Beacons.InRange(v) : ""), c);
+                }
+            }
         }
 
         /// <summary>

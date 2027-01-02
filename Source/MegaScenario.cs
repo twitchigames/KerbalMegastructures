@@ -23,7 +23,8 @@ namespace Megastructures
         public readonly List<ElevatorBase> baseCandidates = new List<ElevatorBase>(); // places the base search found
         public readonly Dictionary<string, double> wound = new Dictionary<string, double>();     // Munar cable on each counterweight, by vessel id
         public readonly Dictionary<string, WorldMap> maps = new Dictionary<string, WorldMap>();   // ground mapped from orbit, per world
-        public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();   // space towers, and places the search found
+        public readonly List<TowerSite> towers = new List<TowerSite>(), towerCandidates = new List<TowerSite>();
+        public readonly List<LaunchLoop> loops = new List<LaunchLoop>(), loopLines = new List<LaunchLoop>();     // launch loops, and lines the survey offers   // space towers, and places the search found
         public readonly List<Skyhook> hooks = new List<Skyhook>();          // skyhooks, one over each tower that has one
         /// <summary>Worlds a ship has been in the sphere of influence of; folded world sections; broken things hidden from the window.</summary>
         public readonly HashSet<string> visited = new HashSet<string>(), foldedWorlds = new HashSet<string>(), hidden = new HashSet<string>();
@@ -66,6 +67,7 @@ namespace Megastructures
                 case Stage.CrookLine: return Done(Stage.TowerRide);
                 case Stage.BoostLine: return Done(Stage.HookRide) && hooks.Exists(h => h.Spinning && h.Low);
                 case Stage.RailHookLine: return Done(Stage.HookRide) && towers.Exists(t => t.CrookDone && Skyhooks.Over(t) != null);
+                case Stage.LoopLine: return Done(Stage.MagnetCrew);
                 case Stage.MinmusLine: return Survey.MagnetTarget != null && (Cfg.Test || BackFrom(Survey.MagnetTarget));
             }
             return false;
@@ -76,6 +78,7 @@ namespace Megastructures
         bool granted, lent, staffed, elevStaffed, magnetStaffed, recruitsBroken; float recruitCheck; float lendCheck;
         Ui ui; Visuals visuals; readonly List<Station> stations = new List<Station>(); SurveyDesk desk; Beacons beacons; ElevatorMarkers markers;
         readonly List<ElevatorStation> elevators = new List<ElevatorStation>();
+        readonly List<LoopDrawer> loopDrawers = new List<LoopDrawer>();
         public SurveyDesk Desk { get { return desk; } }
 
         static bool said;
@@ -152,7 +155,7 @@ namespace Megastructures
             "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
             "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits",
             "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts", "railHookHubs", "railHooksSpun", "railCatches",
-            "magnetLinesMapped", "magnetSitesChosen", "magnetCoresBuilt", "magnetPowerBuilt", "magnetRailsBuilt", "magnetStationsOpened", "magnetMagnetsLoaded", "magnetsLoaded", "magnetsFired", "magnetRailShots", "casksFired", "magnetCasksFired" };
+            "magnetLinesMapped", "magnetSitesChosen", "magnetCoresBuilt", "magnetPowerBuilt", "magnetRailsBuilt", "magnetStationsOpened", "magnetMagnetsLoaded", "magnetsLoaded", "magnetsFired", "magnetRailShots", "casksFired", "magnetCasksFired", "loopLinesChosen", "loopWestsBuilt", "loopPowersBuilt", "loopEastsBuilt", "loopMagnets", "loopRotorsFull", "loopsSpun", "loopsOpened", "loopRides", "loopOrbits" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 
@@ -166,6 +169,7 @@ namespace Megastructures
             Safe("window", () => { node.AddValue("tools", Tools ? "True" : "False"); foreach (string k in Ui.Collapsed) node.AddValue("collapsed", k); foreach (string k in visited) node.AddValue("visited", k); foreach (string k in foldedWorlds) node.AddValue("foldedWorld", k); foreach (string k in hidden) node.AddValue("hidden", k); });
             Safe("towers", () => { foreach (TowerSite t in towers) t.Save(node.AddNode("TOWER")); foreach (TowerSite t in towerCandidates) t.Save(node.AddNode("TOWER_CANDIDATE")); if (towerLaunched != "") node.AddValue("towerLaunched", towerLaunched); if (crookLaunched != "") node.AddValue("crookLaunched", crookLaunched); if (launchToTower) node.AddValue("launchToTower", 1); if (launchTower != "") node.AddValue("launchTower", launchTower); });
             Safe("skyhooks", () => { foreach (Skyhook h in hooks) h.Save(node.AddNode("SKYHOOK")); });
+            Safe("launch loops", () => { foreach (LaunchLoop l in loops) l.Save(node.AddNode("LOOP")); foreach (LaunchLoop l in loopLines) l.Save(node.AddNode("LOOP_LINE")); });
             Safe("tower lift", () => { if (TowerLift.Current != null) TowerLift.Current.Save(node.AddNode("LIFT")); else if (savedLift != null) node.AddNode("LIFT", savedLift); });
             Safe("launch stations", () => { foreach (RailSite s in sites) s.Save(node.AddNode("SITE")); foreach (RailSite c in candidates) c.Save(node.AddNode("CANDIDATE")); });
             Safe("stats", () => { ConfigNode st = node.AddNode("STATS"); foreach (KeyValuePair<string, double> kv in stats) st.AddValue(kv.Key, kv.Value.ToString("R", CultureInfo.InvariantCulture)); });
@@ -207,7 +211,9 @@ namespace Megastructures
             }
             // Saves from before prospecting: it counts as done once the tower site is.
             if (done.Contains(Stage.TowerSite) && !done.Contains(Stage.Prospect)) done.Add(Stage.Prospect);
-            towers.Clear(); towerCandidates.Clear(); towerSearch = null;
+            towers.Clear(); towerCandidates.Clear(); towerSearch = null; loops.Clear(); loopLines.Clear();
+            foreach (ConfigNode n in node.GetNodes("LOOP")) { LaunchLoop l = LaunchLoop.Load(n); if (l != null) loops.Add(l); }
+            foreach (ConfigNode n in node.GetNodes("LOOP_LINE")) { LaunchLoop l = LaunchLoop.Load(n); if (l != null) loopLines.Add(l); }
             Ui.Collapsed.Clear(); foreach (string k in node.GetValues("collapsed")) Ui.Collapsed.Add(k);
             visited.Clear(); foldedWorlds.Clear(); hidden.Clear();
             foreach (string k in node.GetValues("visited")) visited.Add(k);
@@ -323,6 +329,13 @@ namespace Megastructures
             {
                 if (elevators.Exists(x => x.Site == b)) continue;
                 ElevatorStation n = gameObject.AddComponent<ElevatorStation>(); n.Site = b; elevators.Add(n);
+            }
+            for (int i = loopDrawers.Count - 1; i >= 0; i--)
+                if (!loops.Contains(loopDrawers[i].Site)) { Destroy(loopDrawers[i]); loopDrawers.RemoveAt(i); }
+            foreach (LaunchLoop l in loops)
+            {
+                if (loopDrawers.Exists(x => x.Site == l)) continue;
+                LoopDrawer d = gameObject.AddComponent<LoopDrawer>(); d.Site = l; loopDrawers.Add(d);
             }
             for (int i = stations.Count - 1; i >= 0; i--)
                 if (!sites.Contains(stations[i].Site)) { Destroy(stations[i]); stations.RemoveAt(i); }
