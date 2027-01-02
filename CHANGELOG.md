@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.38 - 2027-01-02 (test build)
+- **Settling on the pad.** 0.5.37's log showed a ship moved across from the sled arriving at the pad in the right place (0.14 m above the deck) and in one piece, then flying apart the moment KSP took it back into physics, its parts moving at thousands of m/s. Now, on that first physics step on the pad, every part is set at rest over the ground and any part left pinned in place is let go, as after a skyhook release. KSP.log says how far apart the parts' speeds were and how fast the ship was moving over the ground, which tells us the cause if this is not enough.
+
 ## 0.5.37 - 2027-01-02 (test build)
 - **Moving across from the sled to the lift no longer breaks the ship at the top.** Taking the ship off the sled marked it flying, which also told KSP to move it along its orbit while it still stood in physics on the shelf; the lift then carried it up in that state, and it came apart when KSP took it back at the pad. Moving across now hands the ship to the lift as it stands, exactly as a ship picked up from the ground.
 - The lift writes one line to KSP.log on reaching the pad: how far the ship's underside is above the deck, and whether it is on rails.

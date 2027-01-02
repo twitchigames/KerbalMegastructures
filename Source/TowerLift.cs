@@ -177,7 +177,9 @@ namespace Megastructures
                 // One line for the log, to tell at once if a ship ever arrives buried in the deck or bent.
                 Vessel v = V; Vector3d com = HookRide.Com(v);
                 double low = Vector3d.Dot(Phys.Sub(com, Phys.Centre(B)), Up()) + Phys.Underside(v, Up(), com) + Spare - r;
-                Debug.Log("[Megastructures] Lift at the pad: ship's underside " + low.ToString("F2") + " m above the deck, packed " + Late.Get(v, "packed") + ", " + v.parts.Count + " parts");
+                Debug.Log("[Megastructures] Lift at the pad: ship's underside " + low.ToString("F2") + " m above the deck, packed " + Late.Get(v, "packed") + ", " + v.parts.Count + " parts, " + ((Vector3d)v.srf_velocity).magnitude.ToString("F2") + " m/s over the ground");
+                // When KSP takes the ship back into physics on the pad, every part starts at rest there, and no part is left pinned.
+                ReleaseSettle.Start(v, true, "On the pad");
             }
             catch (Exception) { }
             Ui.Say("On the pad, " + Phys.Km(r - B.Radius) + " up. The clamps let go when your engines can lift the ship: stage when ready.");

@@ -961,13 +961,16 @@ namespace Megastructures
     public class ReleaseSettle : MonoBehaviour
     {
         int steps, waited;
+        bool still; string what = "Off the skyhook";
         public const int Steps = 1, MaxWait = 600;
 
-        public static void Start(Vessel v)
+        /// <summary>still: the ship is to be at rest on the ground under it (the tower's pad), not moving on as the root part is.</summary>
+        public static void Start(Vessel v, bool still = false, string what = "Off the skyhook")
         {
             ReleaseSettle old = v.GetComponent<ReleaseSettle>();
             if (old != null) Destroy(old);
-            v.gameObject.AddComponent<ReleaseSettle>();
+            ReleaseSettle s = v.gameObject.AddComponent<ReleaseSettle>();
+            s.still = still; s.what = what;
         }
 
         void FixedUpdate()
@@ -980,6 +983,7 @@ namespace Megastructures
                 Rigidbody root = v.GetComponent<Rigidbody>();
                 if (root == null) { Destroy(this); return; }
                 Vector3 vel = root.velocity;
+                if (still) vel = (Vector3)Phys.Sub((Vector3d)vel, v.srf_velocity);                // at rest on the ground under it
                 double worst = 0, spin = 0;
                 foreach (Part p in v.parts)
                 {
@@ -990,7 +994,7 @@ namespace Megastructures
                     spin = Math.Max(spin, ((Vector3d)r.angularVelocity).magnitude);
                     r.velocity = vel; r.angularVelocity = new Vector3(0, 0, 0);
                 }
-                if (steps == 0 || worst > 0.5) Debug.Log("[Megastructures] Off the skyhook, physics step " + steps + ": parts differed by up to " + worst.ToString("F2") + " m/s, spin up to " + spin.ToString("F2") + " rad/s; evened out.");
+                if (steps == 0 || worst > 0.5) Debug.Log("[Megastructures] " + what + ", physics step " + steps + ": parts differed by up to " + worst.ToString("F2") + " m/s" + (still ? " (moving " + ((Vector3d)v.srf_velocity).magnitude.ToString("F2") + " m/s over the ground)" : "") + ", spin up to " + spin.ToString("F2") + " rad/s; evened out.");
                 if (++steps >= Steps) Destroy(this);
             }
             catch (Exception e) { Debug.LogException(e); Destroy(this); }
