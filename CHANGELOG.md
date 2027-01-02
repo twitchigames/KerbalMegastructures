@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.47
+
+- Confirmed in game: 0.5.46 fixed the skyhook release. Two releases came off clean, with no parts lost and under half a centimetre of flex, while KSP moved the world at 2,756 m/s.
+- The yoke's arms now reach far enough that the crown never clips the ship as the yoke swings round it. They reach past the farthest part from the pin axis, and are never shorter than 3/4 of the ship's longest size. The width between the pins is still measured along the pins, so the yoke stays slim.
+
 ## 0.5.46
 
 - 0.5.45's watch found the break-up. In the first physics step after the hook let go, the ship tore apart before anything touched: a canister still on the ship had moved 200 m from the root part, and 15 parts had come off. That is about orbital speed between parts. The likely cause is a frame mix-up: above 750 m/s KSP moves the world past the ship (Krakensbane), and the release settle set every part to the root part's velocity, which may not be in the same frame. On the pad nothing moves fast, so the two agree, which is why the pad was always fine.

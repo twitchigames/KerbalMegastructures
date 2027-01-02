@@ -41,14 +41,26 @@ namespace Megastructures
         {
             // radius: how far the ship reaches out towards the pins, along their axis. A ship lying the other way, along
             // its swing, does not spread the arms, so the yoke keeps its slim look round any ship.
+            // top: how far the arms must reach past the pins. The ship keeps its attitude while the yoke swings round it
+            // on the pins, so the crown must clear every part whichever way the ship ends up turned: the farthest part
+            // from the pin axis, and never less than 3/4 of the ship's longest size.
             top = 2; radius = 1;
+            List<Vector3d> ps = new List<Vector3d>();
             foreach (Part p in v.parts)
             {
                 Vector3d d = Phys.Sub((Vector3d)p.transform.position, at);
                 double h = Vector3d.Dot(d, up), r = Math.Abs(Vector3d.Dot(d, axis));
-                top = Math.Max(top, h + 0.6); radius = Math.Max(radius, r + 0.6);
+                double round = Phys.Sub(d, axis * Vector3d.Dot(d, axis)).magnitude;
+                top = Math.Max(top, Math.Max(h, round) + 0.6); radius = Math.Max(radius, r + 0.6);
+                ps.Add(d);
             }
+            double longest = 0;
+            for (int i = 0; i < ps.Count; i++) for (int j = i + 1; j < ps.Count; j++) longest = Math.Max(longest, Phys.Sub(ps[i], ps[j]).magnitude);
+            top = Math.Max(top, SwingShare * (longest + 1.2));
         }
+
+        /// <summary>The yoke's arms are at least this share of the ship's longest size, so it never clips the ship as it swings.</summary>
+        public const double SwingShare = 0.75;
 
         /// <summary>The two catches: from the tower's pad, the tip coming straight down onto a ship standing still; and off the launch rail, meeting a ship at the top of its arc. Everything that looks or acts differently between them asks this.</summary>
         public enum CatchKind { Pad, Rail }
