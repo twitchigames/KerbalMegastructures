@@ -471,7 +471,7 @@ namespace Megastructures
         static bool Riding(Vessel v)
         {
             return v.GetComponent<DriverShot>() != null || v.GetComponent<TetherBrake>() != null || v.GetComponent<ElevatorRide>() != null
-                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null || v.GetComponent<HookRide>() != null || v.GetComponent<RailCoast>() != null;
+                || v.GetComponent<TowerLift>() != null || v.GetComponent<RailRide>() != null || v.GetComponent<HookRide>() != null || v.GetComponent<RailCoast>() != null || v.GetComponent<LoopRide>() != null;
         }
 
         /// <summary>On a ride the window shows the worlds down to the one ridden in, and the ride's box.</summary>
@@ -486,6 +486,8 @@ namespace Megastructures
             if (v.GetComponent<ElevatorRide>() != null) { ElevatorFlight(v, b); return; }
             HookRide hr = v.GetComponent<HookRide>();
             if (hr != null) { HookFlight(v, hr); return; }
+            LoopRide lr = v.GetComponent<LoopRide>();
+            if (lr != null) { LoopFlight(v, lr); return; }
             RailCoast rc = v.GetComponent<RailCoast>();
             if (rc != null) { CoastFlight(v, rc); return; }
             if (TowerFlight(v, b)) return;

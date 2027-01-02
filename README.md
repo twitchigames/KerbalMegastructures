@@ -1,6 +1,6 @@
 # Kerbal Megastructures
 
-For Kerbal Space Program 1.12. Current version: 0.6.4
+For Kerbal Space Program 1.12. Current version: 0.6.5
 
 ![The Mun launch station and its rail](docs/hall.png)
 
@@ -40,6 +40,7 @@ Contracts come in lines, each with one contract out at a time, and the lines run
 | L1 | Choose a launch loop line on the equator, its west station within 100 km of the Space Center | |
 | L2 | Deliver 40 t of station parts to the west station (station and power plant) and 20 t to the east station | |
 | L3 | Fill the rotor with 120 t of Minmus magnets and spin it up until the track stands above the air | |
+| L4 | Ride a ship off the loop into orbit | |
 
 **Boosting the skyhook:** each catch lowers its hub. Once it has sunk 5 km, Mission Control offers a contract to raise it with propellant, as often as it sinks.
 
@@ -95,14 +96,20 @@ A station sends its goods, Munar cable or Minmus magnets, in casks it packs and 
 The same casks are in the VAB (Utility tab) for flying the goods yourself: land a ship with empty casks inside the station's circle and press **Load cable into the casks** (or magnets).
 
 ## Launch loop
-A launch loop (Keith Lofstrom's) is an iron rotor of Minmus magnets racing round inside a sheath, faster than it would need to orbit, so that it holds its own sheath up in the sky. It runs east along the equator. From the **west station**, on dry ground, a 40 km ramp climbs to the track, 5 km above the top of the air (75 km on Kerbin). The track runs 150 km level, and a second ramp comes down to the **east station**, which turns the rotor back. Over the sea, the east station floats.
+A launch loop (Keith Lofstrom's) is an iron rotor of Minmus magnets racing round inside a sheath, faster than it would need to orbit, so that it holds its own sheath up in the sky. It runs east along the equator. From the **west station**, on dry ground, a 40 km ramp climbs to the track, 5 km above the top of the air (75 km on Kerbin). The track runs 170 km level, and a second ramp comes down to the **east station**, which turns the rotor back. Over the sea, the east station floats.
 
 1. **Choose a line.** Press **Plan a launch loop** under a world (in career, the contract's survey). **Find lines** looks for flat, dry ground on the equator for the west station: on Kerbin, within 100 km of the Space Center. Pick one and press **Build the loop here**.
 2. **Build both stations.** Land station parts in canisters inside the circle at each end and unload them: 30 t for the west station and 10 t for its power plant, then 20 t at the east station. Both have a beam of light and a landing circle until they're done.
 3. **Fill the rotor.** Unload 120 t of Minmus magnets at either station: fire casks from a Minmus station, dock with them in orbit and bring them down, or carry them in the VAB's magnet casks.
 4. **Spin it up.** Press **SPIN UP THE ROTOR**. Over the next 3 game hours the whole track lifts off the ground and climbs into the sky, with stay cables spreading down to the ground. Time warp is fine.
 
-Riding it comes next: board at the west station, climb the ramp, and the rotor takes the sled at the crest and throws it along the top at 3 g.
+5. **Ride it.** Land any ship of up to 60 t inside the west station's circle and press **Board the sled**. The sled climbs the ramp at up to 300 m/s, about 5 minutes to the top, and time warp is fine. At the crest it stops, and the handover begins: the rotor wakes with a rising hum, a klaxon, the magnet shoes fold down and lock on with a clunk, then 3, 2, 1. The shoes bite, arcs of violet light crackle along the sheath, and the rotor throws the sled east along the top at 3 g, up to about 3,100 m/s.
+6. **Let go** one of three ways, picked in the window at any point of the ride:
+   - **Button:** press RELEASE when you like. The window shows the orbit you would get if you let go now.
+   - **Set speed:** a slider; it lets go at that speed.
+   - **Target:** Orbit (circular at the track), an apoapsis height, For Mun or For Minmus (an apoapsis out at that moon's orbit). It works out the speed and lets go by itself. Timing the moon is up to you.
+
+   Let go at orbital speed and you're in orbit at once: the track is above the air. Never let go, and the sled brakes on the rotor before the end of the track and sets the ship down at the east station.
 
 ## Portable mass driver
 1. Get a driver onto the ground and charged. It stores 40,000 EC; extra batteries on the same ship count.

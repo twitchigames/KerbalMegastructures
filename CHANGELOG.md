@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.5
+
+The launch loop, part two: riding it.
+
+- **Board the sled** at the west station, with any ship of up to 60 t (`loopMaxShipTonnes`).
+- **The climb.** The sled climbs the west ramp at up to 300 m/s and eases to a stop at the crest, about 5 minutes up. Time warp is fine. The ship rides nose first along the track, on rails.
+- **The handover.** At the crest the rotor wakes with a rising hum and a klaxon. The magnet shoes fold down and lock on with a clunk, there's a countdown, and then the shoes bite: arcs of violet light crackle along the sheath and the banks dump. No time warp from here.
+- **The run.** The rotor throws the sled east along the top at 3 g (`loopGees`). The motor howls up in pitch with speed.
+- **Let go** by **Button** (RELEASE, with the orbit you'd get shown live), **Set speed**, or **Target** (Orbit, an apoapsis, For Mun, For Minmus). The ship comes off with the same settle as the skyhook, so it arrives whole. Never let go, and the sled brakes before the end and sets the ship down at the east station.
+- The level track is now 170 km, up from 150, so the loop throws up to about 3,100 m/s, enough for the Mun.
+- New contract, the last in the loop line: **Round trip**, ride off the loop into orbit.
+- Known limits: saving mid-ride ends the ride. The sled is the mass driver's sled, and the shoes are drawn as light for now.
+
 ## 0.6.4
 
 - The launch loop's sheath looked like a flat grey line. Now it's a round tube 6 m across, of braided steel, lit by the sun with KSP's own specular shader. The braid is two helices of flat wire strands crossing over and under, as on a braided hose, drawn procedurally and kept square round the tube. The stay cables are braided steel too.

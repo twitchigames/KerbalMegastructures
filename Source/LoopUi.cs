@@ -146,8 +146,75 @@ namespace Megastructures
                 if (MegaScenario.Shortcuts && GUILayout.Button("Shortcut: finish rising now")) Do("Rising", () => { l.spinStart = Planetarium.GetUniversalTime() - Cfg.LoopSpinSeconds - 1; });
                 return;
             }
-            Row("Track", Phys.Km(l.Height) + " up, " + Cfg.LoopTrackKm.ToString("F0") + " km level", Leaf);
-            Line("Riding the loop comes in the next build: board at the west station, climb the ramp, and the rotor takes you.");
+            Row("Track", Phys.Km(l.Height) + " up, " + Cfg.LoopTrackKm.ToString("F0") + " km level, throws up to " + LoopRide.MaxSpeed(l).ToString("N0") + " m/s", Leaf);
+            if (at != l.West) { if (here && at == null) Note("Board at the west station: land inside its circle."); return; }
+            double mass = v.GetTotalMass();
+            if (mass > Cfg.LoopMaxTonnes) { Line("This ship is " + mass.ToString("F1") + " t. The sled carries up to " + Cfg.LoopMaxTonnes.ToString("F0") + " t."); return; }
+            if (LoopRide.Current != null) { Line("The sled is busy."); return; }
+            if (HelpButton("Board the sled", "The sled carries your ship up the west ramp to the track, " + Phys.Km(l.Height) + " up, in a few minutes; time warp is fine on the climb. At the crest the rotor takes it, and throws it east along the top at " + Cfg.LoopG.ToString("F0") + " g until you let go."))
+                Do("Boarding", () => { LoopRide.Board(v, l); Say("On the sled. Climbing the ramp."); });
+        }
+
+        // ---- riding ----
+        static readonly string[] LoopModes = { "Button", "Set speed", "Target" };
+        static readonly string[] LoopTargets = { "Orbit", "Apoapsis", "For Mun", "For Minmus" };
+        int loopTarget; double loopApKm = 250;
+
+        void LoopFlight(Vessel v, LoopRide r)
+        {
+            LaunchLoop l = r.loop; CelestialBody b = l.Body;
+            double ut = Planetarium.GetUniversalTime();
+            Head(l.name, Sky);
+            Vector3d at, dir, up; r.Place(r.s, out at, out dir, out up);
+            double height = Phys.Sub(at, Phys.Centre(b)).magnitude - b.Radius;
+            switch (r.phase)
+            {
+                case LoopRide.Phase.Climb:
+                    Big("Climbing the ramp");
+                    Row("Height", Phys.Km(height)); Row("Speed", r.speed.ToString("N0") + " m/s");
+                    Bar("Up the ramp", r.s / Math.Max(1, r.crestArc) * 100, 100, "%");
+                    Note("At the crest in " + Phys.Duration(r.ClimbLeft(ut)) + ". Time warp is fine until then.");
+                    break;
+                case LoopRide.Phase.Hitch:
+                    double t = ut - r.phaseStart;
+                    Big(t < 2 ? "The rotor wakes..." : t < 3.5 ? "Shoes down..." : Math.Ceiling(LoopRide.HitchSeconds - t).ToString("F0"));
+                    Row("Height", Phys.Km(height));
+                    break;
+                case LoopRide.Phase.Run:
+                case LoopRide.Phase.Brake:
+                    Big(r.speed.ToString("N0") + " m/s");
+                    double pe, ap; r.Forecast(at, dir * r.speed + b.getRFrmVel(at), out pe, out ap);
+                    Row("Let go now", double.IsInfinity(ap) ? "escape" : "ap " + Phys.Km(ap - b.Radius) + ", pe " + Phys.Km(pe - b.Radius), pe > Phys.LowestSafe(b) ? Leaf : Text);
+                    Bar("Along the top", (l.TrackEnd - l.TrackStart - Math.Max(0, l.TrackEnd - r.AlongFor(r.s))) / (l.TrackEnd - l.TrackStart) * 100, 100, "%");
+                    break;
+            }
+            if (r.phase == LoopRide.Phase.Brake) { Line("Not let go: braking, then down the east ramp."); return; }
+            // How to let go: the button alone, at a set speed, or at the speed a target needs.
+            int m = Tabs((int)r.mode, LoopModes); r.mode = (LoopRide.Mode)m;
+            double max = LoopRide.MaxSpeed(l);
+            if (r.mode == LoopRide.Mode.Speed)
+            {
+                r.setSpeed = Math.Round(GUILayout.HorizontalSlider((float)r.setSpeed, 500f, (float)max) / 10) * 10;
+                Row("Let go at", r.setSpeed.ToString("N0") + " m/s");
+            }
+            if (r.mode == LoopRide.Mode.Target)
+            {
+                loopTarget = Tabs(loopTarget, LoopTargets);
+                double ra = b.Radius + l.Height;
+                if (loopTarget == 1) { loopApKm = Math.Round(GUILayout.HorizontalSlider((float)loopApKm, (float)(l.Height / 1000), 12000f) / 5) * 5; ra = b.Radius + loopApKm * 1000; }
+                CelestialBody moon = loopTarget == 2 ? Survey.Target : loopTarget == 3 ? Survey.MagnetTarget : null;
+                if (loopTarget >= 2) ra = moon == null || moon.orbit == null ? ra : moon.orbit.semiMajorAxis;
+                r.targetAp = ra;
+                double want = LoopRide.SpeedFor(l, ra);
+                Row("Let go at", want.ToString("N0") + " m/s" + (want > max ? ": more than the loop can give" : ""), want > max ? Rust : Text);
+                if (loopTarget >= 2) Note("The apoapsis reaches " + (moon != null ? moon.bodyName : "the moon") + "'s orbit; where the moon is when you get there is up to you.");
+            }
+            if (r.phase == LoopRide.Phase.Run)
+            {
+                GUILayout.Space(4);
+                if (FireButton("RELEASE")) Do("Letting go", () => r.Release());
+            }
+            else if (r.mode == LoopRide.Mode.Button) Note("Press RELEASE when you like during the run.");
         }
 
     }

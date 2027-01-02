@@ -492,7 +492,26 @@ static class T {
       Call(ld,"LateUpdate"); var ch=(System.Collections.IList)typeof(LoopDrawer).GetField("chunks",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(ld);
       Is("  drawn in "+ch.Count+" pieces of track",ch.Count==(int)Math.Ceiling(lp.Span/(LoopDrawer.ChunkKm*1000)));
       UnityEngine.Object.Destroy(ld); HighLogic.LoadedSceneIsFlight=fl; }
-    Is("  three contracts in the loop line, opened by the magnet works",Stage.Lines[Stage.LoopLine].Length==3&&Stage.All[Stage.LoopSpin].goals[1]=="loopup");
+    { // the ride: board at the west station, climb, the handover, the run, let go
+      Near("  circular orbit at the track wants about 2,090 m/s over the ground",LoopRide.SpeedFor(lp,K.Radius+lp.Height+6),2090,25);
+      Is("  the track throws fast enough for the Mun: "+LoopRide.MaxSpeed(lp).ToString("F0")+" against "+LoopRide.SpeedFor(lp,12000000).ToString("F0"),LoopRide.MaxSpeed(lp)>LoopRide.SpeedFor(lp,12000000));
+      var q_rs=Ship(K,lp.West.Lat,lp.West.Lon+.002,20,null); q_rs.Landed=true; FlightGlobals.A=q_rs; Planetarium.UT=50000; double q_br0=m.Stat("loopRides"), q_bo0=m.Stat("loopOrbits");
+      GUILayout.Press="head:Test loop"; Call(ui,"DrawTest"); GUILayout.Press=null; press("Board the sled");
+      var q_lr=q_rs.GetComponent<LoopRide>(); Is("  boarded: on the sled at the foot of the ramp",q_lr!=null&&q_lr.phase==LoopRide.Phase.Climb&&LoopRide.Current==q_lr);
+      Planetarium.UT+=60; Call(q_lr,"FixedUpdate"); Is("  a minute in, climbing at speed: "+q_lr.speed.ToString("F0")+" m/s",q_lr.phase==LoopRide.Phase.Climb&&q_lr.speed>200&&q_lr.s>0);
+      Planetarium.UT+=3000; Call(q_lr,"FixedUpdate"); Is("  at the crest: the handover",q_lr.phase==LoopRide.Phase.Hitch&&Math.Abs(q_lr.s-q_lr.crestArc)<1);
+      Vector3d q_ca,q_cd,q_cu; q_lr.Place(q_lr.s,out q_ca,out q_cd,out q_cu); Near("  up at the track's height",Phys.Sub(q_ca,Phys.Centre(K)).magnitude-K.Radius,lp.Height+40,40);
+      Planetarium.UT+=LoopRide.HitchSeconds+.1; Call(q_lr,"FixedUpdate"); Is("  the rotor takes it",q_lr.phase==LoopRide.Phase.Run);
+      q_lr.mode=LoopRide.Mode.Speed; q_lr.setSpeed=2200; double q_t0=Planetarium.UT;
+      for(int i=0;i<200&&LoopRide.Current==q_lr;i++){ Planetarium.UT+=0.5; Call(q_lr,"FixedUpdate"); }
+      Is("  let go at the set speed, in orbit, after about "+(Planetarium.UT-q_t0).ToString("F0")+" s at 3 g",LoopRide.Current==null&&m.Stat("loopRides")==q_br0+1&&m.Stat("loopOrbits")==q_bo0+1&&Math.Abs(Planetarium.UT-q_t0-2200/LoopRide.Accel)<1);
+      Is("  the ship is settled off the loop",q_rs.GetComponent<ReleaseSettle>()!=null);
+      // never let go: it brakes, and is set down at the east station
+      var q_rb=Ship(K,lp.West.Lat,lp.West.Lon+.002,20,null); q_rb.Landed=true; var q_lb=LoopRide.Board(q_rb,lp); q_lb.phase=LoopRide.Phase.Run; q_lb.phaseStart=Planetarium.UT; q_lb.runFrom=q_lb.crestArc;
+      for(int i=0;i<600&&LoopRide.Current==q_lb;i++){ Planetarium.UT+=0.5; Call(q_lb,"FixedUpdate"); }
+      Is("  not let go: braked before the end of the track and set down",LoopRide.Current==null&&m.Stat("loopRides")==q_br0+1);
+      FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,q_rs)||ReferenceEquals(x,q_rb)); }
+    Is("  four contracts in the loop line, opened by the magnet works",Stage.Lines[Stage.LoopLine].Length==4&&Stage.All[Stage.LoopSpin].goals[1]=="loopup");
     m.loops.RemoveAll(x=>ReferenceEquals(x,lp)); FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,lc)); Planetarium.UT=0; FlightGlobals.A=tr; }
   { var sb=new ElevatorBase{name="Shortcut test",body="Kerbin",lat=0,lon=60}; m.bases.Add(sb); var sv2=Ship(K,0,60.003,5,null); FlightGlobals.A=sv2; bool was=Cfg.Test; Cfg.Test=true; press("Shortcut: deliver all the base parts now"); Cfg.Test=was;
     Is("the build shortcut builds the base and nothing else",sb.PartsDone&&!sb.deployed&&!sb.Deploying&&!sb.crewed&&!sb.Open); m.bases.Remove(sb); FlightGlobals.V.Remove(sv2); FlightGlobals.A=tr; }

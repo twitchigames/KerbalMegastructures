@@ -32,7 +32,7 @@ namespace Megastructures
         /// <summary>The Minmus line, opened by coming home from Minmus: survey, deliver and crew a launch station there, which grows magnets.</summary>
         public const int MagnetSurvey = 19, MagnetWorks = 20, MagnetCrew = 21;
         /// <summary>The launch loop line, opened once the magnet works is crewed: choose a line, build both stations, fill the rotor and spin it up.</summary>
-        public const int LoopSite = 22, LoopEnds = 23, LoopSpin = 24;
+        public const int LoopSite = 22, LoopEnds = 23, LoopSpin = 24, LoopRide = 25;
 
         /// <summary>
         /// Contract lines. Each runs at its own pace, one contract out at a time, and opens with a trip or with
@@ -47,7 +47,7 @@ namespace Megastructures
             new[] { HookBoost },
             new[] { HookRail },
             new[] { MagnetSurvey, MagnetWorks, MagnetCrew },
-            new[] { LoopSite, LoopEnds, LoopSpin } };
+            new[] { LoopSite, LoopEnds, LoopSpin, LoopRide } };
         public const int TowerLine = 0, MunLine = 1, RingLine = 2, CrookLine = 3, BoostLine = 4, RailHookLine = 5, MinmusLine = 6, LoopLine = 7;
 
         public static int LineOf(int step) { for (int l = 0; l < Lines.Length; l++) if (Array.IndexOf(Lines[l], step) >= 0) return l; return -1; }
@@ -215,6 +215,12 @@ namespace Megastructures
                 done = "The track stands above the air. Somewhere under it, the fish are confused.",
                 advance = 120000, funds = 450000, science = 60, reputation = 40,
                 goals = new[] { "looprotor", "loopup" }, unlocks = new string[0] },
+            new Stage { title = "Round trip: ride the loop into orbit", prestige = "Exceptional",
+                synopsis = "Board the sled at the west station, ride up the ramp, let the rotor throw you along the top, and let go into orbit.",
+                description = "Land any ship at the west station and board the sled. It climbs the ramp to the track above the air, and at the crest the rotor takes it and throws it east at three gees. Let go when you are fast enough: the window shows the orbit you would get. Let go a little early and you will need your engines; a little late and you will need them more.",
+                done = "Orbit without burning a drop. The rocket engineers have taken up gardening.",
+                advance = 100000, funds = 400000, science = 80, reputation = 50,
+                goals = new[] { "loopride", "looporbit" }, unlocks = new string[0] },
         };
     }
 
@@ -385,6 +391,8 @@ namespace Megastructures
                 case "loopeast": return "Unload " + Cfg.LoopEastTonnes + " t of station parts at the east station";
                 case "looprotor": return "Unload " + Cfg.LoopMagnets + " t of Minmus magnets into the rotor";
                 case "loopup": return "Spin the rotor up until the track stands above the air";
+                case "loopride": return "Ride a ship off the launch loop";
+                case "looporbit": return "Let go of the loop into an orbit";
             }
             return g;
         }
@@ -446,6 +454,8 @@ namespace Megastructures
                 case "looppower": key = "loopPowersBuilt"; return true;
                 case "loopeast": key = "loopEastsBuilt"; return true;
                 case "looprotor": key = "loopRotorsFull"; return true;
+                case "loopride": key = "loopRides"; return true;
+                case "looporbit": key = "loopOrbits"; return true;
             }
             key = null; return false;
         }
