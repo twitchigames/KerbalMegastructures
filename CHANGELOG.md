@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.48
+
+- Fixed: the climber at the top of a space elevator could be boarded from up to 50 km away, so a ship that had flown off could still be loaded back on. Boarding now needs the ship within 500 m of the climber's dock, moving under 5 m/s against it.
+- Near the top but not docked, the window shows how far away the dock is and how fast you are moving against it, with what is needed to board.
+
 ## 0.5.47
 
 - Confirmed in game: 0.5.46 fixed the skyhook release. Two releases came off clean, with no parts lost and under half a centimetre of flex, while KSP moved the world at 2,756 m/s.

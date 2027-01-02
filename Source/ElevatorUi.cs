@@ -18,7 +18,12 @@ namespace Megastructures
             List<ElevatorBase> here = M.bases.FindAll(x => x.Body == b);
             Func<ElevatorBase, double> away = x => Phys.GroundDistance(b, v.latitude, v.longitude, x.lat, x.lon);
             here.Sort((x, y) => away(x).CompareTo(away(y)));
-            foreach (ElevatorBase e in here) if (e.Open && Phys.AtElevatorTop(v, e)) TopPanel(v, e);
+            foreach (ElevatorBase e in here)
+            {
+                if (!e.Open || v.LandedOrSplashed || v.mainBody != e.Body) continue;
+                if (Phys.AtElevatorTop(v, e)) TopPanel(v, e);
+                else if (Phys.IsStationary(v) && Phys.TopGap(v, e) < Phys.TopNear) ApproachPanel(v, e);
+            }
             // The nearest base, at any height while it is still being built; once it is open, only near the ground where it can be used.
             if (here.Count > 0 && (!here[0].Open || v.LandedOrSplashed || v.altitude < 70000)) BasePanel(v, b, here[0], away(here[0]));
             return false;
@@ -267,6 +272,16 @@ namespace Megastructures
             Line("The climber docks under the counterweight and takes your ship down to " + e.name + ".");
             if (ElevatorRide.Current != null) { Line("The climber is busy."); return; }
             if (GUILayout.Button("Board the climber")) Do("Boarding", () => { ElevatorRide.Board(v, e); Say("On the climber. Press GO DOWN when ready."); });
+        }
+
+        /// <summary>Near the top but not docked: how to get to the climber.</summary>
+        void ApproachPanel(Vessel v, ElevatorBase e)
+        {
+            Head("Space elevator: top floor", Sky);
+            double gap = Phys.TopGap(v, e), speed = ((Vector3d)v.srf_velocity).magnitude;
+            Row("Climber dock", Phys.Close(gap) + " away", gap < Phys.TopRange ? Leaf : Rust);
+            Row("Speed against it", Phys.CloseSpeed(speed), speed < Phys.TopSpeed ? Leaf : Rust);
+            Line("Come within " + Phys.Close(Phys.TopRange) + " of the dock, under " + Phys.TopSpeed.ToString("F0") + " m/s, to board the climber.");
         }
 
         void RidePanel(Vessel v, ElevatorRide ride)

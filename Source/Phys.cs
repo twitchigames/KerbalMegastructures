@@ -336,10 +336,16 @@ namespace Megastructures
         public static bool AtElevatorTop(Vessel v, ElevatorBase e)
         {
             if (v.LandedOrSplashed || !IsStationary(v) || v.mainBody != e.Body) return false;
-            Vector3d top = e.Body.GetWorldSurfacePosition(e.lat, e.lon, e.radius - e.Body.Radius);
-            return Sub(Pos(v), top).magnitude < TopRange;
+            return TopGap(v, e) < TopRange && ((Vector3d)v.srf_velocity).magnitude < TopSpeed;
         }
-        public const double TopRange = 50000;
+        /// <summary>How far the ship is from the climber's dock at the top of the cable, in metres.</summary>
+        public static double TopGap(Vessel v, ElevatorBase e)
+        {
+            Vector3d top = e.Body.GetWorldSurfacePosition(e.lat, e.lon, e.radius - e.Body.Radius);
+            return Sub(Pos(v), top).magnitude;
+        }
+        /// <summary>Boarding the climber at the top is docking: this close to the dock, and this slow against it (it turns with the world).</summary>
+        public const double TopRange = 500, TopSpeed = 5, TopNear = 50000;
 
         public static void ToRingOrbit(Vessel v, Structure ring)
         {
