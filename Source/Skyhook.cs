@@ -551,16 +551,49 @@ namespace Megastructures
         // The ship's shape when caught: each part's place and facing relative to the root, put back exactly before it is let go.
         readonly List<Part> shapeParts = new List<Part>(); readonly List<Vector3d> shapeAt = new List<Vector3d>(); readonly List<Quaternion> shapeTurn = new List<Quaternion>();
 
+        /// <summary>
+        /// Remembers the shape to hold the ship in on the hook: the shape it was built in (KSP's orgPos and orgRot,
+        /// relative to the root part). The shape it had on the pad will not do. When KSP puts a flying ship on rails it
+        /// moves every part back to its built place but leaves each part turned as it sagged (a known KSP bug that
+        /// KSPCommunityFixes patches), so the ship rode the hook with parts in built places but sagged turns. Let go like
+        /// that, two canisters hanging one under the other met. Logs how far the caught shape was from the built one.
+        /// </summary>
+        const double BuiltLimit = 0.5;
+
         void KeepShape(Vessel v)
         {
             Transform root = v.transform; Quaternion inv = Quaternion.Inverse(root.rotation);
+            double moved = 0, turned = 0; string worst = null; int built = 0;
+            List<Vector3d> builtAt = new List<Vector3d>(); List<Quaternion> builtTurn = new List<Quaternion>();
             foreach (Part p in v.parts)
             {
                 if (p.transform == root) continue;
-                shapeParts.Add(p);
-                shapeAt.Add((Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position)));
-                shapeTurn.Add(inv * p.transform.rotation);
+                Vector3d at = (Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position));
+                Quaternion turn = inv * p.transform.rotation;
+                try
+                {
+                    Vector3 op = (Vector3)Late.Get(p, "orgPos"); Quaternion or = (Quaternion)Late.Get(p, "orgRot");
+                    double m = Phys.Sub(at, (Vector3d)op).magnitude;
+                    double deg = Math.Max(Apart(turn * new Vector3(0, 1, 0), or * new Vector3(0, 1, 0)), Apart(turn * new Vector3(0, 0, 1), or * new Vector3(0, 0, 1)));
+                    if (m > moved || deg > turned) worst = p.partInfo.title;
+                    moved = Math.Max(moved, m); turned = Math.Max(turned, deg);
+                    builtAt.Add((Vector3d)op); builtTurn.Add(or); built++;
+                }
+                catch (Exception) { builtAt.Add(at); builtTurn.Add(turn); }
+                shapeParts.Add(p); shapeAt.Add(at); shapeTurn.Add(turn);
             }
+            // Parts a long way from their built places would mean the built shape is not read the way it is meant:
+            // then keep the caught shape, as before.
+            bool use = built > 0 && moved < BuiltLimit;
+            if (use) { shapeAt.Clear(); shapeAt.AddRange(builtAt); shapeTurn.Clear(); shapeTurn.AddRange(builtTurn); }
+            Debug.Log("[Megastructures] Ship's shape when caught: worst part " + moved.ToString("F2") + " m and " + turned.ToString("F1") + " degrees off its built shape"
+                + (worst != null ? " (" + worst + ")" : "") + "; " + (use ? built + " parts held in their built shape." : "held as caught (built shape not used)."));
+        }
+
+        static double Apart(Vector3 a, Vector3 b)
+        {
+            Vector3d x = Phys.Norm((Vector3d)a), y = Phys.Norm((Vector3d)b);
+            return Math.Acos(Math.Max(-1, Math.Min(1, Vector3d.Dot(x, y)))) * 180 / Math.PI;
         }
 
         /// <summary>Puts every part back where it was relative to the root when caught. Returns how far the worst had strayed, metres.</summary>
@@ -606,7 +639,7 @@ namespace Megastructures
                 r.alongOff = r.along - stand; r.along = stand;
             }
             Phys.Teleport(v, com, h.TipVelocity(ut));     // onto rails: from here on it is moved, not flown
-            r.KeepShape(v);
+            r.KeepShape(v); r.RestoreShape(v);
             r.tonnes = v.GetTotalMass(); r.caughtAt = arrived ?? h.TipVelocity(ut);
             double top, radius; HookModels.Measure(v, com, up, HookModels.PinAxis(h, ut), out top, out radius);
             h.clawAlong = r.along; h.clawTop = top; h.clawRadius = radius; h.grabUT = ut;
@@ -997,11 +1030,11 @@ namespace Megastructures
                         bool ignored = get == null || (bool)get.Invoke(null, new object[] { all[i], all[j] });
                         if (ignored) continue;
                         open++;
-                        if (first == null) first = owner[i].partInfo.title + " and " + owner[j].partInfo.title;
+                        if (open <= 8) first = (first == null ? "" : first + "; ") + owner[i].partInfo.title + " and " + owner[j].partInfo.title;
                         set.Invoke(null, new object[] { all[i], all[j], true });
                     }
                 Debug.Log("[Megastructures] " + why + ": " + all.Count + " colliders on " + v.parts.Count + " parts; " + open + " of " + pairs + " pairs between parts could hit each other"
-                    + (first != null ? " (first: " + first + ")" : "") + (open > 0 ? "; now set not to." : "; all already kept apart by KSP."));
+                    + (first != null ? " (" + first + (open > 8 ? "; ..." : "") + ")" : "") + (open > 0 ? "; now set not to." : "; all already kept apart by KSP."));
                 return true;
             }
             catch (Exception e) { Debug.Log("[Megastructures] Could not set the ship's own parts apart (" + why + "): " + e.Message); return false; }

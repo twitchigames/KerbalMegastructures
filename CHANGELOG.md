@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.44
+
+- The skyhook break-up again. 0.5.43's count showed KSP's rules keeping a ship's own parts apart were still in place on the hook. So the parts were really being put into each other.
+- The likely cause is a known KSP bug. When KSP puts a flying ship on rails, it moves every part back to where it was built but leaves each part turned as it sagged. The hook takes the ship from the pad that way, so the ship rode with parts in their built places but sagged turns. Two canisters hanging one under the other then met as physics started.
+- The hook now holds the ship in its built shape, both the places and the turns, from the catch to the release. The log says how far the caught shape was from the built one.
+- The collision count now names up to eight of the pairs that are not kept apart.
+
 ## 0.5.43
 
 - 0.5.42's fix did not work: KSP took the call, and two of the ship's own canisters still collided 0.08 s after the hook let go. Now the mod goes to Unity directly: every collider on each part of the ship is set to ignore every collider on the ship's other parts. This runs when a ship comes off the hook or arrives on the pad, once before physics starts and once on the first physics step.
