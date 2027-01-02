@@ -713,6 +713,7 @@ namespace Megastructures
             double strayed = RestoreShape(v);
             Debug.Log("[Megastructures] Ship's shape on letting go: worst part " + strayed.ToString("F2") + " m from where it was when caught; put back.");
             ReleaseSettle.Start(v);
+            ReleaseWatch.Start(v);
             Skyhooks.Freed(v, hook);
             Finish();
             CelestialBody b = hook.Body;
@@ -1076,6 +1077,102 @@ namespace Megastructures
                 if (++steps >= Steps) Destroy(this);
             }
             catch (Exception e) { Debug.LogException(e); Destroy(this); }
+        }
+    }
+}
+
+namespace Megastructures
+{
+    /// <summary>
+    /// Diagnostics for the break-up as a ship comes off the hook (0.5.41 to 0.5.44): for a few seconds after physics
+    /// starts, logs anything a part of the ship touches, and on the first steps how far any part has moved from where it
+    /// was, relative to the root, when physics started.
+    /// </summary>
+    public class ReleaseWatch : MonoBehaviour
+    {
+        public const int Steps = 150, ShapeSteps = 12;
+        int steps, waited;
+        readonly List<Part> parts = new List<Part>(); readonly List<Vector3d> at = new List<Vector3d>();
+
+        public static void Start(Vessel v)
+        {
+            ReleaseWatch old = v.GetComponent<ReleaseWatch>();
+            if (old != null) Destroy(old);
+            v.gameObject.AddComponent<ReleaseWatch>();
+        }
+
+        void FixedUpdate()
+        {
+            try
+            {
+                Vessel v = gameObject.GetComponent<Vessel>();
+                if (v == null || ++waited > 600) { Finish(); return; }
+                if ((bool)Late.Get(v, "packed")) return;
+                Transform root = v.transform; Quaternion inv = Quaternion.Inverse(root.rotation);
+                if (steps == 0)
+                {
+                    foreach (Part p in v.parts)
+                    {
+                        if (p == null) continue;
+                        parts.Add(p); at.Add((Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position)));
+                        if (p.gameObject.GetComponent<ReleaseTouch>() == null) p.gameObject.AddComponent<ReleaseTouch>().part = p;
+                    }
+                    Debug.Log("[Megastructures] Watching " + parts.Count + " parts for " + Steps + " physics steps after letting go.");
+                }
+                else if (steps <= ShapeSteps)
+                {
+                    double worst = 0; string who = null; int gone = 0;
+                    for (int i = 0; i < parts.Count; i++)
+                    {
+                        Part p = parts[i];
+                        if (p == null || p.vessel != v) { gone++; continue; }
+                        double d = Phys.Sub((Vector3d)(inv * (Vector3)Phys.Sub((Vector3d)p.transform.position, (Vector3d)root.position)), at[i]).magnitude;
+                        if (d > worst) { worst = d; who = p.partInfo.title; }
+                    }
+                    Debug.Log("[Megastructures] Let go, step " + steps + ": worst part moved " + (worst * 100).ToString("F1") + " cm from where it started" + (who != null ? " (" + who + ")" : "")
+                        + (gone > 0 ? "; " + gone + " parts no longer on the ship" : "") + ".");
+                }
+                if (++steps > Steps) Finish();
+            }
+            catch (Exception e) { Debug.LogException(e); Finish(); }
+        }
+
+        void Finish()
+        {
+            foreach (Part p in parts)
+            {
+                if (p == null) continue;
+                ReleaseTouch t = p.gameObject.GetComponent<ReleaseTouch>();
+                if (t != null) Destroy(t);
+            }
+            Destroy(this);
+        }
+    }
+
+    /// <summary>Logs what one part of a ship just let go touches, and how hard.</summary>
+    public class ReleaseTouch : MonoBehaviour
+    {
+        public Part part;
+        int told;
+
+        void OnCollisionEnter(Collision c) { Tell("hit", c); }
+        void OnCollisionStay(Collision c) { if (told < 3) Tell("still touching", c); }
+
+        void Tell(string how, Collision c)
+        {
+            try
+            {
+                if (++told > 12) return;
+                Collider o = c.collider;
+                GameObject g = o == null ? null : o.gameObject;
+                Part other = null;
+                Transform t = g == null ? null : g.transform;
+                for (int i = 0; t != null && other == null && i < 12; i++) { other = t.gameObject.GetComponent<Part>(); t = Late.Get(t, "parent") as Transform; }
+                string whose = other == null ? "not a part" : other.vessel == part.vessel ? "this ship's own " + other.partInfo.title : "part " + other.partInfo.title + " of " + (other.vessel != null ? other.vessel.vesselName : "?");
+                Debug.Log("[Megastructures] Let go: " + part.partInfo.title + " " + how + " " + (g != null ? "'" + g.name + "' (layer " + g.layer + ")" : "something") + ", " + whose
+                    + ", at " + ((Vector3d)c.relativeVelocity).magnitude.ToString("F1") + " m/s.");
+            }
+            catch (Exception e) { Debug.Log("[Megastructures] Let go: could not describe a touch: " + e.Message); }
         }
     }
 }

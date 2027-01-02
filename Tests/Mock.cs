@@ -16,7 +16,7 @@ namespace UnityEngine {
    if(t>0){S=Math.Sqrt(t+1)*2;return new Quaternion((m21-m12)/S,(m02-m20)/S,(m10-m01)/S,S/4);} if(m00>m11&&m00>m22){S=Math.Sqrt(1+m00-m11-m22)*2;return new Quaternion(S/4,(m01+m10)/S,(m02+m20)/S,(m21-m12)/S);} if(m11>m22){S=Math.Sqrt(1+m11-m00-m22)*2;return new Quaternion((m01+m10)/S,S/4,(m12+m21)/S,(m02-m20)/S);} S=Math.Sqrt(1+m22-m00-m11)*2;return new Quaternion((m02+m20)/S,(m12+m21)/S,S/4,(m10-m01)/S);}
  }
  public struct Bounds { public Vector3 center,extents; }
- public class Collider:Component{ public bool enabled=true; public Bounds bounds{get{return new Bounds{center=gameObject.transform.position,extents=new Vector3(1,1,1)};}} } public class MeshCollider:Collider{ public Mesh sharedMesh{get;set;} public bool convex{get;set;} } public class BoxCollider:Collider{ public Vector3 center{get;set;} public Vector3 size{get;set;} }
+ public class Collider:Component{ public bool enabled=true; public Bounds bounds{get{return new Bounds{center=gameObject.transform.position,extents=new Vector3(1,1,1)};}} } public class Collision{ public Collider collider=null; public GameObject gameObject=null; public Vector3 relativeVelocity=default(Vector3); } public class MeshCollider:Collider{ public Mesh sharedMesh{get;set;} public bool convex{get;set;} } public class BoxCollider:Collider{ public Vector3 center{get;set;} public Vector3 size{get;set;} }
  public class Rigidbody:Component{ public Vector3 velocity{get;set;} public Vector3 angularVelocity{get;set;} public Vector3 worldCenterOfMass{get{return gameObject.transform.position;}} }
  public struct Color { public float r,g,b,a; public Color(float r,float g,float b,float a){this.r=r;this.g=g;this.b=b;this.a=a;} }
  public struct Vector2{ public float x,y; }

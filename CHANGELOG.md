@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.45
+
+- 0.5.44 ruled out the KSP packing bug. The caught shape was exactly the built shape (0.00 m, 0.0 degrees), yet the ship still broke up on release. The canister pairs were also among the pairs set not to hit each other. So the usual causes are ruled out, and KSPCommunityFixes would not help here.
+- New diagnostics for the first 3 seconds after the hook lets go. Anything a part of the ship touches is logged: what it is, its layer, whether it is a part (and of which ship), and how hard. On the first 12 physics steps the log also says how far the worst part has moved from where it started.
+
 ## 0.5.44
 
 - The skyhook break-up again. 0.5.43's count showed KSP's rules keeping a ship's own parts apart were still in place on the hook. So the parts were really being put into each other.
