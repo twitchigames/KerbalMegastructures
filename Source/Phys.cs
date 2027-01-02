@@ -123,6 +123,12 @@ namespace Megastructures
             return done;
         }
         public static double MagnetsAboard(Vessel v) { return Aboard(v, Magnets); }
+        /// <summary>Whether the ship has any cask, of any size, for this resource.</summary>
+        public static bool HasCask(Vessel v, string res)
+        {
+            foreach (Part p in v.parts) { PartResource r = p.Resources[res]; if (r != null && r.maxAmount > 0) return true; }
+            return false;
+        }
 
         public static double CableAboard(Vessel v)
         {

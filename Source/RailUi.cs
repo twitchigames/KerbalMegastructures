@@ -271,7 +271,8 @@ namespace Megastructures
             double ut = Planetarium.GetUniversalTime(), have = s.Cable(ut);
             Row("Munar cable in store", have.ToString("F1") + " of " + Cfg.CableCap + " t", have >= Cfg.CableCap - 0.05 ? Leaf : Text);
             double rate = s.CableRate;
-            if (have < Cfg.CableCap - 0.05) Note("Spun at " + rate.ToString("0.#") + " t every six hours, for skyhooks and elevators. Carry it in cable casks." + (rate < Cfg.CableRate - 0.05 ? " Cable grows best near the point under " + s.Body.referenceBody.bodyName + ": " + Cfg.CableRate + " t there." : ""));
+            if (have < Cfg.CableCap - 0.05) Note("Spun at " + rate.ToString("0.#") + " t every six hours, for skyhooks and elevators." + (rate < Cfg.CableRate - 0.05 ? " Cable grows best near the point under " + s.Body.referenceBody.bodyName + ": " + Cfg.CableRate + " t there." : ""));
+            CaskPanel(s);
             if (!here) return;
             LoadCableButton(v, s);
         }
@@ -280,18 +281,55 @@ namespace Megastructures
         {
             double ut = Planetarium.GetUniversalTime(), have = s.Magnets(ut);
             Row("Magnets in store", have.ToString("F1") + " of " + Cfg.MagnetCap + " t", have >= Cfg.MagnetCap - 0.05 ? Leaf : Text);
-            if (have < Cfg.MagnetCap - 0.05) Note("Grown at " + Cfg.MagnetRate.ToString("0.#") + " t every six hours, for the launch loop to come. Carry them in magnet casks.");
+            if (have < Cfg.MagnetCap - 0.05) Note("Grown at " + Cfg.MagnetRate.ToString("0.#") + " t every six hours, for the launch loop to come.");
+            CaskPanel(s);
             if (!here) return;
             LoadCableButton(v, s);
+        }
+
+        // The rail speed for a catch-orbit cask, per station, worked out now and then: it takes a search.
+        readonly Dictionary<RailSite, double> caskSpeed = new Dictionary<RailSite, double>(), caskSpeedAt = new Dictionary<RailSite, double>(), caskSpeedUt = new Dictionary<RailSite, double>();
+        double CaskSpeed(RailSite s)
+        {
+            double now = Time.realtimeSinceStartup, ut = Planetarium.GetUniversalTime(), at, atUt;
+            if (!caskSpeedAt.TryGetValue(s, out at) || !caskSpeedUt.TryGetValue(s, out atUt) || now > at + 10 || Math.Abs(ut - atUt) > 600)
+            { caskSpeed[s] = CaskShot.Speed(s); caskSpeedAt[s] = now; caskSpeedUt[s] = ut; }
+            return caskSpeed[s];
+        }
+
+        /// <summary>Fire a cask: the station packs its goods into a cask and fires it into the catch orbit, from anywhere.</summary>
+        void CaskPanel(RailSite s)
+        {
+            double ut = Planetarium.GetUniversalTime(), have = s.MakesMagnets ? s.Magnets(ut) : s.Cable(ut);
+            double sp = CaskSpeed(s);
+            if (sp <= 0) return;
+            CelestialBody h = s.Body.referenceBody;
+            Note("Fire a cask: the station packs what is in store and fires it into a long orbit round " + h.bodyName + ", " + Phys.Km(CaskShot.CatchPe(s) - h.Radius) + " up at its low point. Go and dock with it there. Or land a ship with your own casks and load them here.");
+            string no = CaskShot.Problem(s, ut);
+            if (no != null) { Line(no); return; }
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < CaskShot.Tonnes.Length; i++)
+            {
+                int size = i;
+                double t = Math.Min(CaskShot.Tonnes[i], have);
+                if (GUILayout.Button("Fire " + CaskShot.Mk[i] + " (" + t.ToString("F1") + " t)"))
+                    Do("Firing a cask", () =>
+                    {
+                        string name = CaskShot.Fire(s, size, sp);
+                        Say(name == null ? "The cask could not be fired." : name + " is away. It reaches " + h.bodyName + " orbit in a few days: find it in the Tracking Station and dock with it.");
+                    });
+                if (i < CaskShot.Tonnes.Length - 1 && have <= CaskShot.Tonnes[i] + 0.05) break;     // a bigger cask would carry no more
+            }
+            GUILayout.EndHorizontal();
         }
 
         /// <summary>Loads the station's cable, or its magnets, into the ship's casks of that kind.</summary>
         void LoadCableButton(Vessel v, RailSite s)
         {
             bool mag = s.MakesMagnets;
-            string res = mag ? Phys.Magnets : Phys.Cable, cask = mag ? Phys.MagnetPart : Phys.CablePart, what = mag ? "magnets" : "cable";
+            string res = mag ? Phys.Magnets : Phys.Cable, what = mag ? "magnets" : "cable";
             double ut0 = Planetarium.GetUniversalTime(), room = Phys.Room(v, res), have = mag ? s.Magnets(ut0) : s.Cable(ut0);
-            if (room < 0.01) { if (Phys.HasPart(v, cask)) Note("This ship's " + what + " casks are full."); else if (mag && Phys.HasPart(v, Phys.CablePart)) Note("Magnets go in magnet casks, not cable casks."); return; }
+            if (room < 0.01) { if (Phys.HasCask(v, res)) Note("This ship's " + what + " casks are full."); else if (mag && Phys.HasCask(v, Phys.Cable)) Note("Magnets go in magnet casks, not cable casks."); return; }
             if (have < 0.01) { Line("No " + what + " in store yet."); return; }
             if (GUILayout.Button("Load " + what + " into the casks (" + Math.Min(room, have).ToString("F1") + " t)"))
                 Do("Loading " + what, () =>

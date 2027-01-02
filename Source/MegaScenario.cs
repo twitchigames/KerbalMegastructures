@@ -152,7 +152,7 @@ namespace Megastructures
             "elevSitesChosen", "elevAnchors", "elevGarages", "elevPowers", "elevatorsOpened", "cableDelivered", "cableFired",
             "towerSitesChosen", "towerFeet", "towerPowers", "towersBuilt", "towerRidesUp", "towerOrbits", "crooksBuilt", "crookThrows", "crookOrbits",
             "hooksPlanned", "hookHubs", "hookCables", "hooksSpun", "hookCatches", "hookReleases", "hookBoosts", "railHookHubs", "railHooksSpun", "railCatches",
-            "magnetLinesMapped", "magnetSitesChosen", "magnetCoresBuilt", "magnetPowerBuilt", "magnetRailsBuilt", "magnetStationsOpened", "magnetMagnetsLoaded", "magnetsLoaded", "magnetsFired", "magnetRailShots" };
+            "magnetLinesMapped", "magnetSitesChosen", "magnetCoresBuilt", "magnetPowerBuilt", "magnetRailsBuilt", "magnetStationsOpened", "magnetMagnetsLoaded", "magnetsLoaded", "magnetsFired", "magnetRailShots", "casksFired", "magnetCasksFired" };
 
         public Structure Find(string kind, CelestialBody b) { return structures.Find(s => s.kind == kind && s.body == b.bodyName); }
 

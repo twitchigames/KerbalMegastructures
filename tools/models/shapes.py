@@ -260,27 +260,33 @@ def crook_truss():   # 40 m of the crook's girder along y, centred: two top chor
     return b
 def tower_shoe():   # the block each leg stands on; stacked down to the ground on a slope. Top at z = 0
     b=B(); b.box((0,0,-3),(8,8,6),'concrete'); b.box((0,0,-.6),(8.1,8.1,.5),'hazard'); return b
-def cask():   # MC-2 cable cask, 1.25 m across: a white can with the wound ribbon showing through three bands, and a size 1 docking port on top
-    r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'white',28)
-    for z in(-.62,.02,.66): b.side(r*1.006,r*1.006,z-.2,z+.2,'cable',28); b.side(r*1.012,r*1.012,z-.24,z-.2,'grey',28); b.side(r*1.012,r*1.012,z+.2,z+.24,'grey',28)
-    b.side(r*1.01,r*1.01,-.98,-.9,'hazard',28); b.drum(r,r*.96,e-.1,e,'metal','grey',caps=1)
-    # the docking port: a squat grey collar, a raised outer lip, a dark well and a bright contact ring, in the stock Clamp-O-Tron's proportions
-    t=e+.16; b.drum(.6,.6,e,t-.04,'grey','grey',n=32,caps=0); b.drum(.6,.57,t-.04,t,'metal','metal',n=32,caps=0); b.disc(.57,t,'metal',True,32,.44)
-    b.side(.44,.44,t,t-.06,'dark',32); b.disc(.44,t-.06,'dark',True,32,.2); b.drum(.2,.18,t-.06,t-.02,'grey','grey',n=20,caps=1); b.torus(.5,.022,t+.005,'glow',40,6)
-    for a in ring(3,math.pi/6): b.box((.52,0,t+.01),(.1,.06,.04),'hazard',a)
-    for a in ring(8): b.box((.61,0,e+.06),(.04,.08,.1),'dark',a)
-    for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,2.1),'orange',a)
-    return b,[(r,-e,e)]
-def magnetcask():   # MM-2 magnet cask, 1.25 m across: a dark can of stacked magnet plates with violet glowing seams, orange braces, and the same size 1 docking port on top
-    r=.625; e=1.2; b=B(); b.drum(r*.96,r,-e,-e+.1,'metal','grey',caps=2); b.side(r,r,-e+.1,e-.1,'dark',28)
-    for z in(-.78,-.39,0,.39,.78): b.side(r*1.008,r*1.008,z-.15,z+.15,'magnet',28); b.side(r*1.014,r*1.014,z+.15,z+.195,'violet',28)
-    b.side(r*1.01,r*1.01,-1.08,-1.0,'hazard',28); b.side(r*1.01,r*1.01,1.0,1.08,'hazard',28); b.drum(r,r*.96,e-.1,e,'metal','grey',caps=1)
-    t=e+.16; b.drum(.6,.6,e,t-.04,'grey','grey',n=32,caps=0); b.drum(.6,.57,t-.04,t,'metal','metal',n=32,caps=0); b.disc(.57,t,'metal',True,32,.44)
-    b.side(.44,.44,t,t-.06,'dark',32); b.disc(.44,t-.06,'dark',True,32,.2); b.drum(.2,.18,t-.06,t-.02,'grey','grey',n=20,caps=1); b.torus(.5,.022,t+.005,'violet',40,6)
-    for a in ring(3,math.pi/6): b.box((.52,0,t+.01),(.1,.06,.04),'hazard',a)
-    for a in ring(8): b.box((.61,0,e+.06),(.04,.08,.1),'dark',a)
-    for a in ring(4,math.pi/4): b.box((r*1.02,0,0),(r*.07,r*.16,2.1),'orange',a)
-    return b,[(r,-e,e)]
+def port(b,e,big,glow):   # a Clamp-O-Tron style docking port on top of a cask at height e: size 1, or size 2 (Sr) when big
+    k=2 if big else 1; t=e+.16*k
+    b.drum(.6*k,.6*k,e,t-.04*k,'grey','grey',n=32,caps=0); b.drum(.6*k,.57*k,t-.04*k,t,'metal','metal',n=32,caps=0); b.disc(.57*k,t,'metal',True,32,.44*k)
+    b.side(.44*k,.44*k,t,t-.06*k,'dark',32); b.disc(.44*k,t-.06*k,'dark',True,32,.2*k); b.drum(.2*k,.18*k,t-.06*k,t-.02*k,'grey','grey',n=20,caps=1); b.torus(.5*k,.022*k,t+.005,glow,40,6)
+    for a in ring(3,math.pi/6): b.box((.52*k,0,t+.01),(.1*k,.06*k,.04*k),'hazard',a)
+    for a in ring(8): b.box((.61*k,0,e+.06*k),(.04*k,.08*k,.1*k),'dark',a)
+    return t
+def cask(r=.625,e=1.2,big=False):   # cable casks, Mk1 1.25 m, Mk2 2.5 m, Mk3 3.75 m: a white can with the wound ribbon showing through three bands, and a docking port on top
+    s=r/.625; b=B(); b.drum(r*.96,r,-e,-e+.1*s,'metal','grey',caps=2); b.side(r,r,-e+.1*s,e-.1*s,'white',28+4*int(s))
+    for f in(-.52,.02,.55): z=f*e; b.side(r*1.006,r*1.006,z-.17*e,z+.17*e,'cable',28+4*int(s)); b.side(r*1.012,r*1.012,z-.2*e,z-.17*e,'grey',28+4*int(s)); b.side(r*1.012,r*1.012,z+.17*e,z+.2*e,'grey',28+4*int(s))
+    b.side(r*1.01,r*1.01,-.82*e,-.75*e,'hazard',28+4*int(s))
+    top=e
+    if r>1.3: b.drum(r,1.3,e-.1*s,e+.35,'metal','grey',n=36,caps=0); b.disc(1.3,e+.35,'grey',True,36,1.2); top=e+.35     # Mk3: a shoulder up to the size 2 port
+    else: b.drum(r,r*.96,e-.1*s,e,'metal','grey',caps=1)
+    port(b,top,big,'glow')
+    for a in ring(4,math.pi/4): b.box((r*1.01,0,0),(r*.06,r*.18,1.75*e),'orange',a)
+    return b,[(r,-e,top)]
+def magnetcask(r=.625,e=1.2,big=False):   # magnet casks, Mk1 to Mk3: a dark can of stacked magnet plates with violet glowing seams, orange braces, and a docking port on top
+    s=r/.625; n=28+4*int(s); b=B(); b.drum(r*.96,r,-e,-e+.1*s,'metal','grey',caps=2); b.side(r,r,-e+.1*s,e-.1*s,'dark',n)
+    for f in(-.65,-.325,0,.325,.65): z=f*e; b.side(r*1.008,r*1.008,z-.125*e,z+.125*e,'magnet',n); b.side(r*1.014,r*1.014,z+.125*e,z+.1625*e,'violet',n)
+    b.side(r*1.01,r*1.01,-.9*e,-.83*e,'hazard',n); b.side(r*1.01,r*1.01,.83*e,.9*e,'hazard',n)
+    top=e
+    if r>1.3: b.drum(r,1.3,e-.1*s,e+.35,'metal','grey',n=36,caps=0); b.disc(1.3,e+.35,'grey',True,36,1.2); top=e+.35
+    else: b.drum(r,r*.96,e-.1*s,e,'metal','grey',caps=1)
+    port(b,top,big,'violet')
+    for a in ring(4,math.pi/4): b.box((r*1.02,0,0),(r*.07,r*.16,1.75*e),'orange',a)
+    return b,[(r,-e,top)]
 def beacon():   # the counterweight slot beacon: a small white body with a glowing ring and lamps, easy to spot with the lights on
     b=B(); b.drum(.35,.35,-.3,.3,'white','grey',n=20,caps=3); b.torus(.42,.06,0,'glow',28,8); b.drum(.08,.08,.3,.6,'metal','lamp',n=10,caps=1); b.drum(.08,.08,-.6,-.3,'metal','lamp',n=10,caps=2)
     for a in ring(4): b.box((.36,0,0),(.04,.18,.5),'orange',a)

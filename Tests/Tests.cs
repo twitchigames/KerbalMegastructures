@@ -429,11 +429,21 @@ static class T {
     FlightGlobals.A=cc; press("Load cable into the casks"); Near("  five casks filled",Phys.CableAboard(cc),10,1e-6); Near("  store down to",st0.Cable(Planetarium.UT),Cfg.CableCap-10,1e-6);
     Planetarium.UT=0; double cpe=Phys.LowestSafe(K)+25000, csp=Forecast.SpeedForHome(st0,cpe,Cfg.MaxSpeed); var cf=Forecast.Make(st0,csp); Console.WriteLine("     catch-orbit shot: "+csp.ToString("F0")+" m/s gives Kerbin "+Phys.Km(cf.homePe-K.Radius)+" by "+Phys.Km(cf.homeAp-K.Radius));
     Is("  aimed into a Kerbin orbit above the air, to be caught",csp>0&&cf.escapes&&cf.homePe>Phys.LowestSafe(K)&&cf.homePe<cpe+5000&&cf.homeAp<K.sphereOfInfluence);
+    { // the station fires its own cask, from anywhere: packed from the store, on its way to the catch orbit
+      Planetarium.UT=5e6; st0.readyAt=0; double have0=st0.Cable(Planetarium.UT); var far=Ship(Mun,st0.lat+20,st0.lon,8,null); FlightGlobals.A=far; int sp0=Game.Spawned;
+      double csp2=CaskShot.Speed(st0); Is("  a cask speed for the catch orbit",csp2>0&&Math.Abs(csp2-Forecast.SpeedForHome(st0,CaskShot.CatchPe(st0),Cfg.MaxSpeed))<1e-6);
+      press("Fire Mk2"); Is("  fired from far off: one cask made",Game.Spawned==sp0+1);
+      var cv=FlightGlobals.V[FlightGlobals.V.Count-1]; Is("  it is a Mk2 cable cask: "+cv.vesselName,cv.parts[0].partInfo.name==Phys.CablePart+"2"&&cv.vesselName.Contains("cable cask"));
+      var pn=Game.LastNode.GetNode("PART"); var rn=pn==null?null:pn.GetNode("RESOURCE");
+      Is("  holding 8 t of cable",rn!=null&&rn.GetValue("name")==Phys.Cable&&Math.Abs(double.Parse(rn.GetValue("amount"),System.Globalization.CultureInfo.InvariantCulture)-800)<1e-6);
+      Near("  taken from the store",st0.Cable(Planetarium.UT),have0-8,1e-6); Is("  around the Mun, on its way out",cv.O.referenceBody==Mun&&cv.O.eccentricity>1);
+      Is("  the rail recharges",st0.readyAt>Planetarium.UT&&CaskShot.Problem(st0,Planetarium.UT).Contains("recharging"));
+      FlightGlobals.V.RemoveAll(x=>ReferenceEquals(x,cv)||ReferenceEquals(x,far)); st0.readyAt=0; FlightGlobals.A=cc; Planetarium.UT=0; }
     casks=new List<Part>(cc.parts); Is("  the base does not want cable: it goes on the counterweight",MegaCanister.Dock(cc)==null); FlightGlobals.V.Remove(cc); Planetarium.UT=0; FlightGlobals.A=tr; }
   // ---- Minmus magnets: any station on Minmus grows magnets instead of cable, into magnet casks ----
   { var Minmus=new CelestialBody{bodyName="Minmus",Radius=60000,rotationPeriod=40400,sphereOfInfluence=2247428,GeeASL=.05,Mu=1.7658e9,pqsController=new PQS(),parent=K}; Minmus.Ob=new Orbit(.1,0,47000000,0,0,0,0,K); FlightGlobals.B.Add(Minmus);
     Is("Minmus grows magnets",Survey.MagnetWorld(Minmus)); Is("the Mun does not",!Survey.MagnetWorld(Mun)); Is("Kerbin does not",!Survey.MagnetWorld(K)); Is("Minmus is the magnet target",Survey.MagnetTarget==Minmus);
-    var mws=new RailSite{name="Great Flats",body="Minmus",lat=1,lon=20,core=100,power=100,track=100,crewed=true}; m.sites.Add(mws);
+    var mws=new RailSite{name="Great Flats",body="Minmus",lat=1,lon=20,core=100,power=100,track=100,crewed=true,rail=st0.rail,step=st0.step,heading=90}; m.sites.Add(mws);
     Planetarium.UT=1000; Near("  no magnets the moment a store starts",mws.Magnets(1000),0,1e-9); Planetarium.UT=1000+21600; Near("  5 t after six hours",mws.Magnets(Planetarium.UT),Cfg.MagnetRate,1e-6); Near("  and no cable there",mws.Cable(Planetarium.UT),0,1e-9);
     Near("  a Mun station grows no magnets",st0.Magnets(Planetarium.UT),0,1e-9);
     double ml0=m.Stat("magnetMagnetsLoaded"), ms0=m.Stat("magnetSitesChosen"), ls0=m.Stat("sitesChosen");
@@ -446,6 +456,9 @@ static class T {
     var mp=new Part{partInfo=new AvailablePart{name=Phys.MagnetPart}}; mp.Resources.magnets=new PartResource{amount=0,maxAmount=200}; mc.parts.Add(mp);
     press("Load magnets into the casks"); Near("  the magnet cask is filled",Phys.MagnetsAboard(mc),2,1e-6); Near("  store down by 2 t",mws.Magnets(Planetarium.UT),Cfg.MagnetRate-2,1e-6); Near("  none went in the cable cask",Phys.CableAboard(mc),0,1e-9);
     Is("  loading counts for the crew contract",m.Stat("magnetMagnetsLoaded")==ml0+1);
+    { mws.readyAt=0; Planetarium.UT=1000+4*21600; double mh=mws.Magnets(Planetarium.UT); string mcn=CaskShot.Fire(mws,0,CaskShot.Speed(mws)>0?CaskShot.Speed(mws):300);
+      Is("  the works fires a magnet cask: "+mcn,mcn!=null&&mcn.Contains("magnet cask")&&Game.LastNode.GetValue("part")==Phys.MagnetPart); Near("  2 t from the store",mws.Magnets(Planetarium.UT),mh-2,1e-6);
+      FlightGlobals.V.RemoveAt(FlightGlobals.V.Count-1); mws.readyAt=0; }
     string mgk; double mgn; Is("  the Minmus goals count Minmus",Goals.Counts("minmussite",out mgk,out mgn)&&mgk=="magnetSitesChosen"&&Goals.Counts("magnetsloaded",out mgk,out mgn)&&mgk=="magnetMagnetsLoaded");
     Is("  three contracts in the Minmus line",Stage.Lines[Stage.MinmusLine].Length==3&&Stage.All[Stage.MagnetWorks].unlocks[0]==Phys.MagnetPart);
     Is("  Minmus has its own survey step",MegaScenario.SurveyStage(Minmus)==Stage.MagnetSurvey&&MegaScenario.SurveyStage(Mun)==Stage.Survey);

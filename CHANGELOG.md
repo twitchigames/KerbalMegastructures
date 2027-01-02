@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- Stations fire their own casks. In a Mun station's or magnet works' box, from anywhere, **Fire Mk1**, **Fire Mk2** or **Fire Mk3** packs up to 2 t, 8 t or 20 t from the store into a cask and fires it off the rail into the catch orbit round Kerbin (low point 25 km above the air). From then on it is an ordinary vessel to find, fly to and dock with. It stays in orbit, where the moon it came from can pull it about or take it back. The rail recharges after each shot.
+- Three cask sizes for each good, to match the stock sizes:
+  - Mk1: 1.25 m, 2 t, size 1 docking port. This is the old cask.
+  - Mk2: 2.5 m, 8 t, size 2 docking port.
+  - Mk3: 3.75 m, 20 t, size 2 docking port on a shoulder.
+- The VAB casks are still there for flying the goods yourself, and each contract that unlocked a cask now unlocks all three sizes.
+
 ## 0.6.0
 
 The Minmus magnet works, the first part of 0.6.x. The launch loop comes next.
